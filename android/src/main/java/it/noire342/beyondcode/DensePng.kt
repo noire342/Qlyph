@@ -180,10 +180,14 @@ internal object DensePng {
     }
 
     fun recognizes(prefix: ByteArray): Boolean =
-        prefix.size >= 44 && signature.indices.all { prefix[it] == signature[it] } &&
-            prefix.intAt(12) == 0x49484452 && prefix.intAt(37) == 0x49444154 &&
-            prefix[25].toInt() == 2 && prefix[28].toInt() == 0 &&
-            prefix[41].toInt() == 120 && prefix[43].toInt() == 0 &&
+        prefix.size >= 44 &&
+            signature.indices.all { prefix[it] == signature[it] } &&
+            prefix.intAt(12) == 0x49484452 &&
+            prefix.intAt(37) == 0x49444154 &&
+            prefix[25].toInt() == 2 &&
+            prefix[28].toInt() == 0 &&
+            prefix[41].toInt() == 120 &&
+            prefix[43].toInt() == 0 &&
             when (prefix[42].toInt() and 255) {
                 0xda -> prefix[24].toInt() == 16
                 0x9c -> prefix[24].toInt() == 16 || prefix[24].toInt() == 8
@@ -235,8 +239,20 @@ internal object DensePng {
         val height = prefix.intAt(20)
         val vector = prefix[42] == 0xda.toByte()
         val wide = prefix[24].toInt() == 16
-        val dx = if (vector) DX else if (wide) 9 else 18
-        val dy = if (vector) DY else if (wide) 8 else 12
+        val dx = if (vector) {
+            DX
+        } else if (wide) {
+            9
+        } else {
+            18
+        }
+        val dy = if (vector) {
+            DY
+        } else if (wide) {
+            8
+        } else {
+            12
+        }
         valid(width in dx..16300 && height in dy..16300 && width % dx == 0 && height % dy == 0)
         val cols = width / dx
         val rows = height / dy
@@ -294,9 +310,12 @@ internal object DensePng {
                 if (index < 0) {
                     if (reader != null) continue
                     for (i in 0 until SYMBOL step 32) {
-                        if (data.intAt(i) != MAGIC || data.intAt(i + 24) != count ||
+                        if (data.intAt(i) != MAGIC ||
+                            data.intAt(i + 24) != count ||
                             data.intAt(i + 28) != crc(data, i, 28)
-                        ) continue
+                        ) {
+                            continue
+                        }
                         val size = data.intAt(i + 20)
                         if (size !in 40..(limit + EXTRA)) continue
                         val code = ErasureCode(size)

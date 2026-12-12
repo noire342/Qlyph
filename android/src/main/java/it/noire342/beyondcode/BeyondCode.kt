@@ -140,9 +140,12 @@ object BeyondCode {
             }
             // Previous digital PNGs are read as strips by the compatibility
             // reader. Do not send unbounded photo dimensions to a bitmap decoder.
-            val digital = media == "image/png" && head[25].toInt() == 2 &&
-                head.intAt(37) == 0x49444154 && head[41].toInt() == 120 &&
-                head[42].toInt() and 255 in setOf(1, 94, 156) && head[43].toInt() == 0
+            val digital = media == "image/png" &&
+                head[25].toInt() == 2 &&
+                head.intAt(37) == 0x49444154 &&
+                head[41].toInt() == 120 &&
+                head[42].toInt() and 255 in setOf(1, 94, 156) &&
+                head[43].toInt() == 0
             val bytes = readBounded(source, minOf(limit, if (digital) 96 * MIB else 40 * MIB))
             if (!digital) {
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

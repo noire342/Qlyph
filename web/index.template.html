@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light"><title>Beyond Code · Static 1.0</title>
+<meta name="color-scheme" content="light"><title>Beyond Code · Dual 2.0 beta</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f7fa;color:#191c29;font:15px/1.45 'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;--blue:#523ee8;--line:#dfe2eb;--muted:#656c7e;--ink:#191c29}
 button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;transition:background .16s, color .16s, box-shadow .16s}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7d68ff;outline-offset:3px}
@@ -36,15 +36,19 @@ dialog{border:none;max-width:min(515px,94vw);padding:26px 28px;border-radius:21p
 </style></head>
 <body>
 <header><div class="bar"><div class="logo"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#523ee8"/><path fill="white" fill-rule="evenodd" d="M10 7H22A7 7 0 0 1 27.1 18.8A7.4 7.4 0 0 1 23.6 33H10ZM15 12V17H22A2.5 2.5 0 0 0 22 12ZM15 22V28H23A3 3 0 0 0 23 22Z"/><rect x="7" y="17" width="8" height="5" fill="#523ee8"/><path fill="#96fed9" d="M30 4L31.5 8.5 36 10 31.5 11.5 30 16 28.5 11.5 24 10 28.5 8.5Z"/></svg>Beyond Code</div>
-<nav aria-label="Strumenti"><button data-page="make" class="active"><i data-i="create"></i>Crea</button><button data-page="read"><i data-i="scan"></i>Ripristina</button><button data-page="lab"><i data-i="lab"></i>Prova</button></nav><span class="offline">Static 1.0 · Offline</span></div></header>
+<nav aria-label="Strumenti"><button data-page="make" class="active"><i data-i="create"></i>Crea</button><button data-page="read"><i data-i="scan"></i>Ripristina</button><button data-page="lab"><i data-i="lab"></i>Prova</button></nav><span class="offline">2.0 beta · Offline</span></div></header>
 <main><div class="intro"><div><h1 id="title">Il tuo file, in un’immagine.</h1><p id="subtitle">Scegli un file e trasformalo in un codice illustrato.</p></div><button class="help" id="help"><i data-i="help"></i>Come funziona</button></div>
 <div class="studio">
 <section class="settings">
 <div class="stack" id="makePanel">
-<div><div class="between"><h2>File da trasformare</h2><button class="tiny" id="demo">Esempio Nyanime</button></div>
+<div><div class="between"><h2>File da trasformare</h2><button class="tiny" id="demo">Esempio Dual</button></div>
 <button class="file" id="choose"><span class="ico"><i data-i="doc"></i></span><span><b id="name">Esempio</b><small id="size">Fino a 500 MiB</small></span><i data-i="upload"></i></button>
 <input hidden id="source" type="file"></div>
-<div class="format"><div class="between"><b><i data-i="static"></i> Static</b><span id="modeHint"></span></div><p id="fileGuide" class="sm"></p></div>
+<div class="format" aria-live="polite"><div class="between"><b><i data-i="static"></i> Static</b><span id="modeHint"></span></div><p id="fileGuide" class="sm"></p>
+<div id="dualPanel" hidden>
+<div class="between" style="margin-top:12px"><label for="photoMode">Copia fotografica</label><select id="photoMode"><option value="0">Solo PNG</option><option value="8192">Libreria</option><option value="24576">Più progressi</option></select></div>
+<div id="photoNote" class="box" style="margin-top:12px" hidden><b>Foto · copia parziale</b><p id="photoStats"></p><p id="photoTip" class="sm"></p></div>
+</div></div>
 <div id="artcard"><canvas id="thumb" width="95" height="95"></canvas><div><div class="mono">Opera assegnata</div><b id="chosen"></b><small id="archiveStat"></small><small id="fileStat"></small></div></div>
 <div class="between"><h2>Ridondanza</h2><select id="rate" aria-label="Dati aggiuntivi per la correzione"><option value="auto" selected>Automatica</option><option value=".25">Leggera · +25%</option><option value=".5">Media · +50%</option><option value="1">Alta · +100%</option></select></div>
 <div class="spaced"><button id="save" class="action"><i data-i="download"></i><span id="saveLabel">Scarica PNG</span></button>
@@ -56,7 +60,7 @@ dialog{border:none;max-width:min(515px,94vw);padding:26px 28px;border-radius:21p
 <input hidden id="pictures" type="file" accept="image/*" multiple><input hidden id="cameraInput" type="file" accept="image/*" capture="environment"></div>
 <button class="outline" id="camera"><i data-i="camera"></i>Fotografa un codice Static</button><button class="tiny" id="sampleRead">Prova con una foto simulata</button>
 <div><div class="between"><h2>Frammenti utili</h2><strong id="fraction">0 / —</strong></div><div class="progress"><i id="bar" style="width:0%"></i></div><p class="sm" id="details" aria-live="polite">Carica l’immagine per iniziare.</p></div>
-<div id="restored" class="box" hidden><b id="recoveredName"></b><div id="digest" class="mono digest"></div><small>SHA-256 verificato</small></div>
+<div id="restored" class="box" hidden><b id="recoveredName"></b><p class="alert" id="partialNotice" hidden>Copia parziale di emergenza. Usa un profilo vuoto per evitare di sovrascrivere note e categorie. Possono mancare progressi e dovrai reinstallare le estensioni. Per il backup completo scegli “Ricomincia” e carica il PNG originale.</p><div id="digest" class="mono digest"></div><small>SHA-256 verificato</small></div>
 <button id="get" class="action" disabled><i data-i="download"></i>Salva file recuperato</button><button class="outline" id="convert" hidden><i data-i="static"></i>Crea un nuovo Static da questo file</button>
 <p class="note"><i data-i="help"></i>Apri solo file di provenienza sicura. I dati della sessione restano in memoria finché la pagina è aperta o finché non ricominci.</p></div>
 <div class="stack" id="labPanel" hidden>
@@ -84,11 +88,13 @@ dialog{border:none;max-width:min(515px,94vw);padding:26px 28px;border-radius:21p
 <div class="caption" id="caption"><div><h2 id="artName"></h2><small id="dims"></small></div><button id="next"><i data-i="lab"></i><span id="nextLabel">Prova foto</span></button></div></section>
 </div>
 <p id="feedback" aria-live="polite" hidden></p>
-<footer><span><b>Beyond Code</b> · Static 1.0</span><span>Elaborazione locale · Nessun caricamento online</span></footer>
+<footer><span><b>Beyond Code</b> · Dual 2.0 beta</span><span>Elaborazione locale · Nessun caricamento online</span></footer>
 </main>
 <dialog id="guide"><div class="between"><h2>Come funziona</h2><button class="iconbtn" id="close" aria-label="Chiudi"><i data-i="close"></i></button></div>
 <p><b>1. Crea.</b> Scegli un file fino a 500 MiB, anche un backup .nyabk. Usa il PNG originale per conservare i dati. Una delle 14 opere viene assegnata automaticamente a ogni caricamento. In Prova puoi confrontare le altre senza alterare l’esportazione principale. Il prototipo conserva localmente solo la rotazione dei soggetti. Il codice non è cifrato.</p>
 <p><b>2. Conserva lo Static.</b> Il programma adatta la codifica ai byte compressi. Il PNG digitale impiega anche i colori dei marcatori per trasportare i dati. Fino a 32.000 byte, intestazione inclusa, usa un’immagine fotografabile. Tieni il codice grande, a fuoco e con i marcatori visibili. Le condizioni di scatto e la risoluzione possono impedire il ripristino.</p>
 <p>Per i dati più grandi salva e trasferisci il PNG originale come file. Ogni pixel porta 12 o 40 bit di informazione codificata e il colore del dipinto serve a leggere i dati. Un ridimensionamento, uno screenshot, la conversione in JPEG o una foto perdono questa precisione. Conserva anche questa pagina offline per la lettura.</p>
-<p><b>3. Ripristina.</b> Apri il PNG originale o una foto compatibile. Puoi usare anche PNG delle versioni precedenti e convertirli in Static dopo la verifica. Il download si abilita solo dopo il confronto SHA-256. L’impronta verifica l’integrità, non autentica chi ha creato il file.</p>
+<p><b>Dual per Nyanime.</b> Apri un .nyabk compatibile o ripristina il vecchio PNG e premi “Crea un nuovo Static”. Seleziona “Libreria” per dare priorità alla leggibilità oppure “Più progressi” per provare a includere più episodi e capitoli. Controlla il riepilogo prima di scaricare. “Solo PNG” conserva la versione digitale compatta.</p>
+<p>Il PNG Dual contiene il backup completo. Uno scatto leggibile fornisce una copia parziale separata con titoli e indirizzi delle fonti. I progressi e le categorie dipendono dallo spazio. Tieni privata anche la foto. Se la libreria non entra o il formato è incompatibile, resta disponibile il solo PNG. Le vecchie immagini digitali non acquisiscono questa funzione retroattivamente.</p>
+<p><b>3. Ripristina.</b> Apri il PNG originale o una foto compatibile. Il download si abilita solo dopo il confronto SHA-256. L’impronta verifica l’integrità del file recuperato. Apri solo backup di provenienza sicura.</p>
 <p><b>4. Prova.</b> La prova fotografica lavora sul JPEG simulato. Le prove rapide impostano i controlli, poi premi “Ricostruisci dalla foto”. Cancella i centri per provare le fasce di recupero distribuite fino ai bordi. Il test digitale genera il PNG intero e lo rilegge. Puoi danneggiare una copia in memoria. I blocchi di riserva sono ripartiti in gruppi e non garantiscono una percentuale di danno. Per file molto grandi servono memoria e tempo.</p><p><b>Backup Nyanime.</b> L’esempio è un Protobuf sintetico prima della compressione, utile per provare la compressione per colonne e differenze successive. Non importarlo in Nyanime. I backup .nyabk compatibili vengono analizzati fino ai flussi Deflate degli ZIP interni. Il programma usa la trasformazione solo se può ricostruire il file originale byte per byte. Il vantaggio dipende dai dati.</p><p><b>Compatibilità.</b> Formato sperimentale dedicato. Per leggere il codice usa questa pagina in un browser moderno. Non sostituisce ancora il backup nativo.</p></dialog>

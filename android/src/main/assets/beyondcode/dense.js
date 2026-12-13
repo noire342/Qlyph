@@ -61,14 +61,17 @@ function staticImage(p,l,art){
  if(!l.dense)return optical(p,l,art);
  const {w,h,cols,rows,dx,dy,count,depth}=l,wide=depth===16,step=wide?6:3,pitch=1+w*step;
  const stride=tileStride(count),A=art.w,src=art.rgb;
- const mapX=Uint16Array.from({length:w},(_,x)=>Math.floor((x+.5)*A/w)*4);
- const mapY=Uint32Array.from({length:h},(_,y)=>Math.floor((y+.5)*A/h)*A*4);
+ // Avoid periodic uneven module widths when aligning the optical raster
+ // to a whole number of strips. Extend the outermost samples symmetrically.
+ const map=(x,n)=>l.dual&&n>=A&&n-A<36?Math.max(0,Math.min(A-1,x-Math.floor((n-A)/2))):Math.floor((x+.5)*A/n);
+ const mapX=Uint16Array.from({length:w},(_,x)=>map(x,w)*4);
+ const mapY=Uint32Array.from({length:h},(_,y)=>map(y,h)*A*4);
  // The quiet frame and four registration marks use the same carrier as the painting.
  function target(x,y){
   let a=Math.min(x,w-1-x),b=Math.min(y,h-1-y),s=Math.min(w,h);
   // Three concentric marks, scaled by inverse powers of phi. Painting runs to the edge.
   const radius=.045084971874737;
-  if(a<radius*1.35*s&&b<radius*1.35*s){
+  if(!l.dual&&a<radius*1.35*s&&b<radius*1.35*s){
    let d=Math.max(Math.abs((a+.5)/s-radius*.72),Math.abs((b+.5)/s-radius*.72))/radius;
    if(d<.58)return d<.162?0x171329:d<.303?(x<w/2&&y<h/2?0xffcb62:0xffe6a3):d<.51?0x18162b:0xc38d3a
   }

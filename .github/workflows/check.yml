@@ -42,3 +42,7 @@ jobs:
           python3 web/build.py
       - name: Recover synthetic files in Chrome
         run: python3 web/check.py --full
+      - name: Check partial archives and both layers of Dual
+        run: |
+          node --test web/essentials.test.cjs
+          python3 web/check_dual.py --full --ui

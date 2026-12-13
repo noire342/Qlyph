@@ -1,4 +1,4 @@
-# Static format 1.0
+# Static format 1.0 and Dual 2.0 beta
 
 This document describes the files produced by this reference implementation.
 The byte order is big-endian unless a specific transform defines otherwise.
@@ -79,3 +79,41 @@ blocks. The original palette PNG can take a direct path. See `raster.js`,
 Image quality, focus, display resolution, glare and how much of the frame
 is occupied by the code all affect recovery. Dense digital exports use more
 bits per pixel than the optical path can distinguish.
+
+## Dual composition
+
+Dual combines two existing envelopes within a single RGB PNG. The full
+envelope uses the dense carrier. An independent optical envelope occupies
+the visible luminance pattern of that same raster. There is no extra PNG
+chunk, remote reference, lookup table of user data or second required file.
+
+The browser first generates the optical grid from the partial archive and
+the artwork. It aligns whole modules when practical and extends edge pixels
+to the nearest strip boundary to limit spatial jitter. The optical landmarks
+replace the digital artwork markers. The dense encoder then chooses nearby
+RGB channel values to encode the full envelope, including at the landmarks.
+RGB8 is preferred for small and medium archives. Larger inputs use the
+streaming RGB16 path. A Dual PNG can be larger than a plain digital export.
+
+The optical layer uses the same inner Reed–Solomon code and independent
+interleaved erasure groups as the standalone optical carrier. It targets
+50% extra blocks up to 24 source blocks and 25% above that, with the final
+grid rounded up to a square. Enlarging each module can improve a blurred
+capture more than adding another row of smaller modules.
+
+The studio reconstructs a reduced gzip Protobuf using a field allowlist.
+It tries to keep all anime and manga titles, their source IDs, URLs,
+categories and marked episodes or chapters within an 8 or 24 KiB gzip
+budget. If the selected tier is too large it tries representative progress
+per title, then the latest positions that fit. The reduction can drop
+categories. Inputs containing novels or unrepresentable title identifiers
+are ineligible. URLs and titles may still contain sensitive information.
+
+The emergency file name is `Nyanime-PARZIALE-<sha256>.nyabk`, with the
+64 hexadecimal digits of the full file digest. This association is covered
+by the optical envelope ID. The optical payload has its own SHA-256. These
+checks detect accidental changes and do not authenticate the creator.
+Decoders must keep block sets separate. A native PNG read takes precedence
+over optical recovery. Never interpret a partial result as full recovery.
+The original PNG and every simulated photo are checked against their own
+payload bytes in the offline integration tests.

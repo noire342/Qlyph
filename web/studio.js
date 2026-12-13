@@ -86,7 +86,7 @@ function switchPage(p){
  $('title').textContent=meta[ix][0];$('subtitle').textContent=meta[ix][1];
  document.querySelectorAll('[data-page]').forEach(b=>{let on=b.dataset.page===p;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);$(b.dataset.page+'Panel').hidden=!on});
  $('tools').hidden=p!=='make';$('stage').hidden=$('caption').hidden=p==='read';$('scan').hidden=p!=='read';
- $('boardHead').hidden=p==='read';$('nextLabel').textContent=p==='lab'?'Azzera difetti':model?.dense?'Prova il PNG':'Prova foto';
+ $('boardHead').hidden=p==='read';$('nextLabel').textContent=p==='lab'?'Azzera difetti':model?.dense&&!model.dual?'Prova il PNG':'Prova foto';
  if(p==='lab'){$('subject').value=String(artId);simulate();previewAdjust()}if(p==='make'){$('artName').textContent=names[artId];render(true)}
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
@@ -103,11 +103,21 @@ function assignArt(){
  $('fileStat').textContent=pkg.packedLength===pkg.size?'Dimensioni originali':'Risparmio '+(100*(1-pkg.packedLength/pkg.size)).toFixed(1).replace('.',',')+'%'+(pkg.nestedCount?' · '+pkg.nestedCount+' flussi ricostruiti':'');
  redraw()
 }
+let companion=null;
+const canReduce=p=>p.k>100&&/\.nyabk$/i.test(p.name)&&!isPartialName(p.name);
 function redraw(){
- let l=layout(pkg,redundancy(pkg));model=staticImage(pkg,l,art);
- $('modeHint').textContent=l.dense?'PNG originale':'PNG o foto';
- $('fileGuide').textContent=l.dense?'Tutto in un PNG da '+fmt(l.bytesPNG)+'. Conservalo senza modifiche. Una foto o uno screenshot perdono i dati.':'Una sola immagine. Per la foto usa lo schermo intero e inquadra i quattro angoli. Conserva anche il PNG.';
- $('nextLabel').textContent=l.dense?'Prova il PNG':'Prova foto';
+ const l=model=dualImage(pkg,redundancy(pkg),art,companion);
+ $('dualPanel').hidden=!canReduce(pkg);
+ $('photoNote').hidden=!l.dual;
+ $('modeHint').textContent=l.dual?'Dual · beta':l.dense?'PNG originale':'PNG o foto';
+ $('fileGuide').textContent=l.dual?'Il PNG da '+fmt(l.bytesPNG)+' contiene tutto il backup. Conservalo senza modifiche.':
+  l.dense?'Tutto in un PNG da '+fmt(l.bytesPNG)+'. Conservalo senza modifiche. Una foto o uno screenshot perdono i dati.':
+  (isPartialName(pkg.name)?'Questa è già una copia parziale. ':'')+'Inquadra i quattro angoli e tieni il codice a fuoco. Conserva anche il PNG.';
+ if(l.dual){
+  $('photoStats').textContent=companion.summary+'.';
+  $('photoTip').textContent='Inquadra il codice con almeno '+(companion.board.w>650?'3.200':'2.160')+' px di lato se possibile. La foto espone titoli e URL delle fonti.';
+ }
+ $('nextLabel').textContent=l.dense&&!l.dual?'Prova il PNG':'Prova foto';
  render(true)
 }
 function render(reset=false){
@@ -121,7 +131,7 @@ function render(reset=false){
  model.paint(out,centerX-span/2,centerY-high/2,span);
  out.classList.toggle('pan',zoom>1);$('fit').textContent=Math.round(zoom*100)+'%';
  $('dims').textContent=w*scale+' × '+h*scale+' px · '+(model.dense?model.bits+' bit/pixel':'Lettura ottica');
- $('badge').textContent='Static · '+(model.dense?'PNG':'Foto')
+ $('badge').textContent=model.dual?'Dual · PNG + foto':'Static · '+(model.dense?'PNG':'Foto')
 }
 function zoomBy(factor){
  if(page!=='make'||!model)return;
@@ -136,18 +146,34 @@ let scheduled=false;
 out.onpointermove=e=>{if(!drag)return;let k=model.w/zoom/out.clientWidth;centerX=drag.a+(drag.x-e.clientX)*k;centerY=drag.b+(drag.y-e.clientY)*k;
  if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;render()})}};
 out.onpointerup=out.onpointercancel=out.onlostpointercapture=()=>drag=null;
-$('rate').onchange=redraw;
+$('rate').onchange=()=>{redraw();if(companion&&!model.dual)msg('Ridondanza incompatibile con la copia fotografica. Riprova con Automatica.')};
+$('photoMode').onchange=()=>task(async()=>{
+ const budget=+$('photoMode').value;
+ try{
+  if(budget){
+   requireOk(pkg.size<=photoInputLimit,'La copia fotografica è sperimentale e supporta archivi fino a 64 MiB. Puoi conservare il PNG completo.');
+   $('saveLabel').textContent='Preparazione della libreria…';
+  }
+  const next=budget?await photoCopy(pkg,await unpackOriginal(),budget):null;
+  if(budget&&!next)throw Error('Libreria troppo grande o formato non supportato per questa modalità. La selezione precedente resta attiva.');
+  companion=next&&{...next,budget};
+  redraw()
+ }finally{$('photoMode').value=String(companion?.budget||0)}
+});
 $('next').onclick=()=>{if(page==='make')switchPage('lab');else{$('cut').value=$('blur').value=$('tilt').value=0;$('twice').checked=$('erased').checked=false;$('coverSize').value=100;$('pitch').value=$('yaw').value=0;$('loss').value=0;simulate()}};
 $('testPng').onclick=()=>task(async()=>saveBlob(await labModel.png(),'Beyond-Prova-'+hex(pkg.id).slice(0,8)+'.png'));
-async function loadPayload(file){
+async function loadPayload(file,example=false){
  requireOk(file.size<=cap,'Questo prototipo supporta file fino a 500 MiB. Il file è rimasto invariato.');
  $('saveLabel').textContent='Analisi del file…';await delay();
  let p=await packInBrowser(file,s=>$('saveLabel').textContent=s);
- pkg=p;$('name').textContent=file.name;$('size').textContent=fmt(p.size)+' · Cambia file';
+ const copy=example?await photoCopy(p,new B(await file.arrayBuffer())):null;
+ pkg=p;companion=copy&&{...copy,budget:8192};$('photoMode').value=copy?'8192':'0';
+ $('name').textContent=file.name;$('size').textContent=fmt(p.size)+' · Cambia file';
  assignArt()
 }
 function demo(){return loadPayload(new File([syntheticNya()],'Nyanime-demo.pb'))}
-$('demo').onclick=()=>task(demo);$('choose').onclick=()=>$('source').click();
+$('demo').onclick=()=>task(()=>loadPayload(new File([dualExample()],'Nyanime-demo.nyabk'),true));
+$('choose').onclick=()=>$('source').click();
 $('source').onchange=e=>{let file=e.target.files[0];e.target.value='';if(file)receiveFiles([file])};
 function saveBlob(blob,name){
  let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
@@ -155,13 +181,13 @@ function saveBlob(blob,name){
 $('save').onclick=()=>task(async()=>{
  $('saveLabel').textContent='Preparazione…';await delay();
  let png=await model.png(p=>$('saveLabel').textContent='Esportazione '+Math.floor(100*p)+'%');
- saveBlob(png,'Beyond-Static-'+hex(pkg.id).slice(0,8)+'-'+edition.toString(36)+'.png')
+ saveBlob(png,(model.dual?'Beyond-Dual-':'Beyond-Static-')+hex(pkg.id).slice(0,8)+'-'+edition.toString(36)+'.png')
 });
 function state(){
  let c=collector;$('fraction').textContent=c.have+' / '+(c.k||'—');$('bar').style.width=(c.k?100*c.have/c.k:0)+'%';
  $('scanId').textContent=c.id?'ID  '+c.id.slice(0,16):'';
  $('get').disabled=!answer||busy;$('restored').hidden=$('convert').hidden=!answer;
- if(answer){$('recoveredName').textContent=answer.name+' · '+fmt(answer.file.length);$('digest').textContent=hex(answer.digest)}
+ if(answer){$('partialNotice').hidden=!isPartialName(answer.name);$('recoveredName').textContent=answer.name+' · '+fmt(answer.file.length);$('digest').textContent=hex(answer.digest)}
 }
 let sampleStage=0;
 $('convert').onclick=()=>{if(!answer)return;let f=new File([answer.file],answer.name);switchPage('make');task(()=>loadPayload(f))};
@@ -181,6 +207,12 @@ $('get').onclick=()=>{if(answer)saveBlob(new Blob([answer.file],{type:'applicati
 async function ingest(files,example=false){
  if(!example){sampleStage=-1;$('sampleRead').hidden=true}
  if(answer){msg('Usa “Ricomincia” prima di caricare un altro backup.');return}
+ // Prefer a full native original to its photograph in the same selection.
+ if(files.length>1&&!collector.id){
+  const native=[],photos=[];
+  for(const file of files)(await looksLikeCode(file)?native:photos).push(file);
+  files=native.concat(photos)
+ }
  let failures=0,c=collector,old=c.have,other=c.other,duplicates=c.dupes,lastError='';
  for(let i=0;i<files.length;i++){
   let file=files[i];
@@ -197,7 +229,10 @@ async function ingest(files,example=false){
  }
  if(c.k&&c.have===c.k){
   $('scanTitle').textContent='Verifica del file…';$('details').textContent='Ricostruzione e confronto SHA-256…';
-  answer=await c.recover();$('scanTitle').textContent='File verificato';$('scanText').textContent='Il contenuto coincide con l’impronta del file originale.';
+  answer=await c.recover();
+  const partial=isPartialName(answer.name);
+  $('scanTitle').textContent=partial?'Copia parziale verificata':'File verificato';
+  $('scanText').textContent=partial?'Hai recuperato la copia fotografica della libreria. Tieni il PNG originale per il ripristino completo.':'Il contenuto coincide con l’impronta del file originale.';
   $('details').textContent=c.have.toLocaleString('it-IT')+' blocchi utili · '+(c.digital?(c.rejected||0)+' scartati.':c.errors+' simboli corretti.');state()
  }else{
   $('scanTitle').textContent=c.have?'Recupero in corso':'Nessun blocco leggibile';
@@ -259,8 +294,15 @@ async function capturePass(input,screenWidth,angle,blur,tilt,quality,noise,cut=0
  return asJpeg(frame,quality)
 }
 async function captureSeries(m,width,angle,blur,cut,double,erased=false,pct=100,pitch=0,yaw=0){
- const w=Math.max(m.w,Math.floor(Math.max(width,2410)/m.w)*m.w),base=canvasOf(w,Math.round(w*m.h/m.w));
- m.paint(base);if(erased)damageCenters(base,m);const one=await capturePass(posePhoto(base,pct,pitch,yaw),width,angle,blur,.063,.87,129,cut);
+ const w=m.dual?Math.min(m.w,4096):Math.max(m.w,Math.floor(Math.max(width,2410)/m.w)*m.w),base=canvasOf(w,Math.round(w*m.h/m.w));
+ if(m.dual){
+  // Use the actual exported raster including its data residues. A pristine
+  // optical rendering would overestimate performance after two photographs.
+  const bitmap=await createImageBitmap(await m.png(),{resizeWidth:w,resizeHeight:base.height,resizeQuality:'high'});
+  try{base.getContext('2d').drawImage(bitmap,0,0)}finally{bitmap.close()}
+ }else m.paint(base);
+ if(erased)damageCenters(base,m.copy?.board||m);
+ const one=await capturePass(posePhoto(base,pct,pitch,yaw),width,angle,blur,.063,.87,129,cut);
  if(!double)return one;
  const first=await createImageBitmap(one);
  try{return await capturePass(first,Math.floor(width*.91),-3.8,.65,-.048,.81,777)}finally{first.close()}
@@ -271,34 +313,40 @@ function resetTest(){
  $('lossNum').textContent=$('loss').value+'%';
  clearTimeout(sliderTimer);runId++;labFile=null;$('photoSave').hidden=true;
  $('cutNum').textContent=$('cut').value+'%';$('blurNum').textContent=(+$('blur').value).toFixed(1)+' px';$('tiltNum').textContent=$('tilt').value+'°';
- if(model.dense){
+ if(model.dense&&!model.dual){
   $('badge').textContent='Static · PNG';
   $('dims').textContent=model.w+' × '+model.h+' px · '+fmt(model.bytesPNG);
   labResult('Verifica del PNG','La lettura parte dai pixel del PNG generato. Il confronto avviene dopo il ripristino.');
   return
  }
  $('badge').textContent=$('twice').checked?'Due foto simulate':'Una foto simulata';
- $('dims').textContent='Solo pixel · '+model.count.toLocaleString('it-IT')+' blocchi';
+ $('dims').textContent=(model.dual?'Foto parziale · ':'Solo pixel · ')+(model.copy?.board||model).count.toLocaleString('it-IT')+' blocchi';
  labResult('Pronto per la prova','Il lettore riceverà solo il JPEG finale. Il file originale serve al confronto dopo la verifica.');
 }
 function simulate(){
  resetTest();
  const i=+$('subject').value;
  let map=i===artId?art:artMap(sketch(i,edition));
- labModel=staticImage(pkg,model,map);$('artName').textContent=names[i];
+ labModel=i===artId?model:dualImage(pkg,redundancy(pkg),map,companion);$('artName').textContent=names[i];
  out.classList.remove('pan');out.width=960;out.height=Math.round(960*model.h/model.w);labModel.paint(out);
- const d=model.dense;
- $('photoControls').hidden=$('try').hidden=d;$('stress').hidden=!d;
+ const d=model.dense&&!model.dual;
+ $('photoControls').hidden=$('try').hidden=d;$('stress').hidden=!model.dense;
  $('verify').classList.toggle('secondary',!d);
  $('labHeading').textContent=d?'Prova di recupero':'Prova fotografica';
  $('labHint').textContent=d?'Il file è troppo denso per una fotografia. Qui puoi verificare il recupero del PNG completo, anche con una zona danneggiata.':'Il lettore riceve solo il JPEG finale. La simulazione non garantisce il risultato con una fotocamera reale.';
  $('verifyText').textContent=d?'Genera e verifica il PNG':'Verifica anche il PNG';
- if(!d&&model.w>410&&+$('resolution').value<2160)$('resolution').value=model.w>650?'3840':'2160';
+ if(model.dual){
+  $('labHeading').textContent='Due letture dello stesso PNG';
+  $('labHint').textContent='La foto verifica la copia parziale della libreria. La verifica del PNG controlla il backup completo. Le prove fotografiche sono simulazioni.';
+  $('verifyText').textContent='Verifica il PNG completo'
+ }
+ const side=(model.copy?.board||model).w;
+ if(!d&&side>410&&+$('resolution').value<2160)$('resolution').value=side>650?'3200':'2160';
 }
-function previewAdjust(){if(model.dense)return;
+function previewAdjust(){if(model.dense&&!model.dual)return;
  resetTest();
  let a=+$('tilt').value,r=a*Math.PI/180,co=Math.abs(Math.cos(r)),si=Math.abs(Math.sin(r)),w=Math.round(920*(1-+$('cut').value/100)),h=Math.round(920*model.h/model.w),base=canvasOf(920,h);
- labModel.paint(base);if($('erased').checked)damageCenters(base,labModel);out.width=Math.ceil(co*w+si*h);out.height=Math.ceil(co*h+si*w);
+ labModel.paint(base);if($('erased').checked)damageCenters(base,labModel.copy?.board||labModel);out.width=Math.ceil(co*w+si*h);out.height=Math.ceil(co*h+si*w);
  let d=out.getContext('2d');d.fillStyle='#242737';d.fillRect(0,0,out.width,out.height);d.translate(out.width/2,out.height/2);d.rotate(r);
  d.filter='blur('+(+$('blur').value*920/+$('resolution').value)+'px)';d.drawImage(posePhoto(base,...poseSettings()),0,0,w,h,-w/2,-h/2,w,h);
  $('badge').textContent='Anteprima dei difetti'
@@ -316,11 +364,12 @@ $('try').onclick=()=>task(async()=>{
  $('dims').textContent='JPEG · '+out.width+' × '+out.height+' px';
  let c=new Collector();labResult('Lettura del JPEG…','Nessun dato viene recuperato dalla prima foto.');await delay();
  const res=await scanFile(labFile,c,()=>{});
- console.info('Beyond Code · Prova',JSON.stringify({px:out.width,height:out.height,markers:res.marks,board:res.board,read:c.have,needed:pkg.k,edge:res.edge,filtered:res.deblurred}));
- if(c.have!==pkg.k||c.id!==hex(pkg.id)){labResult('Recupero incompleto',c.have+' di '+pkg.k+' blocchi utili. '+(res.board?'Griglia rilevata. Il dettaglio è insufficiente.':'Inquadra tutti i marcatori e aumenta la risoluzione.'),false);return}
- let rec=await c.recover(),original=await unpackOriginal();
+ const expected=labModel.copy?.pkg||pkg;
+ console.info('Beyond Code · Prova',JSON.stringify({px:out.width,height:out.height,markers:res.marks,board:res.board,read:c.have,needed:expected.k,edge:res.edge,filtered:res.deblurred}));
+ if(c.have!==expected.k||c.id!==hex(expected.id)){labResult('Recupero incompleto',c.have+' di '+expected.k+' blocchi utili. '+(res.board?'Griglia rilevata. Il dettaglio è insufficiente.':'Inquadra tutti i marcatori e aumenta la risoluzione.'),false);return}
+ let rec=await c.recover(),original=labModel.copy?.file||await unpackOriginal();
  requireOk(original.length===rec.file.length&&original.every((v,i)=>rec.file[i]===v),'Confronto fallito');
- labResult('File identico, byte per byte',c.have+' blocchi utili · '+c.errors+' simboli corretti · '+(res.edge||0)+' grazie al bordo · '+(res.deblurred||0)+' con filtro anti-sfocatura. Simulazione.',true)
+ labResult(isPartialName(rec.name)?'Copia parziale identica, byte per byte':'File identico, byte per byte',c.have+' blocchi utili · '+c.errors+' simboli corretti · '+(res.edge||0)+' grazie al bordo · '+(res.deblurred||0)+' con filtro anti-sfocatura. Simulazione.',true)
 });
 function preset(isTilt,medium=false){
  $('subject').value=String(isTilt||medium?1:15);$('resolution').value=isTilt||medium?'1440':'3200';

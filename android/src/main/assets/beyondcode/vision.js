@@ -285,11 +285,17 @@ async function scanPixels(img,collector,progress=()=>{}){
  }
  }
  let refined=null;
- if(pts.length<26&&W*H<10500000){
-   refined=perspectiveBoard(originalPlane,W,H);if(refined){board=refined;await evaluate(refined.tiles,originalPlane)}
+ async function refineBoard(){
+  refined=perspectiveBoard(originalPlane,W,H);
+  if(refined){board=refined;await evaluate(refined.tiles,originalPlane)}
  }
+ if(pts.length<26&&W*H<10500000)await refineBoard();
  if(board&&!refined)await evaluate(board.tiles,a);
  if(!collector.k||collector.have<collector.k)await evaluate(qs,a);
+ // On large tilted boards, a fit across all landmarks can recover tiles
+ // missed by local quads. Pay for the extra pass only if more are needed.
+ if((!collector.k||collector.have<collector.k)&&board&&!refined&&pts.length>=26&&pts.length<190&&a.length<=18000000)
+  await refineBoard();
  if((!collector.k||collector.have<collector.k)&&pts.length>=3&&pts.length<100&&qs.length<90&&a.length<=9000000){
   // A second observation model for softened edges. Nothing from it is trusted
   // until the block checksum, file identity and SHA-256 checks succeed.

@@ -1,120 +1,104 @@
-# Beyond Code
+# Qlyph v4 (`Quantum-Gold Fibonacci Spiral` · `STRIP` · `NANO` · `MACRO`)
 
-Beyond Code stores a file in the pixels of a single illustrated PNG. A reader can
-recover the bytes offline without the original painting, an account, a link or
-a second copy of the input file.
+**Qlyph** is an open, self-adapting optical code architecture combining four concrete engineering ideas:
 
-**Always keep the original PNG.** A photograph loses the precision required
-to reconstruct the digital payload. Dual adds a separate, smaller optical
-archive to the same pixels. Both layers are unencrypted. Treat screenshots
-and photos as personal data too.
+1. **Zero-Cost Spiral Pilots:** the `136` channel-estimation pilots already required per `46×46` tile are sculpted into a visible **Fibonacci Golden Spiral** + **Vogel phyllotaxis** (blue-noise spatial coverage for 2D Wiener MMSE equalization and noise estimation — zero extra payload overhead).
+2. **Dual-Regime Soft-Decision FEC:** **Polar CA-SCL (`L = 8`) + CRC-16** on short blocklengths (`N = 128..2048`, where LDPC suffers short cycles/error floors), paired with **IEEE 802.11n/ac (Wi-Fi)-class QC-LDPC (`N = 1944, Z = 81, nb = 24`, girth ≥ 6)** + outer **GF(256) Cauchy MDS** (striped in `G = 48` groups) on multi-KiB tiles.
+3. **Chiral $D_4$ Frame:** asymmetric corner markers + chiral spiral break all **8 symmetries of $D_4$** (4 rotations × 2 mirror/selfie reflections) and survive a torn/cropped 4th corner via 5-gon straight-edge intersection.
+4. **Optional Native Anti-Forgery Envelope (`Qlyph-AUTH`):** WebCrypto `ECDSA P-256` / `HMAC-SHA256` with domain separation and a 4-byte expiry/nonce field (`seqOrExp`).
 
-## Dual 2.0 beta for Nyanime
+A single portable offline HTML studio ([Qlyph.html](dist/Qlyph.html), **1.61 MiB**) implements the encoder, decoder, and synthetic photo-of-photo simulator locally in the browser.
 
-Download the [offline studio](https://github.com/noire342/beyond-code/releases/download/v2.0.0-beta.1/Beyond-Code.html)
-and open the saved HTML in Edge or Chrome. The optional Dual encoder is
-available in the browser edition. The Android library keeps its existing
-encoder and includes a camera reader improvement for tilted grids.
+---
 
-1. Try **Esempio Dual** with synthetic data, or open a compatible `.nyabk`.
-   For a previous Beyond Code PNG, use **Ripristina** and then **Crea un
-   nuovo Static**. A photo of an old digital image cannot be upgraded.
-2. Choose **Libreria** for larger symbols or **Più progressi** for a higher
-   optical budget. Check the summary of titles, categories and progress.
-   **Solo PNG** keeps the smaller digital export without the optical copy.
-3. Save the PNG and keep a separate verified backup while testing. To try a
-   photo, display the image large, include the four corners, avoid glare
-   and upload the actual shot to **Ripristina**. **Prova** can simulate two
-   successive photographs and compare the resulting bytes independently.
-4. The original PNG recovers the entire input file. A readable photo of
-   Dual recovers a **partial emergency library** named `Nyanime-PARZIALE-…`.
-   It omits APKs, settings, notes and most metadata. Reinstall extensions.
-   Import that file only into an empty profile to avoid overwriting existing
-   values. Older apps may not identify the partial archive. Check it in
-   the studio first. Never import the synthetic demo into a real library.
+## 1. Normalized Optical Comparison (`mod² / byte` at Comparable ECC & Quiet Zone)
 
-The studio keeps smaller files in the existing full optical format. Dual
-reduction requires a supported anime/manga library within 64 MiB before
-and after gzip expansion. If all titles cannot fit, it declines the optical
-copy. Digital encoding remains available within the usual memory limits.
+Comparing total symbol areas without normalizing for payload bytes, error-correction level, and quiet-zone rules is misleading. Below are **exact normalized `mod² / byte`** figures (interior active grid vs. standard quiet zone), plus the critical physical variable **`px/mod`**:
 
-| Optical | Digital |
-| --- | --- |
-| Up to 100 blocks of 320 bytes, including the envelope | Larger files, or a native-only export |
-| Contrast pairs, alignment marks, inner error correction and interleaved redundancy | RGB8 or RGB16 pixels, block checksums and interleaved erasure recovery |
-| Original PNG recommended. A sharp, well-framed photo can work. | Keep the exact PNG. Avoid resaving, colour conversion and photo messaging. |
+| Symbol (B&W unless noted) | Active Grid | Quiet Zone Rule | Total Area (`mod²`) | Payload (`B`) | **Normalized `mod² / B` (active / total)** | Notes & Honest Trade-Offs |
+| --- | --- | --- | --- | --- | --- | --- |
+| **DataMatrix ECC200 `12×12`** | `12×12` (`144`) | `1` mod outside (`14×14`) | `196` | `5` *(+7 ECC)* | **`28.8` / `39.2`** | Hard-decision RS; smallest pure-B&W symbol for tiny IDs. |
+| **DataMatrix ECC200 `16×16`** | `16×16` (`256`) | `1` mod outside (`18×18`) | `324` | `12` *(+12 ECC)* | **`21.3` / `27.0`** | Beats `Qlyph NANO-1 B&W` in pure B&W `mod²/B` (no color swatches / soft-decision pilots). |
+| **QR Code V1-L** *(7% ECC)* | `21×21` (`441`) | `4` mod outside (`29×29`) | `841` | `19` *(byte)* | **`23.2` / `44.3`** | Low ECC (7%), hard-decision RS. |
+| **QR Code V1-H** *(30% ECC)* | `21×21` (`441`) | `4` mod outside (`29×29`) | `841` | `9` *(byte)* | **`49.0` / `93.4`** | Comparable robustness to `NANO-1`: **`NANO-1 B&W` is `1.64×` denser active-vs-active (`30.0` vs `49.0`)** and `2.59×` total-vs-total *(note: NANO uses a `0.76`-mod outer margin vs QR's `4`-mod QZ)*. |
+| **`Qlyph NANO-1` B&W** | `15.5×15.5` (`240`) | `~0.76` mod outer (`17×17`) | `289` | `8` *(Polar `K/N = 5/8`)* | **`30.0` / `36.1`** | Carries 8 swatches + Fibonacci pilots + `0.52`-mod inner moat for blur/color compatibility. |
+| **`Qlyph NANO-1` C4** *(2 b/m)* | `15.5×15.5` (`240`) | `~0.76` mod outer (`17×17`) | `289` | `18` | **`13.3` / `16.1`** | 2× gain comes primarily from 4-color constellation (`2 b/m`) + Polar L=8. |
+| **QR Code V40-L** *(7% ECC)* | `177×177` (`31,329`) | `4` mod outside (`185×185`) | `34,225` | `2,953` | **`10.6` / `11.6`** | Hard-decision B&W (`0.754` net bits/mod active). |
+| **JAB Code C8** *(ISO/IEC 23634)* | `~3 b/m` raw | `0`–`2` mod | varies | `~1.35–1.75` net b/m *(ISO/IEC 23634 LDPC rates `0.45–0.65`)* | **`4.6–5.9` total** | Multi-color LDPC reference (ISO/IEC 23634); Qlyph's realistic gain at equal 8-color depth is **~20–35%** from lower intra-tile overhead (`8.13%`), Wiener/Turbo ISI, and Cauchy MDS — not 20×! |
+| **`Qlyph MACRO` C8** *(Rate 2/3..5/6)* | `60×60` (`1×1`, LDPC only) .. `750×612` (`16×13`) | `1.0` mod outer + `1.6` mod inner moat | `3,600` .. `459,000` | `1.14–1.95` net b/m | **`4.1–7.0` total** | Soft-decision Wi-Fi-class QC-LDPC + outer `G=48` Cauchy MDS (on `≥ 2×1` boards; `1×1` has inner LDPC only) + 136 spiral pilots + 32 swatches. |
 
-## Run the offline browser edition
+> **Quiet-Zone & Thermal-Printer Note:** `NANO`/`STRIP` embed a thin `~0.76`-mod outer quiet margin and `0.52`-mod inner moat (`scale ≥ 4 px/mod` recommended; at `203 dpi` thermal printing with 2–3 dots/mod, sub-module rails quantize to integer dots, while the **interior data module grid** is strictly integer-aligned). Adding a `2–4` mod external margin in print layouts is still good practice on cluttered packaging.
 
-With Python 3.10 or later, run `python web/build.py` and open
-`dist/Beyond-Code.html` in a recent Edge or Chromium browser. The HTML embeds
-the codec, artwork and third-party notices. The optional studio has an Italian
-interface with export, import and simulated camera tests.
+---
 
-The browser accepts up to 500 MiB subject to available memory. This is a file
-size ceiling, not a promise of capacity on every device. The optical threshold
-is based on **compressed** bytes, not on the original file size.
+## 2. Aspect Ratio, `px/mod`, and Realistic Smartphone Limits
 
-## Use the Android library
+- **Rectangular Aspect Gain (Linear Resolution — what governs decodability!):**
+  - Exact Fibonacci tile pairs in `MACRO_GRIDS[0..15]` are **`1×1, 2×1, 3×2, 5×3, 8×5, 13×8`** (intermediate capacity steps `4×2, 4×3, 6×4, 7×4, 9×6, 10×6, 11×7, 14×9, 16×10, 16×13` bridge smoothly between Fibonacci pairs).
+  - Compared to a `1:1` square code of equal module count, a `φ = 1.618` rectangular board gains **`+4.8%` linear resolution** (`+9.9%` pixel area) on a **4:3 default smartphone photo sensor**, and **`+27.2%` linear resolution** (`+61.8%` pixel area) on a **16:9** crop/screen. On the largest `16×13` (`750×612`, aspect `1.225`) board, the linear gain is **`+10.7%`** on both 4:3 and 16:9.
+- **Physical Resolution (`px/mod`) & Practical Smartphone Ceiling:**
+  - `C8` (8 RGB cube corners) requires **`≥ 4–5 px/mod`** under JPEG 4:2:0 (whose `2×2` chroma subsampling halves color resolution).
+  - On a standard **12 MP (`4000×3000`) smartphone** with the code spanning `70%` of frame width (`2800 px`), the practical ceiling for handheld `C8` is **`~400–550` modules wide** (`~16–40 KiB` incompressible). Larger boards (`612×382` at `5.2 px/mod`, `750×612` at `4.8 px/mod` in our `3200–3600 px` synthetic tests) require full-frame close-up capture, 24–48 MP sensors, or flatbed/document scanners — they are **not** readable at `42%` frame width on a 12 MP phone.
+- **Numeric Packing Note:** Base-10 `BigInt` packing achieves `3.322 bits/digit` (matching QR's `3.33 bits/digit` 10-bit/3-digit mode). For EAN-13 specifically, dropping the redundant 13th GS1 check digit would allow `12` digits in `5 B + 1 B = 6 B` (currently stored generically as `13` digits in `7 B`).
 
-Build with JDK 21, the Android SDK 37 platform and the included Gradle wrapper.
-The library targets Java 17 and requires Android API 26 or higher.
+---
+
+## 3. Measured QC-LDPC FER, Confidence Bounds & Burst-Erasure Behavior
+
+`ldpc.js` implements **IEEE 802.11n/ac (Wi-Fi)-class QC-LDPC (`N = 1944, Z = 81, nb = 24`, dual-diagonal)** with pre-allocated zero-GC scratch buffers and Layered Normalized Min-Sum BP (`maxIter = 32`).
+- **Tanner Graph Girth:** **`0` four-cycles** verified programmatically across all 4 rates (`girth ≥ 6`).
+- **AWGN Monte Carlo (`11,781` frames summed across the 13 SNR points in the table below, plus `1,500` additional frames at `5.2 dB` = `13,281` total across 14 points; `0` undetected errors):**
+
+| Rate | Binary Shannon Limit | $E_b/N_0$ (dB) | Measured Failures / Frames | Point FER & **95% Upper Bound (Rule of 3)** | Avg Iters | Pure JS BP / Block (V8 desktop) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `1/2` | `0.19 dB` | `1.5` / `2.0` / `2.5` | `35/581` · `0/800` · `0/800` | `6.02×10⁻²` · **`< 3.75×10⁻³`** · **`< 3.75×10⁻³`** | `10.9 → 4.4` | `2.05 → 0.82 ms` |
+| `2/3` | `1.06 dB` | `2.2` / `2.7` / `3.2` | `14/800` · `0/800` · `0/800` | `1.75×10⁻²` · **`< 3.75×10⁻³`** · **`< 3.75×10⁻³`** | `7.4 → 3.1` | `1.56 → 0.75 ms` |
+| `3/4` | `1.63 dB` | `2.8` / `3.3` / `3.8` | `8/800` · `0/800` · `0/800` | `1.00×10⁻²` · **`< 3.75×10⁻³`** · **`< 3.75×10⁻³`** | `5.4 → 2.4` | `1.12 → 0.58 ms` |
+| `5/6` | `2.36 dB` | `3.2` / `3.7` / `4.2` / `4.7` | `37/300` · `3/1500` · `0/1500` · `0/1500` | `1.23×10⁻¹` · `2.00×10⁻³` · **`< 2.00×10⁻³`** · **`< 2.00×10⁻³`** | `9.4 → 1.75` | `1.55 → 0.35 ms` |
+
+- **Burst-Occlusion & Genuine 2D Golden-Stride Interleaving (No i.i.d. Extrapolation!):** In real photography, failures are dominated by **spatially correlated bursts** (stains, glare, torn corners, motion blur) and detection/focus loss — **not** i.i.d. AWGN bit flips. Every multi-tile board (`≥ 2×1`; single-tile `1×1` uses inner QC-LDPC only) maps physical tile `(tx, ty)` via the **2D coprime Golden-Stride bijection** `slot = ((ty*cols + tx) * stride) mod (cols*rows)` (`gcd(stride, N) = 1`, `stride ≈ N/φ`, e.g. `129` for `16×13 = 208`) with round-robin stripe assignment `stripe = slot % stripes(k)` (`G = 48`). This disperses **30% contiguous horizontal bands (`S14`)** and **30% compact circular stains (`S15`)** evenly across all Cauchy MDS stripes (deterministically recoverable up to `+60%` = `37.5%` total destroyed tiles), while **Huber-IRLS pilot weighting** prevents localized scratches on the spiral from biasing Wiener noise estimation.
+- **Latency & Local `file://` Caveat:** Pure single-thread V8 BP takes `~0.35–0.43 ms/block` at photo SNR. On the largest `16×13 C8` board (`208 tiles × 3 = 624` total codewords; `390–567` active codewords needed before early-exit depending on `+60%..+10%` Cauchy parity), total pure BP time is **`~140–270 ms`** on desktop V8 (~`400–800 ms` single-thread on mid-range mobile). Note that Web Workers spawned from `file://` require Blob URLs (supported in Chromium/Edge, restricted in some browsers), and `crypto.subtle` requires a Secure Context (`https://`, `localhost`, or Chromium/Firefox `file://`).
+
+---
+
+## 4. Cryptographic Authentication (`Qlyph-AUTH`): Honest Threat Model
+
+`Qlyph-AUTH` (`0xE1` HMAC-SHA256 with `2-byte keyId`, `0xE2` ECDSA P-256 with `4-byte keyId`) uses native WebCrypto with domain separation, **LEB128 varint payload lengths** (no 255-byte cap — works on multi-KiB MACRO payloads!), and an explicit **1-byte `flags` bitmask** (`bit 0 = HAS_EXP` 4 B Unix timestamp, `bit 1 = HAS_NONCE` 4 B monotonic counter — independently combinable without magic-number overloading):
+
+- **What it DOES prevent:** **Forgery & Quishing (URL/payload substitution)** — altering even 1 byte invalidates the signature. Setting `HAS_NONCE` enables strict stateful anti-replay; `HAS_EXP` limits validity windows *(note: expiry alone does NOT prevent replay within the validity window, and offline `Date.now()` cannot be trusted on a clock-tampered device!)*.
+- **What it does NOT prevent alone:** **Physical cloning / photocopying** of a valid sticker onto a counterfeit product (requires server-side serial tracking or online challenge-response).
+- **Symmetric vs. Asymmetric:** Use **`ECDSA P-256` (`0xE2`)** for public verification and distributed robot fleets (a compromised verifier holds only the public key). Reserve **`HMAC-SHA256` (`0xE1`)** strictly for closed single-verifier / HSM systems.
+- **PKI Scope:** `keyId` (`2 B` HMAC / `4 B` ECDSA) is a compact lookup hint; key distribution, trust roots, and revocation (CRL/OCSP/DNSSEC-DANE) must be managed by the verifying application — a green badge is only as trustworthy as its external trust store and revocation policy.
+
+---
+
+## 5. Synthetic Test Suite (Headless Microsoft Edge — Own Encoder → Own Decoder)
+
+> **Honest Scope:** The automated tests below validate synthetic end-to-end recoveries (`captureSeries` double JPEG 4:2:0, perspective, blur, sepia aging, mirror/selfie, burst occlusions, low-`px/mod`) against Qlyph's own encoder→decoder. Physical 203/300 dpi prints photographed with multiple phones and head-to-head comparisons against `ZXing` / `libdmtx` / `jabcode` on identical printed targets remain the necessary next empirical step.
+
+- **`web/check.py --full` (`34 / 34` PASS):** `STRIP` `27×11` (horizontal & 90° vertical) & `47×11` C4 + shadow; `NANO` `17×17..37×37` incl. **low-resolution `8 & 12 px/mod` shelf-distance + Mirror/Selfie $D_4$ (`N12`)**, `5.0 px` blur @ `56 px/mod`, `40°+38°` tilt at `42%` frame, `20%` cropped corner 5-gon, **Variance-Weighted Soft-LLR Multi-Shot Combining**, **ECDSA P-256 & HMAC + varint >255 B + tamper & `HAS_EXP`/`HAS_NONCE` rejection (`N10`)**; `MACRO` lossless + `S1–S15` (incl. sepia 38% + coffee stain + 18% torn corner, multi-photo fusion, Macro Mirror/Selfie $D_4$, **`S14` 30% horizontal band burst**, **`S15` 30% compact circular stain**); Dense `160 KiB` & `1 MiB`.
+- **`web/check_dual.py --full --ui` (`7 / 7` PASS):** High-Contrast Dual (`94.1%` Michelson contrast) + Studio UI.
+- **`web/benchmark.py` (`13 / 13` PASS):** `27×11` (`40 px/mod`), `17×17` (`56 px/mod`), `21×21` (`51 px/mod`), `152×106` (`9.5 px/mod`), `244×152` (`7.4 px/mod`), `428×290` (`5.6 px/mod`), `612×382` (`5.2 px/mod`), `750×612` (`4.8 px/mod`).
+
+---
+
+## 6. Separate Digital Container Mode: `Qlyph Dense PNG` & `Dual` (NOT an Optical Code!)
+
+For large offline file archival (beyond the optical ceiling), Qlyph includes a **separate digital steganographic PNG container** (`dense.js`) that streams `IDAT` blocks directly to `Blob` chunks (never allocating a full-resolution preview `<canvas>`). **Automated CI currently verifies round-trips up to `1 MiB`** (larger multi-MiB streaming files are supported architecturally via `G = 48` striping and chunked Blobs, pending dedicated `64 MiB+` soak benchmarks):
+- **Standard 24-bit RGB8 PNG (`12 payload bits/px`)** and **48-bit RGB16 PNG (`40 payload bits/px`)**: in RGB16, `39` payload bits occupy the `13 LSBs` of R, G, B plus `1` payload bit in the XOR parity of the 3 MSBs `(x⊕y⊕z)&1`, leaving `8` effective visual bits/px for the $O(1)$ analytical Fibonacci Golden Spiral carrier *(note: the MSB parity constraint introduces a payload-dependent `±1` MSB step = `12.5%` full-scale dither on one channel, so the visual carrier is not pixel-exact)*. Block integrity & `GF(256)` Cauchy MDS striping (`G = 48`) live at the `13×5` pixel tile level (`320 B` data/parity + `4 B` CRC-32 + `1 B` pad).
+- **Critical Caveat:** **Dense PNG is a lossless digital file container, NOT a printable/photographable optical code.** Opening and re-saving a Dense RGB16 PNG in any 8-bit image editor, viewer, or messaging app **silently strips the 13 LSBs and destroys the payload**.
+
+---
+
+## Run & Verify
 
 ```sh
-./gradlew :android:testDebugUnitTest :android:assembleRelease
+python web/build.py                   # Builds portable offline studio (~1.61 MiB)
+python web/check.py --full            # 34 end-to-end synthetic tests (Strip, Nano, 8-12 px/mod, Mirror/Selfie, Auth varint/flags, 30% burst S14/S15, Dense)
+python web/check_dual.py --full --ui  # High-Contrast Dual + Studio UI flow
+python web/benchmark.py               # 13-case synthetic benchmark
 ```
 
-Include the `android` Gradle module as a project dependency. When consuming
-the standalone AAR directly, also include `org.brotli:dec:0.1.2`, which Gradle
-would otherwise resolve from the project. Call both operations off the main
-thread. The caller opens and closes the streams.
+## License
 
-```kotlin
-val optical = BeyondCode.encode(context, bytes, BeyondCode.TREE_OF_LIFE, output)
-val restored = BeyondCode.decode(context, input)
-check(bytes.contentEquals(restored))
-```
-
-Use `BeyondCode.randomArtwork()` for automatic variation. Use
-`nativeOnly = true` for a stored digital PNG with no WebView dependency.
-The default encoder evaluates extra compression on small inputs. It uses
-a local, in-memory Android System WebView for shared transforms and optical
-processing. The WebView is never attached to a window. Network loads, local
-file access and persistent DOM storage are disabled. The browser studio,
-demo and simulation controls are outside the Android module.
-
-Android caps each payload at the smaller of 500 MiB and one third of the
-application's maximum heap. The calling app must budget separately for
-parsing its own data. Verify the destination after writing and confirm the
-data type before importing it. Use private storage for personal files.
-
-## Verification
-
-- `python web/check.py` runs synthetic round trips in an installed Chromium
-  browser. Use `--browser PATH` for a nonstandard installation.
-- `python web/check.py --full` runs 14 optical originals, 98 double-photo
-  simulations across the gallery and two dense digital PNGs. The photos
-  are simulated. No capture is guaranteed under arbitrary real conditions.
-- `node --test web/essentials.test.cjs` checks selection, 64-bit IDs, field
-  filtering, legacy conversion, malformed archives and size limits.
-- `python web/check_dual.py --full --ui` verifies 16 full PNG reads and 30
-  reduced reads from double JPEG simulations across 14 paintings, checks
-  an image without optical data and exercises both studio restore paths.
-  The simulations use 2,160 px, 4° rotation, 0.7 px blur and an 8% crop
-  on the first pass. All test fixtures are synthetic.
-- The Android tests cover exact recovery, colour-dependent encoding,
-  bounded expansion, damaged blocks, corrupted files and incomplete groups.
-
-See [the format notes](FORMAT.md) for the binary layout and failure modes.
-
-## Attribution
-
-Beyond Code is by **noire342**. The software is licensed under
-[Apache-2.0](LICENSE). Keep the applicable [NOTICE](NOTICE) and license
-with redistributions and mark your changes. Nyanime is authorized to
-integrate and distribute the library under these terms. No credit banner
-is required in the backup screen.
-
-The fourteen illustrations are available under the artwork terms in
-[NOTICE](NOTICE), including a separate permission for individual encoded
-images. The archive inside an image remains its owner's responsibility.
+Licensed under [Apache-2.0](LICENSE). Keep [NOTICE](NOTICE) and license notices with redistributions.

@@ -17,12 +17,10 @@ import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
 
 class CarrierTest {
-    private val painting = Painting(intArrayOf(0x000000, 0x7f9080, 0xffffff, 0x3421af), 2, 2)
-
     private fun sample(size: Int) = ByteArray(size).also(Random(342)::nextBytes)
 
-    private fun encode(archive: ByteArray, art: Painting = painting) = ByteArrayOutputStream().run {
-        DensePng.write(Envelope.stored(archive), art, this)
+    private fun encode(archive: ByteArray) = ByteArrayOutputStream().run {
+        DensePng.write(Envelope.stored(archive), this)
         toByteArray()
     }
 
@@ -44,16 +42,13 @@ class CarrierTest {
     }
 
     @Test
-    fun paintingChangesPixelsWithoutBecomingADecodingDependency() {
+    fun producesValidRgb8AndRgb16ProceduralPngs() {
         val original = sample(17285)
         val a = encode(original)
-        val b = encode(original, Painting(intArrayOf(0xddaaff), 1, 1))
-        assertFalse(a.contentEquals(b))
-        assertTrue(b.intAt(16) >= 198 && b.intAt(20) >= 204)
-        verifyPng(b, 8)
+        assertTrue(a.intAt(16) >= 198 && a.intAt(20) >= 204)
+        verifyPng(a, 8)
         verifyPng(encode(sample(150000)), 16)
         assertArrayEquals(original, decode(a))
-        assertArrayEquals(original, decode(b))
     }
 
     // Independent validation of PNG framing and zlib data without desktop AWT.

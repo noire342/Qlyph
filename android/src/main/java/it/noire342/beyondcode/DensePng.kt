@@ -71,7 +71,7 @@ internal object DensePng {
         return result
     }
 
-    fun write(envelope: Envelope, painting: Painting, output: OutputStream) {
+    fun write(envelope: Envelope, output: OutputStream) {
         val code = ErasureCode(envelope.size)
         val compact = code.k <= 383
         val dx = if (compact) 18 else DX
@@ -130,7 +130,7 @@ internal object DensePng {
                 for (j in 0 until dy) {
                     var at = j * pitch + 1 + x * dx * step
                     for (i in 0 until dx) {
-                        val rgb = painting.color(x * dx + i, r * dy + j, width, height)
+                        val rgb = ProceduralPattern.color(x * dx + i, r * dy + j, width, height)
                         if (compact) {
                             for (shift in 16 downTo 0 step 8) {
                                 hash = VectorPixels.mix(hash)

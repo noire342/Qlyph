@@ -34,20 +34,19 @@ internal object LocalCodec {
 
     private const val ORIGIN = "https://codec.beyond.invalid/"
     private const val CHUNK = 96 * 1024
-    private val sources = listOf("core", "codec", "nested", "dp", "raster", "dense", "vision", "mobile")
+    private val sources = listOf("ldpc", "polar", "core", "codec", "nested", "dp", "raster", "dense", "vision", "nano", "mobile")
 
     fun process(
         context: Context,
         operation: Operation,
         input: ByteArray,
         outputLimit: Int,
-        subject: Int = 10,
         media: String = "image/png",
     ): Result {
         check(Looper.myLooper() != Looper.getMainLooper()) { "Run the codec on a worker thread" }
         valid(media in setOf("image/png", "image/jpeg", "image/webp"))
         val app = context.applicationContext
-        val html = page(app, operation, input.size, outputLimit, subject, media)
+        val html = page(app, operation, input.size, outputLimit, media)
         val session = Session(input, operation, outputLimit)
         return session.execute(app, html)
     }
@@ -57,7 +56,6 @@ internal object LocalCodec {
         operation: Operation,
         size: Int,
         limit: Int,
-        subject: Int,
         media: String,
     ): String {
         fun source(name: String) = context.assets.open("beyondcode/$name").bufferedReader().use { it.readText() }
@@ -70,25 +68,16 @@ internal object LocalCodec {
             .replace("import.meta.url", "location.href")
             .replace("input = fetch(input);", "throw Error('Offline');")
         val scripts = sources.joinToString("\n") { source("$it.js") }
-        val art = if (operation == Operation.PACK) {
-            val encoded = context.resources.openRawResource(BeyondCode.artworkResource(subject)).use {
-                Base64.encodeToString(it.readBytes(), Base64.NO_WRAP)
-            }
-            "<img hidden id=art alt='' src='data:image/png;base64,$encoded'>"
-        } else {
-            ""
-        }
         return """
             <!doctype html><meta charset="UTF-8">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none';
             script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'none'; img-src data: blob:;
             base-uri 'none'; form-action 'none'; frame-src 'none'">
-            $art
             <script>
             ${source("pako_deflate.min.js")}
             </script>
             <script>
-            const inputSize=$size,mobileLimit=$limit,op='${operation.name.lowercase()}',subject=$subject,media='$media';
+            const inputSize=$size,mobileLimit=$limit,op='${operation.name.lowercase()}',media='$media';
             const localBrotli=(()=>{
             $lib
             return {init,compress,DecompressStream};})();

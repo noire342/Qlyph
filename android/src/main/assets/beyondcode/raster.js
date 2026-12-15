@@ -1,299 +1,433 @@
-// PNG palette. Each pair of colours preserves a luminance gap for optical sampling.
-const palette=new B(768);
-for(let i=0;i<125;i++){
- let c=[Math.floor(i/25)*63.75,(Math.floor(i/5)%5)*63.75,(i%5)*63.75],lum=c[0]*.299+c[1]*.587+c[2]*.114;
- for(let bit=0;bit<2;bit++){
-  let y=bit?8+lum*.36:155+lum*.38;
-  let sat=Math.min(1.3,(255-y)/(Math.max(...c)-lum+.01),y/(lum-Math.min(...c)+.01));
-  c.forEach((v,j)=>palette[(i+128*bit)*3+j]=Math.round(y+sat*(v-lum)))
- }
+// Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
+// Qlyph v4: Fibonacci Golden-Ratio Rectangular Architecture (BORDER=6, 100% solid integer pixels, 203 dpi ready!)
+// + Mix A+B Visible Grand Fibonacci Golden Spiral & Tile Micro-Spirals carved at 0.00% extra overhead out of the 136 pilots/tile
+// + Quantum-Gold Palette B (Gray-coded 3D Simplex [0, 1, 6, 3]) + Chiral D4 Orthogonal Frame + 2x2 Saddle Crossings.
+const BC03_BORDER=BOARD_BORDER;
+const TILE_PILOTS=136;
+// Quantum-Gold Studio Palette (0..7 = 8 RGB cube corners; C4 = [0 Obsidian, 1 Quantum Indigo, 6 Solar Gold, 3 Electric Cyan]!):
+// Indigo [92,46,255] is tuned for CMYK printability (clearly brighter than black on matte paper) while preserving det=-1 3D simplex.
+const RGB8=[
+ [8,12,22],[92,46,255],[0,224,96],[0,232,252],
+ [246,30,56],[236,20,212],[255,208,16],[248,250,254],
+ [8,12,22],[255,255,255]
+];
+// C4 Quantum-Gold Gray-coded 3D Simplex:
+// 00 -> 0 (000 Obsidian), 01 -> 1 (001 Quantum Indigo), 10 -> 6 (110 Solar Gold), 11 -> 3 (011 Electric Cyan).
+// Exact bit extraction: b0 = (c>>1)&1 (G), b1 = c&1 (B)!
+const C4_COLORS=[0,1,6,3];
+const C2_COLORS=[0,7];
+// Eight 2x2 calibration swatches per 46x46 tile (8 * 4 = 32 modules/tile -> full-rank 3x4 affine color unmixing!).
+const TILE_SWATCHES=[
+ [4,0,0],[0,4,7],[40,0,1],[44,4,6],
+ [0,40,2],[4,44,5],[44,40,3],[40,44,4]
+];
+function pilotColor(seedVal,colorMode){
+ if(colorMode===0)return (seedVal&1)?7:0;
+ if(colorMode===1)return C4_COLORS[seedVal&3];
+ return seedVal&7;
 }
-palette.set([255,255,255],127*3);palette.set([8,10,26],255*3);palette.set([12,36,64],254*3);
-function artMap(canvas){
- const w=canvas.width,img=canvas.getContext('2d').getImageData(0,0,w,w).data,idx=new B(w*w);
- const pal=palette.slice(),hist=new Float64Array(125*4),phiAngle=2*Math.PI/(PHI*PHI);
- // Golden-angle disk: learn an image-specific gamut from the illustration.
- const bucket=(i)=>25*Math.round(img[i]/63.75)+5*Math.round(img[i+1]/63.75)+Math.round(img[i+2]/63.75);
- for(let j=0;j<10946;j++){
-  const r=.706*w*Math.sqrt((j+.5)/10946),x=Math.floor(w/2+r*Math.cos(j*phiAngle)),y=Math.floor(w/2+r*Math.sin(j*phiAngle));
-  if(x<0||y<0||x>=w||y>=w)continue;
-  const i=(y*w+x)*4,o=bucket(i)*4;hist[o]+=img[i];hist[o+1]+=img[i+1];hist[o+2]+=img[i+2];hist[o+3]++
- }
- let tint=0,best=-1;
- for(let v=0;v<125;v++){
-  const n=hist[v*4+3];if(!n)continue;
-  const rgb=[0,1,2].map(j=>hist[v*4+j]/n),lo=Math.min(...rgb),hi=Math.max(...rgb),Y=.299*rgb[0]+.587*rgb[1]+.114*rgb[2];
-  const importance=n*(hi-lo)**1.5;if(importance>best){best=importance;tint=v}
-  for(let bit=0;bit<=1;bit++){
-   // Gamut projection: keep the original hue wherever possible. Saturate
-   // individual channels while solving for constant weighted luminance.
-   // Scale the smooth tonal response by the shorter golden segment.
-   const shoulder=255/(PHI*PHI);
-   const midpoint=127.5+48*Math.tanh((Y-127.5)/shoulder);
-   const dest=midpoint+(bit?-76:76), sat=1.22;
-   let a=-340,b=340;
-   for(let it=0;it<14;it++){
-    const m=(a+b)*.5;
-    let value=0;
-    for(let j=0;j<3;j++)value+=[.299,.587,.114][j]*Math.max(0,Math.min(255,m+sat*(rgb[j]-Y)));
-    if(value<dest)a=m;else b=m
-   }
-   for(let j=0;j<3;j++)pal[(v+128*bit)*3+j]=Math.round(Math.max(0,Math.min(255,a+sat*(rgb[j]-Y))))
+function swatchColor(rgbIdx,colorMode){
+ if(colorMode===0)return (rgbIdx===0||rgbIdx===1||rgbIdx===2||rgbIdx===4)?0:7;
+ return rgbIdx;
+}
+// Deterministic board-aware Mix A+B Tile Map Generator (cached per gridIdx 0..15):
+// Carves the sweeping Grand Fibonacci Golden Spiral + Golden-Section dividers (A) AND crisp paired tile micro-spirals (B)
+// exclusively from each tile's 136 pilot slots -> ZERO extra overhead (always 1944 LDPC data modules/tile!).
+const BOARD_TILE_CACHE=new Map();
+function getBoardTileMaps(gridIdx){
+ if(BOARD_TILE_CACHE.has(gridIdx))return BOARD_TILE_CACHE.get(gridIdx);
+ const [cols,rows]=MACRO_GRIDS[gridIdx], P=TILE_PITCH, dw=cols*P, dh=rows*P;
+ // curveType: 0=none, 1=Obsidian(0), 2=SolarGold(6, C4 idx 2), 3=ElectricCyan(3, C4 idx 3)
+ const curve=new Uint8Array(dw*dh);
+ const plot=(x,y,t)=>{
+  if(x>=1&&x<dw-1&&y>=1&&y<dh-1&&(!curve[y*dw+x]||t>curve[y*dw+x]))curve[y*dw+x]=t;
+ };
+ if(cols>=2){
+  // A-layer: Grand Golden-Section Rectangles + Sweeping Logarithmic Fibonacci Spiral across the whole board!
+  const x1=Math.round(dw/PHI), y1=Math.round(dh/PHI);
+  const x2=x1+Math.round((dw-x1)/PHI), y2=Math.round(y1/PHI);
+  for(let y=2;y<dh-2;y++){plot(x1,y,1);if((y&1)===0)plot(x1+1,y,2);}
+  for(let x=x1;x<dw-2;x++){plot(x,y1,1);if((x&1)===0)plot(x,y1+1,2);}
+  for(let y=2;y<y1;y++)plot(x2,y,1);
+  for(let x=x1;x<x2;x++)plot(x,y2,1);
+  const ex=x1+(x2-x1)*0.62, ey=y2+(y1-y2)*0.42;
+  const maxR=Math.hypot(dw,dh)*0.95;
+  for(let i=0;i<720;i++){
+   const th=i*0.020, r=1.5*Math.pow(PHI,th/(Math.PI*0.5));
+   if(r>maxR)break;
+   const ux=Math.round(ex-r*Math.cos(th+0.5)), vy=Math.round(ey-r*Math.sin(th+0.5));
+   plot(ux,vy,1);
+   plot(ux+1,vy,2);
   }
  }
- for(let i=0;i<idx.length;i++)idx[i]=bucket(i*4);
- const pairs=[[191,237,255,9,15,50],[255,230,191,56,17,45],[214,252,238,3,45,65],[255,240,174,45,19,30],[255,238,184,68,17,43],[255,233,193,21,30,51],[255,229,199,62,18,40],[203,255,218,14,32,89],[238,251,235,41,20,47],[255,221,204,21,32,67],[255,235,153,79,20,22],[242,249,184,35,25,61],[255,234,184,5,39,71],[255,245,166,19,26,94],[255,220,210,41,23,64],[246,236,206,21,40,90]];
- const duo=new B(pairs[+canvas.dataset.subject]||tintPairs[0]);
- return {w,idx,pal,duo,tint,rgb:img}
-}
-// Every 8x64 side strip carries 64 interleaved symbol copies instead of filler.
-// The nearest odd integer to 512/phi visits different byte positions modulo 512.
-const GOLD_STRIDE=Math.round(512/PHI)|1;
-// The outer 44 modules carry the complementary 256 coded bytes of
-// each boundary tile, even at the last pixel row. Stagger two-by-four
-// symbol groups using the fractional golden step. Leave other pixels
-// free for the full-colour painting. The decoder uses the inverse map.
-const rimBit=new Int16Array(44*64).fill(-1), rimDepth=new B(2048);
-for(let k=0;k<32;k++)for(let a=0;a<64;a++){
- const shift=((a>>2)/PHI)%1,d=k===0?0:k===31?43:Math.floor((k+shift)*44/32);
- const bit=((k>>1)*16+(a>>2))*8+(k&1)*4+(a&3);
- rimDepth[bit]=d;rimBit[d*64+a]=bit
-}
-function sideIndex(x,y){
- if(y<8)return y*64+x-8;
- if(y>=72)return 512+(y-72)*64+x-8;
- if(x<8)return 1024+(y-8)*8+x;
- return 1536+(y-8)*8+x-72
-}
-function bandBits(data,x,y){const n=sideIndex(x,y);return (data[((n>>3)*GOLD_STRIDE)&511]>>(n&7))&1}
-
-// 1-bit indexed PNG for very large archives. Four modules fit one nibble.
-// The 16-module corridors form an ordered halftone. Data are the visible pixels.
-const rev4=Uint8Array.from({length:16},(_,i)=>(i&1)*8+(i&2)*2+(i&4)/2+(i&8)/8);
-const mirror=Uint8Array.from({length:256},(_,i)=>rev4[i&15]*16+rev4[i>>4]);
-const tintPairs=[[255,245,206,27,19,55],[197,249,255,4,21,59],[255,224,193,51,13,49],[255,226,250,42,19,72],[209,255,231,3,36,51]];
-const stamp=[0,0,0x3ffc,0x3ffc,0x300c,0x300c,0x33cc,0x33cc,0x33cc,0x33cc,0x300c,0x300c,0x3ffc,0x3ffc,0,0];
-const dotMask=new B(125*8);
-for(let c=0;c<125;c++){
- let shade=(Math.floor(c/25)*.299+Math.floor(c/5)%5*.587+c%5*.114)/4;
- for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-  let t=0;for(let i=0;i<3;i++)t=t*4+((((x^y)>>i)&1)*2+((y>>i)&1));
-  if(t+.5>64*shade)dotMask[c*8+y]|=128>>x
- }
-}
-function bulkStrip(p,l,art,ry){
- const {w,h,cols,rows}=l,pitch=w/8+1,lines=ry===rows?24:80;
- let band=new B(pitch*(lines+(ry===0?8:0))),base=ry===0?8*pitch:0;
- const rowShift=Math.floor(ry*cols/PHI)%cols;
- for(let x=0;x<=cols;x++){
-  const i=base+2+x*10;
-  for(let y=0;y<16;y++){let at=i+y*pitch;band[at]=stamp[y]>>8;band[at+1]=stamp[y]&255}
-  let col=Math.floor((16+x*80)*art.w/w);
-  if(ry!==rows){
-   for(let j=0;j<8;j++){
-    let c=art.idx[Math.floor((28+ry*80+j*8)*art.w/h)*art.w+col]*8;
-    for(let b=0;b<8;b++){let at=i+(16+j*8+b)*pitch;band[at]=band[at+1]=dotMask[c+b]}
+ // Build exact per-tile maps (every tile has 4 anchors + 32 swatches + 136 pilots + 1944 data = 2116!).
+ const maps=[];
+ const phiAngle=2*Math.PI/(PHI*PHI), mid=(P-1)*0.5;
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  const kind=new Uint8Array(P*P).fill(3), val=new Int16Array(P*P).fill(-1);
+  // 1. Four 1x1 saddle crossing corners
+  const setA=(u,v,dark)=>{kind[v*P+u]=0;val[v*P+u]=dark?0:7;};
+  setA(0,0,true);setA(P-1,0,false);setA(0,P-1,false);setA(P-1,P-1,true);
+  // 2. Eight 2x2 calibration swatches (32 modules)
+  for(let s=0;s<8;s++){
+   const [u0,v0,ci]=TILE_SWATCHES[s];
+   for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const k=(v0+dy)*P+(u0+dx);kind[k]=1;val[k]=ci;}
+  }
+  const pilots=[]; // [u, v, seedColor] where seedColor is C4 index 0..3 (or 0..7)
+  const addPilot=(u,v,seed)=>{
+   if(u<0||u>=P||v<0||v>=P||kind[v*P+u]!==3||pilots.length>=TILE_PILOTS)return false;
+   kind[v*P+u]=2; pilots.push([u,v,seed]); return true;
+  };
+  // 3a. Carve 100% unbroken board-wide Grand Golden Spiral + Golden-Section dividers right across tile seams (0.00% extra overhead!).
+  const ox=tx*P, oy=ty*P;
+  const curveCand=[];
+  for(let v=0;v<P;v++)for(let u=0;u<P;u++){
+   const ct=curve[(oy+v)*dw+(ox+u)];
+   if(ct>0&&kind[v*P+u]===3)curveCand.push([u,v,ct]);
+  }
+  const maxCurve=104;
+  if(curveCand.length<=maxCurve){
+   for(const [u,v,ct] of curveCand)addPilot(u,v,ct===2?2:0); // 2->Solar Gold(6), 0->Obsidian(0)
+  }else{
+   const step=curveCand.length/maxCurve;
+   for(let i=0;i<maxCurve;i++){const [u,v,ct]=curveCand[Math.floor(i*step)];addPilot(u,v,ct===2?2:0);}
+  }
+  // 3b. B-layer: Crisp paired Obsidian + Electric Cyan micro-spiral inside tiles with room (<36 curve pixels)!
+  if(pilots.length<36){
+   const nArms=cols===1?44:34;
+   for(let s=0;s<nArms&&pilots.length<92;s++){
+    const t=s/(nArms-1), ang=t*2.7*Math.PI, rad=2.2+(cols===1?17.5:14.5)*t;
+    const u=Math.round(mid+rad*Math.cos(ang)), v=Math.round(mid+rad*Math.sin(ang));
+    addPilot(u,v,0); // Obsidian backing pixel makes the Cyan spiral pop crisply!
+    addPilot(u+1,v,cols===1?2:3); // Electric Cyan (3) on multi-tile, Solar Gold (2) on 1x1!
    }
   }
-  if(x===cols)continue;
-  for(let j=0;j<8;j++){
-   let c=art.idx[Math.floor((16+ry*80)*art.w/h)*art.w+Math.floor((28+x*80+j*8)*art.w/w)]*8;
-   for(let b=0;b<16;b++)band[i+2+j+b*pitch]=dotMask[c+(b&7)]
+  // 3c. Fill remaining pilots up to exact TILE_PILOTS=136 via Golden-Angle Phyllotaxis, balancing all colors (esp. Indigo=1 & Cyan=3)!
+  const counts=[0,0,0,0];
+  for(const p of pilots)counts[p[2]&3]++;
+  const pickBalancedSeed=(k)=>{
+   // Choose the least-represented C4 color (keeping all 4 colors >= ~24 pilots/tile for rock-solid Wiener & variance estimation!)
+   let best=k&3, bestC=counts[best];
+   for(let c=0;c<4;c++)if(counts[c]<bestC){best=c;bestC=counts[c];}
+   counts[best]++;
+   return best|((k&1)<<2); // spreads across 0..7 in C8 while staying balanced in C4!
+  };
+  for(let k=0;pilots.length<TILE_PILOTS&&k<900;k++){
+   const r=Math.sqrt((k+0.5)/TILE_PILOTS)*(P*0.56);
+   const u=Math.round(mid+r*Math.cos(k*phiAngle));
+   const v=Math.round(mid+r*Math.sin(k*phiAngle));
+   if(u<2||u>P-3||v<2||v>P-3||kind[v*P+u]!==3)continue;
+   let close=false;
+   for(let j=0;j<pilots.length;j++){const du=pilots[j][0]-u, dv=pilots[j][1]-v;if(du*du+dv*dv<4){close=true;break;}}
+   if(close)continue;
+   addPilot(u,v,pickBalancedSeed(k));
   }
-  if(ry===rows)continue;
-  let data=tileBytes(tilePayload(p,ry*cols+((x+rowShift)%cols)));
-  for(let j=0,at=i+2+16*pitch;j<512;j+=16,at+=2*pitch){
-   for(let b=0;b<8;b++){
-    let a=data[j+2*b],v=data[j+2*b+1];
-    band[at+b]=rev4[a&15]*16+rev4[v&15];band[at+pitch+b]=rev4[a>>4]*16+rev4[v>>4]
+  let ps0=(0x9e3779b9^(tx*73+ty*139))>>>0;
+  while(pilots.length<TILE_PILOTS){
+   ps0=(Math.imul(ps0,1664525)+1013904223)>>>0;
+   const u=2+((ps0>>>16)%(P-4)), v=2+((ps0>>>8)%(P-4));
+   if(kind[v*P+u]===3)addPilot(u,v,pickBalancedSeed(pilots.length));
+  }
+  const pilotU=new Uint8Array(TILE_PILOTS), pilotV=new Uint8Array(TILE_PILOTS), pilotSeed=new Uint8Array(TILE_PILOTS);
+  for(let i=0;i<TILE_PILOTS;i++){
+   pilotU[i]=pilots[i][0]; pilotV[i]=pilots[i][1]; pilotSeed[i]=pilots[i][2];
+   val[pilotV[i]*P+pilotU[i]]=i;
+  }
+  // 4. Remaining exact 1944 modules are LDPC data positions!
+  const dataU=new Uint8Array(LDPC_N), dataV=new Uint8Array(LDPC_N);
+  let di=0;
+  for(let v=0;v<P;v++)for(let u=0;u<P;u++){
+   if(kind[v*P+u]===3){val[v*P+u]=di;dataU[di]=u;dataV[di]=v;di++;}
+  }
+  requireOk(di===LDPC_N,'Mappa tile Qlyph non valida');
+  // Precompute known-module lists per colorMode (for fast Wiener & Turbo ISI!).
+  const knownByCm=[null,null,null];
+  const getKnown=(cm)=>{
+   if(knownByCm[cm])return knownByCm[cm];
+   const list=[];
+   for(let v=0;v<P;v++)for(let u=0;u<P;u++){
+    const idx=v*P+u, kd=kind[idx];
+    if(kd===3)continue;
+    const c=kd===0?val[idx]:kd===1?swatchColor(val[idx],cm):pilotColor(pilotSeed[val[idx]],cm);
+    list.push({u,v,tR:((c>>2)&1)?-1:1,tG:((c>>1)&1)?-1:1,tB:(c&1)?-1:1});
    }
-  }
+   return (knownByCm[cm]=list);
+  };
+  maps.push({kind,val,pilotU,pilotV,pilotSeed,dataU,dataV,getKnown});
  }
- return band
+ BOARD_TILE_CACHE.set(gridIdx,maps);
+ return maps;
 }
-
-function optical(p,l,art){
- const palette=art.pal.slice(),margin=l.margin||0;
- if(margin){palette.set([66,67,2,l.scale,margin,0],375);palette.set([255,209,93],759)}
- // The illustration continues right up to each marker, with only a narrow
- // honey-coloured moat around the concentric ink and gold squares.
- function frame(x,y){
-  let a=Math.min(x,w-1-x),b=Math.min(y,h-1-y);
-  let d=Math.max(Math.abs(a-19.5),Math.abs(b-19.5));
-  return d<6?254:d<12?253:d<18?255:253
+function formatCodeword(gridIdx,colorMode,ldpcRate,sideId){
+ // 12 bits: [version=2 (2b)][gridIdx 0..15 (4b)][colorMode (2b)][ldpcRate (2b)][sideId (2b)]
+ const v12=((2&3)<<10)|((gridIdx&15)<<6)|((colorMode&3)<<4)|((ldpcRate&3)<<2)|(sideId&3);
+ return golayEncode(v12);
+}
+function parseFormat12(v12){
+ const ver=(v12>>>10)&3;
+ if(ver!==2)return null;
+ const gridIdx=(v12>>>6)&15;
+ const colorMode=(v12>>>4)&3;
+ const ldpcRate=(v12>>>2)&3;
+ const sideId=v12&3;
+ if(colorMode>2||gridIdx>=MACRO_GRIDS.length)return null;
+ const [cols,rows]=MACRO_GRIDS[gridIdx];
+ return {gridIdx,cols,rows,colorMode,ldpcRate,sideId};
+}
+// Genuine 2D Golden-Stride coprime bijection: slot = ((ty*cols + tx) * stride) mod (cols*rows), gcd(stride, N) == 1!
+// Disperses horizontal bands, vertical tears, and circular stains evenly across ALL G=48 Cauchy MDS stripes!
+const _STRIDE_CACHE=new Map();
+function goldenStride(n){
+ if(n<=2)return 1;
+ if(_STRIDE_CACHE.has(n))return _STRIDE_CACHE.get(n);
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ let s=Math.max(1,Math.round(n/PHI));
+ for(let d=0;d<n;d++){
+  if(s+d<n&&gcd(s+d,n)===1){_STRIDE_CACHE.set(n,s+d);return s+d;}
+  if(s-d>1&&gcd(s-d,n)===1){_STRIDE_CACHE.set(n,s-d);return s-d;}
  }
- // Match the source directly outside the data plane. For each of the
- // 125 colour buckets, re-use the nearest printable palette entry.
- const match=new B(125);
- for(let i=0;i<125;i++){
-  const R=Math.floor(i/25)*63.75,G=(Math.floor(i/5)%5)*63.75,B0=(i%5)*63.75;
-  let best=Infinity;
-  for(let j=0;j<253;j++){
-   if((j&127)>=125)continue;
-   const o=3*j,delta=2*(R-palette[o])**2+3*(G-palette[o+1])**2+(B0-palette[o+2])**2;
-   if(delta<best){best=delta;match[i]=j}
+ _STRIDE_CACHE.set(n,1);return 1;
+}
+function tileSlotAt(tx,ty,cols,rows){
+ const n=cols*rows;
+ return ((ty*cols+tx)*goldenStride(n))%n;
+}
+function encodeModuleColor(cws,modIdx,colorMode){
+ if(colorMode===0)return cws[0][modIdx]?7:0;
+ if(colorMode===1){
+  const b0=cws[modIdx&1][modIdx], b1=cws[(modIdx+1)&1][modIdx];
+  return C4_COLORS[(b0<<1)|b1];
+ }
+ const r0=modIdx%3;
+ const bR=cws[r0][modIdx], bG=cws[(r0+1)%3][modIdx], bB=cws[(r0+2)%3][modIdx];
+ return (bR<<2)|(bG<<1)|bB;
+}
+// Build complete Qlyph v4 Fibonacci Golden-Ratio grid (W x H, 100% solid integer pixels!).
+function buildOpticalGrid(pkg,l){
+ const {gridIdx,cols,rows,colorMode,ldpcRate}=l;
+ const B0=BC03_BORDER, P=TILE_PITCH;
+ const w=cols*P+B0*2, h=rows*P+B0*2;
+ const grid=new Uint8Array(w*h).fill(9);
+ const set=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)grid[y*w+x]=c;};
+ for(let x=1;x<w-1;x++){set(x,1,0);set(x,2,0);set(x,h-3,0);set(x,h-2,0);}
+ for(let y=1;y<h-1;y++){set(1,y,0);set(2,y,0);set(w-3,y,0);set(w-2,y,0);}
+ const fmts=[
+  formatCodeword(gridIdx,colorMode,ldpcRate,0),
+  formatCodeword(gridIdx,colorMode,ldpcRate,1),
+  formatCodeword(gridIdx,colorMode,ldpcRate,2),
+  formatCodeword(gridIdx,colorMode,ldpcRate,3)
+ ];
+ // Invisible 2x2 Photogrammetric Saddle Crossings (■□/□■) at every tile vertex.
+ for(let ty=0;ty<=rows;ty++)for(let tx=0;tx<=cols;tx++){
+  const vx=B0+tx*P, vy=B0+ty*P;
+  set(vx-1,vy-1,0);set(vx,vy-1,7);set(vx-1,vy,7);set(vx,vy,0);
+ }
+ const maps=getBoardTileMaps(gridIdx);
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  const slot=tileSlotAt(tx,ty,cols,rows);
+  const cws=opticalTileCodewords(pkg,l,slot);
+  const tmap=maps[ty*cols+tx], {kind,val,pilotSeed}=tmap;
+  const ox=B0+tx*P, oy=B0+ty*P;
+  for(let v=0;v<P;v++){
+   const rowOff=(oy+v)*w+ox, tv=v*P;
+   for(let u=0;u<P;u++){
+    const k=tv+u, kd=kind[k], vl=val[k];
+    if(kd===0)grid[rowOff+u]=vl;
+    else if(kd===1)grid[rowOff+u]=swatchColor(vl,colorMode);
+    else if(kd===2)grid[rowOff+u]=pilotColor(pilotSeed[vl],colorMode);
+    else grid[rowOff+u]=encodeModuleColor(cws,vl,colorMode);
+   }
   }
  }
- // Protective copies near the frame are exposed to extrapolation error.
- // Constrain the luminance of these copies more tightly than the artwork.
- const shield=new B(256);
- for(let bit=0;bit<2;bit++)for(let i=0;i<125;i++){
-  const src=i+128*bit,p=src*3;
-  const lum=.299*palette[p]+.587*palette[p+1]+.114*palette[p+2];
-  const target=(bit?51:204)+(lum-(bit?51.5:203.5))*.43;
-  let best=Infinity;
-  for(let j=0;j<125;j++){
-   const k=j+128*bit,q=3*k;
-   const dr=palette[p]-palette[q],dg=palette[p+1]-palette[q+1],db=palette[p+2]-palette[q+2];
-   const diff=.299*dr+.587*dg+.114*db;
-   const penalty=(dr-diff)**2+(dg-diff)**2+(db-diff)**2+70*(lum-diff-target)**2;
-   if(penalty<best){best=penalty;shield[src]=k}
-  }
- }
- const {w,h,cols,rows,scale}=l, cache=new Map(),tmp=new B(w);
- function dataFor(n){
-  let a=cache.get(n);if(!a){a=tileBytes(tilePayload(p,n));if(cache.size>Math.max(800,cols*3))cache.delete(cache.keys().next().value);cache.set(n,a)}return a
- }
- const ax=Uint16Array.from({length:w},(_,x)=>Math.min(art.w-1,Math.max(0,Math.floor(x/w*art.w))));
- function row(y,x0=0,x1=w,overview=false){
-  const anchor=l.compact?16:12+margin,ry=Math.floor((y-anchor)/80),v=y-anchor-ry*80,bg=Math.max(0,Math.min(art.w-1,Math.floor(y/h*art.w)))*art.w;
-  for(let x=x0;x<x1;){
-   const rx=Math.floor((x-anchor)/80),end=Math.min(x1,anchor+(rx+1)*80);
-   const inside=rx>=0&&ry>=0&&rx<cols&&ry<rows;
-   const by=Math.max(0,Math.min(rows-1,ry)),bx=Math.max(0,Math.min(cols-1,rx));
-   let code=!overview&&(inside||margin)?dataFor(by*cols+((bx+Math.floor(by*cols/PHI))%cols)):null;
-   for(;x<end;x++){
-    if(margin&&Math.min(x,w-1-x)<40&&Math.min(y,h-1-y)<40){tmp[x]=frame(x,y);continue}
-    let u=x-anchor-rx*80,m=Math.max(Math.min(u,79-u),Math.min(v,79-v)),c=art.idx[bg+ax[x]];
-    if(m<8)tmp[x]=m<2?254:m<4?253:m<6?255:253;
-    else if(!inside&&margin){
-     const a=(rx<0||rx>=cols?v:u)-8,d=anchor-1-Math.min(x,w-1-x,y,h-1-y);
-     const bit=a<0||a>=64||d<0||d>=44?-1:rimBit[d*64+a];
-     if(bit<0||!code)tmp[x]=126;
-     else tmp[x]=(code[((256+(bit>>3))*GOLD_STRIDE)&511]>>(bit&7))&1?127:125
-    }
-    else if(code&&u>=8&&u<72&&v>=8&&v<72){
-     let a=u-8,b=v-8,byte=code[(b>>1)*16+(a>>2)];
-     tmp[x]=c+(((byte>>((a&3)+4*(b&1)))&1)<<7)
-    }else if(code&&!l.compact)tmp[x]=bandBits(code,u,v)?127:125;
-    else tmp[x]=c+(((x+y)&1)<<7);
-   }
-  }return tmp
- }
- function paint(canvas,left=0,top=0,span=w){
-  let ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,buf=ctx.createImageData(W,H),pix=buf.data;
-  let x0=Math.max(0,Math.floor(left)),x1=Math.min(w,Math.ceil(left+span)),step=span/W,prev=-1,line;
-  const artScale=art.w/w;
-  const textureX=Int32Array.from({length:W},(_,x)=>Math.max(0,Math.min(art.w-1,Math.floor((left+(x+.5)*step)*artScale+1e-8))));
-  let xs=Int32Array.from({length:W},(_,x)=>Math.floor(left+(x+.5)*step));
-  for(let j=0;j<H;j++){
-   let y=Math.floor(top+(j+.5)*step);
-   const textureY=art.w*Math.max(0,Math.min(art.w-1,Math.floor((top+(j+.5)*step)*artScale+1e-8)));
-   if(y!==prev&&y>=0&&y<h){line=row(y,x0,x1,step>1.3);prev=y}
-   for(let i=0,o=j*W*4;i<W;i++,o+=4){
-    let x=xs[i],v=(x<0||x>=w||y<0||y>=h)?127:line[x];
-    if(v===126)v=match[art.idx[textureY+textureX[i]]];
-    else if(v===125||v===127&&x>=0&&x<w&&y>=0&&y<h)v=shield[(v===127?128:0)+art.idx[textureY+textureX[i]]];
-    else if(!l.compact&&(v&127)<125)v=(v&128)+art.idx[textureY+textureX[i]];
-    if(l.compact){
-     let f=v>>7;
-     if(step>1.3&&v<254&&(v&127)<125){let k=v&127;f=.31+.38*(1-(.299*Math.floor(k/25)+.587*(Math.floor(k/5)%5)+.114*(k%5))/4)}
-     for(let q=0;q<3;q++)pix[o+q]=art.duo[q]*(1-f)+art.duo[3+q]*f
-    }else if(step>1.3&&v!==127&&v<253){
-     let a=(v&127)*3;for(let k=0;k<3;k++)pix[o+k]=(palette[a+k]+palette[a+k+384])/2
-    }else {pix[o]=palette[v*3];pix[o+1]=palette[v*3+1];pix[o+2]=palette[v*3+2]}
-    pix[o+3]=255
-   }
-  }ctx.putImageData(buf,0,0)
- }
- async function png(progress=()=>{}){
-  let lastYield=0,y=0,sw=w*scale,sh=h*scale,bytesRow=sw+1;
-  const textureX=Int32Array.from({length:sw},(_,x)=>Math.max(0,Math.min(art.w-1,Math.floor(((x+.5)/scale)*art.w/w+1e-8))));
-  let stream=new ReadableStream({async pull(controller){
-   if(l.compact){
-    if(y>rows){controller.close();return}
-    controller.enqueue(bulkStrip(p,l,art,y++));progress(y/(rows+1));await delay();return
-   }
-   if(y>=h){controller.close();return}
-   let end=Math.min(h,y+Math.max(1,Math.floor(512000/(scale*bytesRow))));
-   let data=new B((end-y)*scale*bytesRow),offset=0;
-   for(;y<end;y++){
-    let a=row(y);
-    for(let j=0;j<scale;j++){
-     offset++;
-     const textureY=art.w*Math.max(0,Math.min(art.w-1,Math.floor((y+(j+.5)/scale)*art.w/w+1e-8)));
-     for(let x=0;x<sw;x++){
-      let v=a[Math.floor(x/scale)];data[offset++]=v===125||v===127?shield[(v===127?128:0)+art.idx[textureY+textureX[x]]]:v===126?match[art.idx[textureY+textureX[x]]]:(v&127)<125?(v&128)+art.idx[textureY+textureX[x]]:v
-     }
-    }
-   }
-   controller.enqueue(data);if(y===h||performance.now()-lastYield>48){progress(y/h);lastYield=performance.now();await delay()}
-  }});
-  let parts=[new B([137,80,78,71,13,10,26,10]),chunk('IHDR',join(bytes(sw),bytes(sh),new B([l.compact?1:8,3,0,0,0]))),chunk('PLTE',l.compact?art.duo:palette)];
-  let reader=stream.pipeThrough(new CompressionStream('deflate')).getReader();
-  let batch=[],pending=0;
-  function flush(){if(batch.length){parts.push(new Blob([chunk('IDAT',join(...batch))]));batch=[];pending=0}}
-  for(;;){let {done,value}=await reader.read();if(done)break;batch.push(value);pending+=value.length;if(pending>=2097152)flush()}flush()
-  parts.push(chunk('IEND',new B()));return new Blob(parts,{type:'image/png'})
- }
- return {...l,row,paint,png}
+ return {grid,w,h,fmts};
 }
 function chunk(kind,a){let body=join(enc.encode(kind),a);return join(bytes(a.length),body,bytes(crc(body)))}
-// Decode our own indexed PNG directly from visible pixel indices, strip by strip.
-// Re-encoded images go through the optical path, with no dependency on metadata.
-async function nativeRead(file,collector,progress=()=>{}){
- let start=new B(await file.slice(0,820).arrayBuffer());
- if(isDenseHeader(start))return denseRead(file,start,collector,progress);
- if(start.length<815||view(start).getUint32(0)!==0x89504e47||start[25]!==3||start[28]!==0)return false;
- let compact=start[24]===1;
- if(compact?view(start).getUint32(33)!==6: start[24]!==8||view(start).getUint32(33)!==768||!palette.subarray(762).every((v,i)=>start[803+i]===v))return false;
- let W=view(start).getUint32(16),H=view(start).getUint32(20),scale,cols,rows;
- let framed=!compact&&start[416]===66&&start[417]===67&&start[418]===2;
- let margin=framed?start[420]:0;
- requireOk(!framed||margin===32,'Margine PNG non valido.');
- scale=framed?start[419]:1;if(!compact&&!framed)for(;scale<=12;scale++)if((W/scale-24)%80===0&&(H/scale-24)%80===0)break;
- if(scale<1||scale>12)return false;
- cols=(W/scale-(compact?32:24+2*margin))/80;rows=(H/scale-(compact?32:24+2*margin))/80;if(!Number.isInteger(cols)||!Number.isInteger(rows))return false;
- requireOk(cols>0&&rows>0&&cols<=1820&&rows<=1820&&W*H<21500000000,'Dimensioni PNG fuori limite.');
- // Stream the IDAT contents. Never expand the entire image into RGBA.
- let header=new B(8),skip=8,avail=0,remaining=0,send=false,end=false;
- let extract=new TransformStream({transform(buf,ctrl){
-   let i=0;
-   while(i<buf.length&&!end){
-    if(skip){let n=Math.min(buf.length-i,skip);skip-=n;i+=n;continue}
-    if(remaining){let n=Math.min(buf.length-i,remaining);if(send)ctrl.enqueue(buf.subarray(i,i+n));i+=n;remaining-=n;if(!remaining)skip=4;continue}
-    let n=Math.min(buf.length-i,8-avail);header.set(buf.subarray(i,i+n),avail);avail+=n;i+=n;
-    if(avail===8){
-     avail=0;remaining=view(header).getUint32(0);let type=view(header).getUint32(4);
-     send=type===0x49444154;end=type===0x49454e44;if(!remaining)skip=4
-    }
+function optical(p,l){
+ if(l.nano&&typeof nanoOptical==='function')return nanoOptical(p,l);
+ const {grid,w,h,fmts}=buildOpticalGrid(p,l);
+ const {colorMode}=l, scale=l.scale||4;
+ const pal=new B(16*3);
+ for(let i=0;i<RGB8.length;i++)pal.set(RGB8[i],i*3);
+ pal.set([66,67,3],14*3);
+ pal.set([scale,l.gridIdx,(l.colorMode<<4)|l.ldpcRate],15*3);
+ // 100% Orthogonal Chiral D4 Qlyph FRAME (BORDER=7, FC=1.85, rail [1.0..2.7], blur-proof 1.6-mod moat [2.7..4.3]!)
+ const armBase=Math.min(10,Math.min(w,h)*0.14);
+ const fStep=Math.min(2.0,(Math.min(w,h)-16.0)/24);
+ const fSpan=24*fStep, fStartX=(w-fSpan)*0.5, fStartY=(h-fSpan)*0.5;
+ const accCol=colorMode>0?6:0; // Solar Gold in Color, Obsidian in B&W!
+ function sampleStyled(fx,fy){
+  if(fx<0||fy<0||fx>=w||fy>=h)return 9;
+  const dx=Math.min(fx,w-fx), dy=Math.min(fy,h-fy);
+  // 1. 100% Orthogonal Pixel-Aligned Chiral D4 Frame + Solar Gold TL Signal Bracket & BR Orientation Square!
+  if(dx<2.8||dy<2.8){
+   const isR=fx>=w*0.5, isB=fy>=h*0.5;
+   // TL corner: signature Solar Gold outer L-bracket tucked cleanly inside [0.35..1.0] (preserves outer quiet edge!)
+   if(!isR&&!isB&&dx>=0.35&&dy>=0.35&&((dx<1.0&&dy<=armBase*1.35)||(dy<1.0&&dx<=armBase*1.35)))return accCol;
+   // BR corner: Solar Gold orientation square tucked at outer corner
+   if(isR&&isB&&dx>=0.35&&dy>=0.35&&dx<1.75&&dy<1.75)return accCol;
+   // TR medium obsidian outer wing
+   if(isR&&!isB&&dx>=0.48&&dy>=0.48&&((dx<=2.7&&dy<=armBase*0.85)||(dy<=2.7&&dx<=armBase*0.85)))return 0;
+   // Continuous uniform Frame rail [1.0..2.7] (exact blur-invariant centerline FC=1.85!)
+   if(dx>=1.0&&dy>=1.0&&(dx<=2.7||dy<=2.7))return 0;
+   return 9;
+  }
+  // 2. Blur-proof 1.6-mod inner white isolation moat [2.7..4.3] (survives 5.0 px double blur!)
+  if(dx<4.3||dy<4.3)return 9;
+  // 3. Four redundant 24-bit Golay(24,12) format strips in [4.3..5.9] (centered at 5.1, clockwise T->R->B->L)
+  if(dx<5.9||dy<5.9){
+   if(fy>=4.3&&fy<5.9&&fx>=fStartX&&fx<fStartX+fSpan){
+    const i=Math.floor((fx-fStartX)/fStep);
+    return ((fmts[0]>>>(23-i))&1)?0:9;
    }
+   if(w-fx>=4.3&&w-fx<5.9&&fy>=fStartY&&fy<fStartY+fSpan){
+    const i=Math.floor((fy-fStartY)/fStep);
+    return ((fmts[1]>>>(23-i))&1)?0:9;
+   }
+   if(h-fy>=4.3&&h-fy<5.9&&fx>=fStartX&&fx<fStartX+fSpan){
+    const i=Math.floor((w-fx-fStartX)/fStep);
+    return ((fmts[2]>>>(23-i))&1)?0:9;
+   }
+   if(fx>=4.3&&fx<5.9&&fy>=fStartY&&fy<fStartY+fSpan){
+    const i=Math.floor((h-fy-fStartY)/fStep);
+    return ((fmts[3]>>>(23-i))&1)?0:9;
+   }
+   return 9;
+  }
+  return grid[Math.floor(fy)*w+Math.floor(fx)];
+ }
+ function paint(canvas,left=0,top=0,span=w){
+  const W=canvas.width, H=canvas.height, ctx=canvas.getContext('2d'), im=ctx.createImageData(W,H), pix=im.data;
+  const step=span/W;
+  const fxs=Float32Array.from({length:W},(_,x)=>left+(x+.5)*step);
+  for(let j=0;j<H;j++){
+   const fy=top+(j+.5)*step;
+   for(let i=0,o=j*W*4;i<W;i++,o+=4){
+    const ci=sampleStyled(fxs[i],fy);
+    const rgb=RGB8[ci];
+    pix[o]=rgb[0];pix[o+1]=rgb[1];pix[o+2]=rgb[2];pix[o+3]=255;
+   }
+  }
+  ctx.putImageData(im,0,0);
+ }
+ async function png(progress=()=>{}){
+  const sw=w*scale, sh=h*scale, pitch=1+Math.ceil(sw/2);
+  let sy=0, lastYield=0;
+  const stream=new ReadableStream({async pull(controller){
+   if(sy>=sh){controller.close();return}
+   const end=Math.min(sh,sy+Math.max(1,Math.floor(256000/pitch)));
+   const out=new B((end-sy)*pitch);
+   let off=0;
+   for(;sy<end;sy++){
+    const fy=(sy+0.5)/scale;
+    const lineOff=off;
+    out[lineOff]=0;
+    for(let sx=0;sx<sw;sx++){
+     const c=sampleStyled((sx+0.5)/scale,fy)&15;
+     const idx=lineOff+1+(sx>>1);
+     if(sx&1)out[idx]|=c;else out[idx]=c<<4;
+    }
+    off+=pitch;
+   }
+   controller.enqueue(out);
+   if(sy===sh||performance.now()-lastYield>45){progress(sy/sh);lastYield=performance.now();await delay()}
+  }});
+  const parts=[
+   new B([137,80,78,71,13,10,26,10]),
+   chunk('IHDR',join(bytes(sw),bytes(sh),new B([4,3,0,0,0]))),
+   chunk('PLTE',pal)
+  ];
+  const reader=stream.pipeThrough(new CompressionStream('deflate')).getReader();
+  let batch=[], pending=0;
+  const flush=()=>{if(batch.length){parts.push(new Blob([chunk('IDAT',join(...batch))]));batch=[];pending=0}};
+  for(;;){
+   const {done,value}=await reader.read();if(done)break;
+   batch.push(value);pending+=value.length;if(pending>=2097152)flush();
+  }
+  flush();
+  parts.push(chunk('IEND',new B()));
+  return new Blob(parts,{type:'image/png'});
+ }
+ return {...l,w,h,scale,grid,paint,png};
+}
+// Direct lossless PNG reader for Qlyph v4 Golden-Ratio indexed PNGs (and Dense RGB8/RGB16 PNGs).
+async function nativeRead(file,collector,progress=()=>{}){
+ const start=new B(await file.slice(0,256).arrayBuffer());
+ if(isDenseHeader(start))return denseRead(file,start,collector,progress);
+ if(typeof nativeReadNano==='function'){
+  const nanoRes=await nativeReadNano(file,start);
+  if(nanoRes){collector.setNano(nanoRes);progress(1);return true;}
+ }
+ if(start.length<95||view(start).getUint32(0)!==0x89504e47||start[24]!==4||start[25]!==3||start[28]!==0)return false;
+ if(view(start).getUint32(33)!==48||view(start).getUint32(37)!==0x504c5445)return false;
+ const pOff=41;
+ if(start[pOff+42]!==66||start[pOff+43]!==67||start[pOff+44]!==3)return false;
+ const scale=start[pOff+45], gridIdx=start[pOff+46], meta=start[pOff+47];
+ const colorMode=(meta>>>4)&3, ldpcRate=meta&3;
+ if(!scale||scale>32||gridIdx>=MACRO_GRIDS.length||colorMode>2)return false;
+ const [cols,rows]=MACRO_GRIDS[gridIdx];
+ const W=view(start).getUint32(16), H=view(start).getUint32(20);
+ const gw=cols*TILE_PITCH+BC03_BORDER*2, gh=rows*TILE_PITCH+BC03_BORDER*2;
+ if(W!==gw*scale||H!==gh*scale)return false;
+ let header=new B(8),skip=8,avail=0,remaining=0,send=false,end=false;
+ const extract=new TransformStream({transform(buf,ctrl){
+  let i=0;
+  while(i<buf.length&&!end){
+   if(skip){let n=Math.min(buf.length-i,skip);skip-=n;i+=n;continue}
+   if(remaining){let n=Math.min(buf.length-i,remaining);if(send)ctrl.enqueue(buf.subarray(i,i+n));i+=n;remaining-=n;if(!remaining)skip=4;continue}
+   let n=Math.min(buf.length-i,8-avail);header.set(buf.subarray(i,i+n),avail);avail+=n;i+=n;
+   if(avail===8){avail=0;remaining=view(header).getUint32(0);let type=view(header).getUint32(4);send=type===0x49444154;end=type===0x49454e44;if(!remaining)skip=4}
+  }
  }});
- let reader=file.stream().pipeThrough(extract).pipeThrough(new DecompressionStream('deflate')).getReader();
- let line=new B((compact?W/8:W)+1),y=0,p=0,blocks=Array.from({length:cols},()=>new B(512)),found=0;
+ const reader=file.stream().pipeThrough(extract).pipeThrough(new DecompressionStream('deflate')).getReader();
+ const pitch=1+Math.ceil(W/2), line=new B(pitch), grid=new B(gw*gh);
+ let y=0, p=0;
  try{
   for(;;){
-   let {value,done}=await reader.read();if(done)break;
+   const {value,done}=await reader.read();if(done)break;
    for(let j=0;j<value.length;){
-    let n=Math.min(line.length-p,value.length-j);line.set(value.subarray(j,j+n),p);p+=n;j+=n;
-    if(p!==line.length)continue;p=0;
+    const n=Math.min(pitch-p,value.length-j);line.set(value.subarray(j,j+n),p);p+=n;j+=n;
+    if(p!==pitch)continue;p=0;
     requireOk(y<H);if(line[0]!==0)return false;
-    let v=y++-(compact?24:20+margin)*scale;
-    if(v<0||v%scale!==Math.floor(scale/2))continue;
-    let row=Math.floor(v/scale)%80;
-    if(row>=64||v>=rows*80*scale)continue;
-    for(let c=0;c<cols;c++){
-     let block=blocks[c];if(!row)block.fill(0);
-     if(compact){
-      let out=(row>>1)*16,src=4+c*10,shift=(row&1)*4;
-      for(let j=0;j<8;j++){let v=line[src+j];block[out++]|=rev4[v>>4]<<shift;block[out++]|=rev4[v&15]<<shift}
-     }else for(let x=0,k=1+(20+margin+c*80)*scale+Math.floor(scale/2);x<64;x++,k+=scale)
-      block[(row>>1)*16+(x>>2)]|=(line[k]>>7)<<((x&3)+4*(row&1));
-     if(row===63){let tile=unpackTile(block);if(tile){collector.add(tile);found++}}
+    if(y%scale===Math.floor(scale/2)){
+     const gy=Math.floor(y/scale), off=gy*gw;
+     for(let gx=0;gx<gw;gx++){
+      const sx=gx*scale+Math.floor(scale/2);
+      const b=line[1+(sx>>1)];
+      grid[off+gx]=(sx&1)?(b&15):(b>>>4);
+     }
     }
-    if(row===63){progress(y/H);if(collector.k&&collector.have===collector.k)return true;if(H>4000)await delay()}
+    y++;
    }
   }
  }finally{await reader.cancel().catch(()=>{})}
- return found>0
+ const maps=getBoardTileMaps(gridIdx);
+ const nCw=colorMode+1, llrs=Array.from({length:nCw},()=>new Float32Array(LDPC_N));
+ let found=0;
+ for(let ty=0;ty<rows;ty++){
+  for(let tx=0;tx<cols;tx++){
+   const tmap=maps[ty*cols+tx], {dataU,dataV}=tmap;
+   const ox=BC03_BORDER+tx*TILE_PITCH, oy=BC03_BORDER+ty*TILE_PITCH;
+   for(let m=0;m<LDPC_N;m++){
+    const c=grid[(oy+dataV[m])*gw+ox+dataU[m]];
+    const bR=(c>>2)&1, bG=(c>>1)&1, bB=c&1;
+    if(colorMode===0){
+     llrs[0][m]=bG?-10:10;
+    }else if(colorMode===1){
+     // C4 Quantum-Gold [0,1,6,3]: b0 = bG, b1 = bB!
+     llrs[m&1][m]=bG?-10:10;
+     llrs[(m+1)&1][m]=bB?-10:10;
+    }else{
+     const r0=m%3;
+     llrs[r0][m]=bR?-10:10;
+     llrs[(r0+1)%3][m]=bG?-10:10;
+     llrs[(r0+2)%3][m]=bB?-10:10;
+    }
+   }
+   const tile=unpackOpticalTile(llrs,colorMode,ldpcRate,4);
+   if(tile){collector.add(tile);found++}
+  }
+  progress((ty+1)/rows);
+  if(collector.k&&collector.have===collector.k)return true;
+ }
+ return found>0;
 }

@@ -1,0 +1,736 @@
+// Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
+// Qlyph NANO & STRIP (FRAME + Chevron Architecture — ZERO QR circles!):
+// Self-adapting 2D micro-glyphs (19x19, 23x23, 31x31, 39x39) & ultra-slim barcode ribbons (29x13, 49x13)
+// enclosed in a topologically isolated obsidian Frame + holographic Corner Chevrons,
+// powered by 5G NR CA-SCL List-8 Polar Codes, balanced Walsh-Hadamard RM(16,5),
+// local 3x4 RGB unmixing, Fibonacci pilots & Quantum-inspired Coherent Soft-LLR Multi-Shot Fusion.
+
+// 6 self-adapting ultra-compact A2 Hexagonal Honeycomb micro-geometries (Thue +15.47% density, 100% Voronoi fill!):
+// Pw = Sw + 4.5, Ph = (Sh - 1) * HEX_Y + 5.0 -> ZERO white corner gaps, smaller than QR V1 even WITHOUT quiet zone!
+const NANO_TIERS=[
+ {idx:0, Sw:13, Sh:13, Pw:17.5, Ph:12*HEX_Y+5.0, Gw:17.5, Gh:+(12*HEX_Y+5.0).toFixed(2), dataMods:128,  bytesPerCw:8,  strip:false}, // 17.5x15.4 (269 mod^2 = 3.1x < QR V1 w/ quiet!)
+ {idx:1, Sw:17, Sh:17, Pw:21.5, Ph:16*HEX_Y+5.0, Gw:21.5, Gh:+(16*HEX_Y+5.0).toFixed(2), dataMods:256,  bytesPerCw:18, strip:false}, // 21.5x18.9 (405 mod^2 < QR V1 inner 441!)
+ {idx:2, Sw:25, Sh:25, Pw:29.5, Ph:24*HEX_Y+5.0, Gw:29.5, Gh:+(24*HEX_Y+5.0).toFixed(2), dataMods:512,  bytesPerCw:38, strip:false}, // 29.5x25.8 (761 mod^2: signed ECDSA P-256 C8!)
+ {idx:3, Sw:33, Sh:33, Pw:37.5, Ph:32*HEX_Y+5.0, Gw:37.5, Gh:+(32*HEX_Y+5.0).toFixed(2), dataMods:1024, bytesPerCw:78, strip:false}, // 37.5x32.7 (1227 mod^2: signed ECDSA P-256 C4!)
+ {idx:4, Sw:23, Sh:7,  Pw:27.5, Ph:6*HEX_Y+5.0,  Gw:27.5, Gh:+(6*HEX_Y+5.0).toFixed(2),  dataMods:128,  bytesPerCw:8,  strip:true},  // 27.5x10.2 STRIP-1 (280 mod^2!)
+ {idx:5, Sw:43, Sh:7,  Pw:47.5, Ph:6*HEX_Y+5.0,  Gw:47.5, Gh:+(6*HEX_Y+5.0).toFixed(2),  dataMods:256,  bytesPerCw:18, strip:true},  // 47.5x10.2 STRIP-2 (484 mod^2!)
+];
+function nanoPolarParams(tierIdx,colorMode){
+ const t=NANO_TIERS[tierIdx], N=t.dataMods;
+ if(colorMode===0)return {nCw:1, cwN:N, cwBytes:t.bytesPerCw, cwK:t.bytesPerCw*8+16};
+ if(colorMode===1){const bytes=t.bytesPerCw*2+2; return {nCw:1, cwN:N*2, cwBytes:bytes, cwK:bytes*8+16};}
+ return {nCw:3, cwN:N, cwBytes:t.bytesPerCw, cwK:t.bytesPerCw*8+16};
+}
+function nanoTotalPayloadBytes(tierIdx,colorMode){
+ const p=nanoPolarParams(tierIdx,colorMode);
+ return p.nCw*p.cwBytes;
+}
+// Deterministic spatial map for interior Sw x Sh of every Qlyph NANO & STRIP tier:
+// kind: 1 = RM(16,5) format bit, 2 = 8 RGB swatches, 3 = Fibonacci pilot, 4 = Polar data.
+const NANO_MAPS=NANO_TIERS.map(t=>{
+ const Sw=t.Sw, Sh=t.Sh, kind=new Uint8Array(Sw*Sh).fill(4), val=new Int16Array(Sw*Sh).fill(-1);
+ const mark=(x,y,k,v)=>{kind[y*Sw+x]=k;val[y*Sw+x]=v;};
+ const fmtCoords=[], swCoords=[];
+ if(!t.strip){
+  // 4 RM(16,5) bits centered on each of the 4 outer edges of Sw x Sh (bordering the pure white Ring-2 moat!).
+  const mid=Math.floor((Sw-7)/2);
+  for(let i=0;i<4;i++){const x=mid+i*2; mark(x,0,1,i); fmtCoords.push([x,0,0,-1]);}
+  for(let i=0;i<4;i++){const y=mid+i*2; mark(Sw-1,y,1,4+i); fmtCoords.push([Sw-1,y,1,0]);}
+  for(let i=0;i<4;i++){const x=Sw-1-(mid+i*2); mark(x,Sh-1,1,8+i); fmtCoords.push([x,Sh-1,0,1]);}
+  for(let i=0;i<4;i++){const y=Sh-1-(mid+i*2); mark(0,y,1,12+i); fmtCoords.push([0,y,-1,0]);}
+  // 8 RGB calibration swatches spaced around the 4 inner edges (2 per side).
+  swCoords.push(
+   [1,0,0],[Sw-2,0,7],
+   [Sw-1,1,1],[Sw-1,Sh-2,6],
+   [Sw-2,Sh-1,2],[1,Sh-1,5],
+   [0,Sh-2,3],[0,1,4]
+  );
+ }else{
+  // Strip geometry: 8 RM(16,5) bits along top row y=0 + 8 along bottom row y=Sh-1 (bordered by pure white Ring-2 moat!).
+  const x0=Math.floor((Sw-15)/2);
+  for(let i=0;i<8;i++){const x=x0+i*2; mark(x,0,1,i); fmtCoords.push([x,0,0,-1]);}
+  for(let i=0;i<8;i++){const x=x0+(7-i)*2; mark(x,Sh-1,1,8+i); fmtCoords.push([x,Sh-1,0,1]);}
+  // 8 RGB calibration swatches on rows y=1 and y=Sh-2.
+  const sx0=Math.floor((Sw-13)/2);
+  const topSw=[0,7,1,6], botSw=[2,5,3,4];
+  for(let i=0;i<4;i++)swCoords.push([sx0+i*4,1,topSw[i]]);
+  for(let i=0;i<4;i++)swCoords.push([sx0+(3-i)*4,Sh-2,botSw[i]]);
+ }
+ for(let i=0;i<8;i++){const [x,y,ci]=swCoords[i];mark(x,y,2,ci);}
+ const free=[];
+ for(let y=0;y<Sh;y++)for(let x=0;x<Sw;x++)if(kind[y*Sw+x]===4)free.push([x,y]);
+ const nPilots=free.length-t.dataMods;
+ requireOk(nPilots>=8,'Mappa Qlyph Nano/Strip non valida');
+ const pilots=[], phiAngle=2*Math.PI/(PHI*PHI), cx=(Sw-1)*0.5, cy=(Sh-1)*0.5;
+ for(let k=0;pilots.length<nPilots&&k<nPilots*16;k++){
+  const r=Math.sqrt((k+0.5)/Math.max(1,nPilots));
+  const x=Math.round(cx+r*(Sw*0.52)*Math.cos(k*phiAngle));
+  const y=Math.round(cy+r*(Sh*0.52)*Math.sin(k*phiAngle));
+  if(x<0||y<0||x>=Sw||y>=Sh||kind[y*Sw+x]!==4)continue;
+  kind[y*Sw+x]=3; pilots.push([x,y]);
+ }
+ for(let i=0;i<free.length&&pilots.length<nPilots;i++){
+  const [x,y]=free[i];
+  if(kind[y*Sw+x]===4){kind[y*Sw+x]=3;pilots.push([x,y]);}
+ }
+ const pilotU=new Uint8Array(pilots.length), pilotV=new Uint8Array(pilots.length), pilotSeed=new Uint8Array(pilots.length);
+ let ps=0x85ebca6b^(Sw*31+Sh);
+ for(let i=0;i<pilots.length;i++){
+  const [x,y]=pilots[i];
+  ps=(Math.imul(ps,1664525)+1013904223)>>>0;
+  pilotU[i]=x;pilotV[i]=y;pilotSeed[i]=(ps>>>24)&7;
+  val[y*Sw+x]=i;
+ }
+ const dataU=new Uint8Array(t.dataMods), dataV=new Uint8Array(t.dataMods);
+ let di=0;
+ for(let y=0;y<Sh;y++)for(let x=0;x<Sw;x++){
+  if(kind[y*Sw+x]===4){val[y*Sw+x]=di;dataU[di]=x;dataV[di]=y;di++;}
+ }
+ requireOk(di===t.dataMods,'Conteggio dati Qlyph Nano/Strip non valido');
+ return {Sw,Sh,Gw:t.Gw,Gh:t.Gh,strip:t.strip,kind,val,fmtCoords,swCoords,pilotU,pilotV,pilotSeed,dataU,dataV};
+});
+
+// Compact semantic micro-payload packer for Retail (EAN-13/GS1), Robot/AI JSON, URL, Wi-Fi, UUID & short text!
+// Native 2026 Anti-Quishing Crypto-Auth Layer (Qlyph-AUTH):
+//   0xE1 = Qlyph-MAC (HMAC-SHA256 8-byte micro-tag + 2B keyId = +11B, fits in 17x17 C4 / 21x21 B&W!)
+//   0xE2 = Qlyph-SIG (ECDSA P-256 IEEE-P1363 64-byte sig + 4B keyId = +69B, fits in 29x29 C8 / 37x37 C4!)
+const QlyphAuth={
+ trustStore:new Map(), // keyIdHex -> {scheme,issuer,pubKey?,hmacKey?}
+ _demoEcdsa:null,
+ _demoHmac:null,
+ extractDomain(text){
+  try{const u=new URL(text);return u.hostname||'';}catch{return '';}
+ },
+ async registerHmacKey(secret,issuer='Qlyph Fleet / Retail Key'){
+  const raw=typeof secret==='string'?enc.encode(secret):new B(secret);
+  const h=await sha(join(enc.encode('QLYPH-HMAC-ID\0'),raw));
+  const keyId=h.slice(0,2), keyIdHex=hex(keyId);
+  const hmacKey=await crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+  this.trustStore.set(keyIdHex,{scheme:'HMAC-SHA256',issuer,hmacKey,keyId});
+  return {scheme:'hmac',keyId,keyIdHex,issuer,hmacKey};
+ },
+ async generateKeyPair(issuer='Qlyph Verified Issuer'){
+  const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const rawPub=new B(await crypto.subtle.exportKey('raw',kp.publicKey));
+  const keyId=(await sha(rawPub)).slice(0,4), keyIdHex=hex(keyId);
+  this.trustStore.set(keyIdHex,{scheme:'ECDSA-P256',issuer,pubKey:kp.publicKey,rawPub,keyId});
+  return {scheme:'ecdsa',keyId,keyIdHex,issuer,privateKey:kp.privateKey,publicKey:kp.publicKey,rawPub};
+ },
+ async ensureDemoKey(scheme='ecdsa'){
+  if(scheme==='hmac'){
+   if(!this._demoHmac)this._demoHmac=await this.registerHmacKey('QLYPH-DEMO-FLEET-2026-KEY','Qlyph Demo Fleet HMAC');
+   return this._demoHmac;
+  }
+  if(!this._demoEcdsa)this._demoEcdsa=await this.generateKeyPair('Qlyph Demo CA (ECDSA P-256)');
+  return this._demoEcdsa;
+ },
+ async wrap(innerBody,authOpts){
+  if(!authOpts||authOpts==='none')return innerBody;
+  let cred=authOpts;
+  if(authOpts==='ecdsa'||authOpts==='hmac')cred=await this.ensureDemoKey(authOpts);
+  else if(authOpts.scheme==='hmac'&&!authOpts.hmacKey)cred=await this.registerHmacKey(authOpts.secret||'QLYPH-DEMO',authOpts.issuer||'Qlyph HMAC');
+  if(cred.scheme==='hmac'){
+   const msg=join(enc.encode('QLYPH-MAC-V1\0'),cred.keyId,innerBody);
+   const mac=new B(await crypto.subtle.sign('HMAC',cred.hmacKey,msg)).slice(0,8);
+   return join(new B([0xE1]),cred.keyId,mac,innerBody);
+  }
+  const msg=join(enc.encode('QLYPH-SIG-V1\0'),cred.keyId,innerBody);
+  const sig=new B(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},cred.privateKey,msg));
+  return join(new B([0xE2]),cred.keyId,sig,innerBody);
+ },
+ async verify(tag,buf){
+  if(tag===0xE1){
+   requireOk(buf.length>=12,'Envelope Qlyph-MAC non valido');
+   const keyId=buf.subarray(1,3), keyIdHex=hex(keyId), mac=buf.subarray(3,11), inner=buf.subarray(11);
+   const entry=this.trustStore.get(keyIdHex);
+   if(!entry||entry.scheme!=='HMAC-SHA256'){
+    return {inner,auth:{scheme:'HMAC-SHA256',keyId:keyIdHex,issuer:'Chiave sconosciuta',status:'untrusted_key'}};
+   }
+   const msg=join(enc.encode('QLYPH-MAC-V1\0'),keyId,inner);
+   const exp=new B(await crypto.subtle.sign('HMAC',entry.hmacKey,msg)).slice(0,8);
+   let diff=0; for(let i=0;i<8;i++)diff|=exp[i]^mac[i];
+   return {inner,auth:{scheme:'HMAC-SHA256',keyId:keyIdHex,issuer:entry.issuer,status:diff===0?'verified':'invalid'}};
+  }
+  requireOk(buf.length>=70,'Envelope Qlyph-SIG non valido');
+  const keyId=buf.subarray(1,5), keyIdHex=hex(keyId), sig=buf.subarray(5,69), inner=buf.subarray(69);
+  const entry=this.trustStore.get(keyIdHex);
+  if(!entry||entry.scheme!=='ECDSA-P256'){
+   return {inner,auth:{scheme:'ECDSA-P256',keyId:keyIdHex,issuer:'Chiave pubblica sconosciuta',status:'untrusted_key'}};
+  }
+  const msg=join(enc.encode('QLYPH-SIG-V1\0'),keyId,inner);
+  let ok=false;
+  try{ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},entry.pubKey,sig,msg);}catch{ok=false;}
+  return {inner,auth:{scheme:'ECDSA-P256',keyId:keyIdHex,issuer:entry.issuer,status:ok?'verified':'invalid'}};
+ }
+};
+const NANO_PREFIXES=['https://','http://','https://www.','WIFI:T:WPA;S:','mailto:','tel:','https://id.gs1.org/01/','{"t":"','urn:uuid:'];
+async function packQuickText(text,authOpts=null){
+ const trimmed=String(text);
+ requireOk(trimmed.length>0,'Inserisci del testo o un codice.');
+ const rawUtf8=enc.encode(trimmed);
+ const finishQuick=async(innerBody,mode,label,defaultName)=>{
+  const body=authOpts&&authOpts!=='none'?await QlyphAuth.wrap(innerBody,authOpts):innerBody;
+  const authTag=authOpts&&authOpts!=='none'?(body[0]===0xE1?' · 🔒 HMAC':' · 🔒 ECDSA P-256'):'';
+  if(body.length<=234){
+   const digest=await sha(rawUtf8), id=(await sha(body)).slice(0,16);
+   return {quick:true,signed:!!(authOpts&&authOpts!=='none'),text:trimmed,body,stream:join(bytes(body.length),body),id,shortId:(id[0]<<8)|id[1],digest,mode,packedLength:body.length,k:1,name:defaultName,size:rawUtf8.length,label:label+authTag};
+  }
+  const p=await pack(body,'qlyph-signed.qauth');
+  return {...p,text:trimmed,signed:!!(authOpts&&authOpts!=='none'),label:label+authTag};
+ };
+ if(/^[0-9]{1,240}$/.test(trimmed)){
+  // Shannon-optimal base-10 binary packing (~3.322 bits/digit, beats both 4-bit BCD and QR 10-bit/3-digit!).
+  // 13 digits (EAN-13) = 44 bits = 6 bytes + 1B header = 7 bytes total (up to 16 digits in 8 bytes = 17x17 B&W!).
+  const nDigits=trimmed.length, compact=nDigits<=63, hdr=compact?1:2;
+  const nBytes=Math.max(1,Math.ceil(nDigits*Math.LOG2E*Math.LN10/8));
+  const out=new B(hdr+nBytes);
+  if(compact)out[0]=0x80|nDigits;else{out[0]=1;out[1]=nDigits;}
+  let v=BigInt(trimmed);
+  for(let i=nBytes-1;i>=0;i--){out[hdr+i]=Number(v&255n);v>>=8n;}
+  return finishQuick(out,0,'Numerico Ottimale ('+nDigits+' cifre · 3,32 b/cifra)','barcode-'+trimmed.slice(0,16)+'.txt');
+ }
+ const cands=[];
+ if(rawUtf8.length<=63){
+  const b=new B(1+rawUtf8.length); b[0]=0x40|rawUtf8.length; b.set(rawUtf8,1);
+  cands.push({body:b,mode:0,label:'Testo compatto'});
+ }else if(rawUtf8.length<=232){
+  const b=new B(2+rawUtf8.length); b[0]=2; b[1]=rawUtf8.length; b.set(rawUtf8,2);
+  cands.push({body:b,mode:0,label:'Testo UTF-8'});
+ }
+ for(let pi=0;pi<NANO_PREFIXES.length;pi++){
+  const pref=NANO_PREFIXES[pi];
+  if(trimmed.startsWith(pref)){
+   const tail=enc.encode(trimmed.slice(pref.length));
+   if(tail.length<=232){
+    const b=new B(2+tail.length); b[0]=0xC0|pi; b[1]=tail.length; b.set(tail,2);
+    cands.push({body:b,mode:0,label:pi===6?'GS1 Digital Link':pi===7?'Robot / AI JSON':pi<3?'URL compresso':'URI / Wi-Fi compresso'});
+   }
+  }
+ }
+ if(rawUtf8.length>=24){
+  try{
+   const z=await zip(rawUtf8,'deflate-raw');
+   if(z.length<=232){
+    const b=new B(2+z.length); b[0]=3; b[1]=z.length; b.set(z,2);
+    cands.push({body:b,mode:4,label:'Testo Deflate'});
+   }
+  }catch{}
+ }
+ cands.sort((a,b)=>a.body.length-b.body.length);
+ if(cands.length&&cands[0].body.length<=234){
+  const best=cands[0];
+  return finishQuick(best.body,best.mode,best.label,'testo-qlyph.txt');
+ }
+ const p=await pack(rawUtf8,'testo-qlyph.txt');
+ return {...p,text:trimmed};
+}
+async function unpackQuickPayload(buf){
+ const tag=buf[0];
+ if(tag===0xE1||tag===0xE2){
+  const {inner,auth}=await QlyphAuth.verify(tag,buf);
+  const res=await unpackQuickPayload(inner);
+  auth.domain=res.text?QlyphAuth.extractDomain(res.text):'';
+  return {...res,auth};
+ }
+ if(tag===1||(tag>=0x80&&tag<=0xBF)){
+  const compact=tag>=0x80, hdr=compact?1:2, n=compact?(tag&63):buf[1];
+  const nBytes=Math.max(1,Math.ceil(n*Math.LOG2E*Math.LN10/8));
+  requireOk(n>0&&hdr+nBytes<=buf.length,'Numerico non valido');
+  let v=0n;
+  for(let i=0;i<nBytes;i++)v=(v<<8n)|BigInt(buf[hdr+i]);
+  const s=v.toString(10).padStart(n,'0');
+  requireOk(s.length===n,'Overflow numerico');
+  const file=enc.encode(s);
+  return {file,text:s,name:'barcode-'+s.slice(0,16)+'.txt',digest:await sha(file),quick:true,kind:'Barcode Numerico (3,32 b/cifra)'};
+ }
+ if(tag>=0x40&&tag<=0x7F){
+  const len=tag&63; requireOk(len>0&&1+len<=buf.length,'Testo compatto non valido');
+  const file=buf.slice(1,1+len), text=dec.decode(file);
+  return {file,text,name:'testo-qlyph.txt',digest:await sha(file),quick:true,kind:'Testo / URL',domain:QlyphAuth.extractDomain(text)};
+ }
+ if(tag>=0xC0&&tag<0xC0+NANO_PREFIXES.length){
+  const pi=tag&63, len=buf[1]; requireOk(2+len<=buf.length,'URI Qlyph non valido');
+  const text=NANO_PREFIXES[pi]+dec.decode(buf.subarray(2,2+len));
+  const file=enc.encode(text);
+  return {file,text,name:'testo-qlyph.txt',digest:await sha(file),quick:true,kind:pi===6?'GS1 Digital Link':pi===7?'Robot / AI JSON':pi<3?'URL':'URI / Wi-Fi',domain:QlyphAuth.extractDomain(text)};
+ }
+ if(tag===2||tag===3){
+  const len=buf[1]; requireOk(2+len<=buf.length,'Testo Qlyph non valido');
+  const slice=buf.subarray(2,2+len);
+  const file=tag===3?await inflate(slice,'deflate-raw',65536):slice.slice();
+  const text=dec.decode(file);
+  return {file,text,name:'testo-qlyph.txt',digest:await sha(file),quick:true,kind:tag===3?'Testo/URL compresso':'Testo/URL',domain:QlyphAuth.extractDomain(text)};
+ }
+ requireOk(tag===0&&buf.length>=42,'Envelope Qlyph non valido');
+ const bodyLen=buf[1];
+ requireOk(2+bodyLen<=buf.length,'Lunghezza envelope Qlyph non valida');
+ const body=buf.subarray(2,2+bodyLen);
+ const v=view(body), nl=v.getUint16(1), len=v.getUint32(3);
+ requireOk(body[0]<=8&&nl>0&&nl<=1024&&39+nl<=body.length&&len<=cap);
+ const name=dec.decode(body.subarray(39,39+nl)).replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'_');
+ const file=await extractPayload(body.subarray(39+nl),body[0],len);
+ const digest=await sha(file);
+ requireOk(file.length===len&&hex(digest)===hex(body.subarray(7,39)),'Verifica SHA-256 fallita.');
+ return {file,name,digest,quick:false};
+}
+function nanoFormat5(tierIdx,colorMode){
+ const code=tierIdx*3+colorMode;
+ return code<15?(code+1):(code+2);
+}
+function parseNanoFormat5(v5){
+ if(v5===0||v5===16||v5>19)return null;
+ const code=v5<16?(v5-1):(v5-2);
+ const tierIdx=Math.floor(code/3), colorMode=code%3;
+ if(tierIdx>=NANO_TIERS.length||colorMode>2)return null;
+ return {tierIdx,colorMode};
+}
+function chooseNanoLayout(pkg,pref='auto',shape='auto'){
+ const payload=pkg.quick?pkg.body:join(new B([0,pkg.body.length]),pkg.body);
+ if(!pkg.quick&&pkg.body.length>232)return null;
+ const tierList=shape==='strip'?[4,5,0,1,2,3]:[0,1,2,3];
+ for(const ti of tierList){
+  const t=NANO_TIERS[ti];
+  const modes=pref==='c2'?[0]:pref==='c4'?[1]:pref==='c8'?[2]:((ti===0||ti===4)?[0,1,2]:[1,2,0]);
+  for(const cm of modes){
+   const capB=nanoTotalPayloadBytes(ti,cm);
+   if(payload.length<=capB){
+    const scale=Math.max(10,Math.min(28,Math.floor(760/Math.max(t.Pw,t.Ph))));
+    return {
+     nano:true,strip:t.strip,dense:false,optical:true,tierIdx:ti,Sw:t.Sw,Sh:t.Sh,w:t.Pw,h:t.Ph,
+     cols:1,rows:1,count:1,k:1,scale,colorMode:cm,ldpcRate:0,polarCap:capB,
+     effectiveBpm:(pkg.size*8)/(t.Pw*t.Ph),payload
+    };
+   }
+  }
+ }
+ return null;
+}
+function buildNanoGrid(l){
+ const {tierIdx,colorMode,payload}=l;
+ const t=NANO_TIERS[tierIdx], map=NANO_MAPS[tierIdx], {Sw,Sh,kind,val,pilotSeed}=map;
+ const hexGrid=new Uint8Array(Sw*Sh);
+ const p=nanoPolarParams(tierIdx,colorMode);
+ const padded=new B(p.nCw*p.cwBytes);
+ padded.set(payload);
+ const cws=[];
+ for(let w=0;w<p.nCw;w++)cws.push(polarEncode(padded.subarray(w*p.cwBytes,(w+1)*p.cwBytes),p.cwN,p.cwK));
+ const fmt16=rm16Encode(nanoFormat5(tierIdx,colorMode));
+ for(let y=0;y<Sh;y++)for(let x=0;x<Sw;x++){
+  const idx=y*Sw+x, k=kind[idx], v=val[idx];
+  let col=7;
+  if(k===1)col=((fmt16>>>(15-v))&1)?0:7;
+  else if(k===2)col=swatchColor(v,colorMode);
+  else if(k===3)col=pilotColor(pilotSeed[v],colorMode);
+  else{
+   if(colorMode===0)col=cws[0][v]?7:0;
+   else if(colorMode===1)col=C4_COLORS[(cws[0][v*2]<<1)|cws[0][v*2+1]];
+   else{const r0=v%3; col=(cws[r0][v]<<2)|(cws[(r0+1)%3][v]<<1)|cws[(r0+2)%3][v];}
+  }
+  hexGrid[idx]=col;
+ }
+ return {hexGrid,Sw,Sh,pw:t.Pw,ph:t.Ph};
+}
+function nanoOptical(p,l){
+ const {hexGrid,Sw,Sh,pw,ph}=buildNanoGrid(l);
+ const scale=l.scale||16, cm=l.colorMode;
+ const pal=new B(16*3);
+ for(let i=0;i<RGB8.length;i++)pal.set(RGB8[i],i*3);
+ pal.set([66,67,4],14*3);
+ pal.set([scale,l.tierIdx,l.colorMode],15*3);
+ const arm=Math.min(2.8,Math.min(pw,ph)*0.22);
+ function sampleStyled(fx,fy){
+  if(fx<0||fy<0||fx>=pw||fy>=ph)return 9;
+  // Chiral D4 Octagonal Qlyph FRAME [0.76..1.48] (FC=1.12) + Asymmetric Corner Chevrons + 100% Voronoi A2 Hex-Lattice!
+  const dx=Math.min(fx,pw-fx), dy=Math.min(fy,ph-fy);
+  if(dx<1.95||dy<1.95){
+   const isR=fx>=pw*0.5, isB=fy>=ph*0.5;
+   if(isR&&isB&&dx+dy>=1.02&&dx+dy<1.52&&dx>=0.42&&dy>=0.42)return cm>0?3:0;
+   if(dx+dy<1.52)return 9;
+   if(!isR&&!isB){
+    if(dx>=0.44&&dy>=0.44&&((dx<=1.48&&dy<=arm*1.25)||(dy<=1.48&&dx<=arm*1.25)))return 0;
+   }else if(isR&&!isB){
+    if(dx>=0.52&&dy>=0.52&&((dx<=1.48&&dy<=arm*0.85)||(dy<=1.48&&dx<=arm*0.85)))return 0;
+   }else if(isR&&isB){
+    if(dx>=0.58&&dy>=0.58&&((dx<=1.48&&dy<=arm*0.55)||(dy<=1.48&&dx<=arm*0.55)))return 0;
+   }
+   if(dx>=0.76&&dy>=0.76&&(dx<=1.48||dy<=1.48))return 0;
+   return 9;
+  }
+  return hexFieldSample(fx,fy,2.0,2.0,Sw,Sh,hexGrid);
+ }
+ function paint(canvas,left=0,top=0,span=pw){
+  const W=canvas.width, H=canvas.height, ctx=canvas.getContext('2d'), im=ctx.createImageData(W,H), pix=im.data;
+  const step=span/W;
+  const fxs=Float32Array.from({length:W},(_,x)=>left+(x+.5)*step);
+  for(let j=0;j<H;j++){
+   const fy=top+(j+.5)*step;
+   for(let i=0,o=j*W*4;i<W;i++,o+=4){
+    const rgb=RGB8[sampleStyled(fxs[i],fy)];
+    pix[o]=rgb[0];pix[o+1]=rgb[1];pix[o+2]=rgb[2];pix[o+3]=255;
+   }
+  }
+  ctx.putImageData(im,0,0);
+ }
+ async function png(progress=()=>{}){
+  const sw=Math.round(pw*scale), sh=Math.round(ph*scale), pitch=1+Math.ceil(sw/2);
+  const out=new B(sh*pitch);
+  for(let sy=0,off=0;sy<sh;sy++,off+=pitch){
+   const fy=(sy+0.5)*ph/sh; out[off]=0;
+   for(let sx=0;sx<sw;sx++){
+    const c=sampleStyled((sx+0.5)*pw/sw,fy)&15, idx=off+1+(sx>>1);
+    if(sx&1)out[idx]|=c;else out[idx]=c<<4;
+   }
+  }
+  progress(1);
+  const idat=await zip(out,'deflate');
+  return new Blob([
+   new B([137,80,78,71,13,10,26,10]),
+   chunk('IHDR',join(bytes(sw),bytes(sh),new B([4,3,0,0,0]))),
+   chunk('PLTE',pal),
+   chunk('IDAT',idat),
+   chunk('IEND',new B())
+  ],{type:'image/png'});
+ }
+ return {...l,w:pw,h:ph,scale,hexGrid,paint,png};
+}
+// Decode Qlyph NANO & STRIP (A2 Hex-Lattice) from candidate frame quads detected by detectFrameQuads()!
+async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
+ let bestFrameSoft=null;
+ for(let qi=0;qi<Math.min(frameQuads.length,20);qi++){
+  const {ord:baseQ,thickness}=frameQuads[qi];
+  for(let orient=0;orient<8;orient++){
+   const q=baseQ.slice(); if(orient&4)[q[1],q[3]]=[q[3],q[1]];
+   const r=orient&3, ord=[q[r],q[(r+1)&3],q[(r+2)&3],q[(r+3)&3]];
+   const eW=0.5*(Math.hypot(ord[1].x-ord[0].x,ord[1].y-ord[0].y)+Math.hypot(ord[2].x-ord[3].x,ord[2].y-ord[3].y));
+   const eH=0.5*(Math.hypot(ord[3].x-ord[0].x,ord[3].y-ord[0].y)+Math.hypot(ord[2].x-ord[1].x,ord[2].y-ord[1].y));
+   const asp=eW/Math.max(1,eH);
+   const tierOrder=NANO_TIERS.filter(t=>{
+    const tAsp=(t.Pw-2.24)/(t.Ph-2.24);
+    if(Math.max(asp/tAsp,tAsp/asp)>2.25)return false;
+    if(thickness>0){
+     const estGw=eW/(thickness/0.72)+2.24;
+     if(estGw<t.Pw*0.32||estGw>t.Pw*3.0)return false;
+    }
+    return true;
+   }).sort((a,b)=>{
+    const ea=Math.abs(asp-(a.Pw-2.24)/(a.Ph-2.24))+(thickness>0?Math.abs((eW/(thickness/0.72)+2.24)-a.Pw)/a.Pw:0);
+    const eb=Math.abs(asp-(b.Pw-2.24)/(b.Ph-2.24))+(thickness>0?Math.abs((eW/(thickness/0.72)+2.24)-b.Pw)/b.Pw:0);
+    return ea-eb;
+   });
+   if(!tierOrder.length)continue;
+   const proj=quadHomography(ord); if(!proj)continue;
+   for(const tier of tierOrder){
+    const map=NANO_MAPS[tier.idx], Sw=tier.Sw, Sh=tier.Sh, FC=1.12, Dw=tier.Pw-2*FC, Dh=tier.Ph-2*FC;
+    const hexPt=(ux,vy,du=0,dv=0)=>proj((2.5+ux+0.5*(vy&1)+du-FC)/Dw,(2.5+vy*HEX_Y+dv-FC)/Dh);
+    // Read balanced 16-bit RM(16,5) format hexes bordering the pure white inner moat [1.48..2.0]!
+    const fLlr=new Float32Array(16);
+    let contrastOk=0;
+    for(let i=0;i<16;i++){
+     const [mx,my,ox,oy]=map.fmtCoords[i];
+     const pt=hexPt(mx,my,0,0);
+     // Sample directly inside the white moat outside this edge (accounting for odd-row hex shift on left/right edges!).
+     const wFx=ox<0?1.74:ox>0?(tier.Pw-1.74):(2.5+mx+0.5*(my&1));
+     const wFy=oy<0?1.74:oy>0?(tier.Ph-1.74):(2.5+my*HEX_Y);
+     const wPt=proj((wFx-FC)/Dw,(wFy-FC)/Dh);
+     const v=sampleLum(Y,W,H,pt.x,pt.y);
+     const wRef=Math.max(45,sampleLum(Y,W,H,wPt.x,wPt.y));
+     const mid=wRef*0.60, half=Math.max(12,wRef*0.24);
+     const lv=Math.max(-5,Math.min(5,(v-mid)/half));
+     fLlr[i]=lv;
+     if(Math.abs(lv)>0.42)contrastOk++;
+    }
+    if(contrastOk<10)continue;
+    const decF=rm16DecodeSoft(fLlr);
+    const fmt=parseNanoFormat5(decF.val);
+    if(!fmt||fmt.tierIdx!==tier.idx||decF.ratio<0.46)continue;
+    const cm=fmt.colorMode, PAD=1, Nw=Sw+2, Nh=Sh+2;
+    const pxPerMod=Math.min(eW/Dw,eH/Dh);
+    const sampleGrid=(du=0,dv=0,avg=true)=>{
+     const rgbBuf=new Float32Array(Nw*Nh*3), swRgb=new Float32Array(8*3), tmp=new Float32Array(3);
+     const useAvg=avg&&pxPerMod>=3.0, d=useAvg?0.19:0;
+     for(let y=0;y<Nh;y++){
+      const gy=y-PAD, shift=(gy&1)*0.5;
+      for(let x=0;x<Nw;x++){
+       const off=(y*Nw+x)*3, gx=x-PAD;
+       if(!useAvg){
+        const pt=proj((2.5+gx+shift+du-FC)/Dw,(2.5+gy*HEX_Y+dv-FC)/Dh);
+        sampleRgb(rgba,W,H,pt.x,pt.y,rgbBuf,off);
+       }else{
+        let rr=0,gg=0,bb=0;
+        const pts5=[[0,0],[-d,0],[d,0],[0,-d],[0,d]];
+        for(let k=0;k<5;k++){
+         const pt=proj((2.5+gx+shift+du+pts5[k][0]-FC)/Dw,(2.5+gy*HEX_Y+dv+pts5[k][1]-FC)/Dh);
+         sampleRgb(rgba,W,H,pt.x,pt.y,tmp,0);
+         const wt=k===0?2:1; rr+=tmp[0]*wt; gg+=tmp[1]*wt; bb+=tmp[2]*wt;
+        }
+        rgbBuf[off]=rr/6; rgbBuf[off+1]=gg/6; rgbBuf[off+2]=bb/6;
+       }
+      }
+     }
+     for(let i=0;i<8;i++){
+      const [sx,sy]=map.swCoords[i];
+      const pt=hexPt(sx,sy,du,dv);
+      sampleRgb(rgba,W,H,pt.x,pt.y,swRgb,i*3);
+     }
+     return unmixNano(rgbBuf,swRgb,map,cm,Nw,Nh);
+    };
+    let bestSoft=null;
+    const extractLlrs=(pl)=>{
+     let eR=0,eG=0,eB=0;
+     const np=map.pilotU.length;
+     for(let i=0;i<np;i++){
+      const k=(map.pilotV[i]+PAD)*Nw+(map.pilotU[i]+PAD);
+      const c=pilotColor(map.pilotSeed[i],cm);
+      const dR=pl.uR[k]-(((c>>2)&1)?-1:1), dG=pl.uG[k]-(((c>>1)&1)?-1:1), dB=pl.uB[k]-((c&1)?-1:1);
+      eR+=dR*dR;eG+=dG*dG;eB+=dB*dB;
+     }
+     const vR=Math.max(0.06,Math.min(4,eR/np)), vG=Math.max(0.06,Math.min(4,eG/np)), vB=Math.max(0.06,Math.min(4,eB/np));
+     const sR=2/vR, sG=2/vG, sB=2/vB;
+     const p=nanoPolarParams(tier.idx,cm);
+     if(cm===0){
+      const llr=new Float32Array(p.cwN);
+      for(let m=0;m<tier.dataMods;m++)llr[m]=pl.uG[(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD)]*sG;
+      return {llrs:[llr],err:vG};
+     }
+     if(cm===1){
+      const llr=new Float32Array(p.cwN);
+      for(let m=0;m<tier.dataMods;m++){
+       const k=(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD);
+       const r=pl.uR[k]*sR*0.5, g=pl.uG[k]*sG*0.5, b=pl.uB[k]*sB*0.5;
+       const s00=r+g+b, s01=r-g-b, s10=-r+g-b, s11=-r-g+b;
+       llr[m*2]=logAdd(s00,s01)-logAdd(s10,s11);
+       llr[m*2+1]=logAdd(s00,s10)-logAdd(s01,s11);
+      }
+      return {llrs:[llr],err:(vR+vG+vB)/3};
+     }
+     const llrs=[new Float32Array(p.cwN),new Float32Array(p.cwN),new Float32Array(p.cwN)];
+     for(let m=0;m<tier.dataMods;m++){
+      const k=(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD);
+      const r=pl.uR[k]*sR, g=pl.uG[k]*sG, b=pl.uB[k]*sB, r0=m%3;
+      llrs[r0][m]=r; llrs[(r0+1)%3][m]=g; llrs[(r0+2)%3][m]=b;
+     }
+     return {llrs,err:(vR+vG+vB)/3};
+    };
+    const decodeFromLlrs=(llrs)=>{
+     const p=nanoPolarParams(tier.idx,cm);
+     const outBytes=new B(p.nCw*p.cwBytes);
+     let maxList=1;
+     for(let w=0;w<p.nCw;w++){
+      const d=polarDecodeFast(llrs[w],p.cwN,p.cwK,8); if(!d)return null;
+      outBytes.set(d.bytes,w*p.cwBytes); if((d.list||1)>maxList)maxList=d.list||1;
+     }
+     return {bytes:outBytes,polarList:maxList};
+    };
+    const tryDecodePlanes=(pl)=>{
+     const ex=extractLlrs(pl);
+     if(!bestSoft||ex.err<bestSoft.err)bestSoft=ex;
+     return decodeFromLlrs(ex.llrs);
+    };
+    const unmixed=sampleGrid(0,0,true);
+    let decObj=tryDecodePlanes(unmixed), usedDeblur=false;
+    if(!decObj){
+     const sharp=sampleGrid(0,0,false);
+     decObj=tryDecodePlanes(wienerNano(sharp,map,cm,Nw,Nh,PAD));
+     usedDeblur=!!decObj;
+    }
+    if(!decObj){
+     for(const [du,dv] of [[-0.22,0],[0.22,0],[0,-0.22],[0,0.22]]){
+      const sh=sampleGrid(du,dv,false);
+      decObj=tryDecodePlanes(wienerNano(sh,map,cm,Nw,Nh,PAD));
+      if(decObj){usedDeblur=true;break;}
+     }
+    }
+    if(!decObj&&collector&&bestSoft){
+     if(!bestFrameSoft||bestSoft.err<bestFrameSoft.err){
+      bestFrameSoft={tierIdx:tier.idx,cm,grid:tier.Gw+'×'+tier.Gh,strip:tier.strip,llrs:bestSoft.llrs,err:bestSoft.err};
+     }
+    }
+    if(decObj){
+     try{
+      const res=await unpackQuickPayload(decObj.bytes);
+      return {...res,nano:true,strip:tier.strip,tierIdx:tier.idx,colorMode:cm,grid:tier.Gw+'×'+tier.Gh,deblur:usedDeblur,polarList:decObj.polarList,fusedShots:0};
+     }catch{}
+    }
+   }
+  }
+ }
+ // Quantum-inspired Coherent Soft-LLR Multi-Shot Fusion (MRC) across individually unreadable Nano/Strip shots!
+ if(collector&&bestFrameSoft){
+  const comb=collector.addNanoSoft(bestFrameSoft.tierIdx,bestFrameSoft.cm,bestFrameSoft.llrs);
+  if(comb){
+   const p=nanoPolarParams(comb.tierIdx,comb.colorMode);
+   const outBytes=new B(p.nCw*p.cwBytes);
+   let okAll=true, maxList=1;
+   for(let w=0;w<p.nCw;w++){
+    const d=polarDecodeFast(comb.llrs[w],p.cwN,p.cwK,8);
+    if(!d){okAll=false;break;}
+    outBytes.set(d.bytes,w*p.cwBytes);
+    if((d.list||1)>maxList)maxList=d.list||1;
+   }
+   if(okAll){
+    try{
+     const res=await unpackQuickPayload(outBytes);
+     return {...res,nano:true,strip:bestFrameSoft.strip,tierIdx:comb.tierIdx,colorMode:comb.colorMode,grid:bestFrameSoft.grid,deblur:false,polarList:maxList,fusedShots:comb.shots};
+    }catch{}
+   }
+  }
+ }
+ return null;
+}
+function unmixNano(buf,swRgb,map,cm,Nw,Nh){
+ const M=Nw*Nh, uR=new Float32Array(M), uG=new Float32Array(M), uB=new Float32Array(M);
+ if(cm===0){
+  let lo=0,hi=0,ln=0,hn=0;
+  for(let i=0;i<8;i++){
+   const y=0.299*swRgb[i*3]+0.587*swRgb[i*3+1]+0.114*swRgb[i*3+2];
+   if(swatchColor(map.swCoords[i][2],0)===0){lo+=y;ln++;}else{hi+=y;hn++;}
+  }
+  lo/=Math.max(1,ln);hi/=Math.max(1,hn);
+  const mid=(lo+hi)*0.5, half=Math.max(12,(hi-lo)*0.5);
+  for(let i=0;i<M;i++){const y=0.299*buf[i*3]+0.587*buf[i*3+1]+0.114*buf[i*3+2];uR[i]=uG[i]=uB[i]=(mid-y)/half;}
+  return {uR,uG,uB};
+ }
+ // Robust IRLS 3x4 affine color unmixing across 8 RGB swatches + interior Fibonacci pilots:
+ // immune to cropped/torn corners, stains, or flash glare wiping out 1-2 swatches!
+ const obs=[];
+ for(let i=0;i<8;i++){
+  const ci=map.swCoords[i][2];
+  obs.push({r:swRgb[i*3]/255,g:swRgb[i*3+1]/255,b:swRgb[i*3+2]/255,tR:((ci>>2)&1)?-1:1,tG:((ci>>1)&1)?-1:1,tB:(ci&1)?-1:1,w:2.0});
+ }
+ for(let i=0;i<map.pilotU.length;i++){
+  const k=((map.pilotV[i]+1)*Nw+(map.pilotU[i]+1))*3, ci=pilotColor(map.pilotSeed[i],cm);
+  obs.push({r:buf[k]/255,g:buf[k+1]/255,b:buf[k+2]/255,tR:((ci>>2)&1)?-1:1,tG:((ci>>1)&1)?-1:1,tB:(ci&1)?-1:1,w:1.0});
+ }
+ const fitW=(wts)=>{
+  const A=Array.from({length:4},()=>new Float64Array(4));
+  const bR=new Float64Array(4), bG=new Float64Array(4), bB=new Float64Array(4);
+  for(let i=0;i<obs.length;i++){
+   const o=obs[i], wt=wts[i], f=[o.r,o.g,o.b,1];
+   for(let a=0;a<4;a++){bR[a]+=wt*f[a]*o.tR;bG[a]+=wt*f[a]*o.tG;bB[a]+=wt*f[a]*o.tB;for(let b=0;b<4;b++)A[a][b]+=wt*f[a]*f[b];}
+  }
+  for(let a=0;a<3;a++)A[a][a]+=1e-3; A[3][3]+=1e-5;
+  const cl=()=>A.map(r=>r.slice());
+  return [solveLinear(cl(),bR,4),solveLinear(cl(),bG,4),solveLinear(cl(),bB,4)];
+ };
+ const wts=obs.map(o=>o.w);
+ let [wR,wG,wB]=fitW(wts);
+ if(wR&&wG&&wB){
+  // Huber/Tukey downweighting pass rejects any swatch/pilot wiped out by a cropped corner or flash glare!
+  for(let i=0;i<obs.length;i++){
+   const o=obs[i];
+   const eR=wR[0]*o.r+wR[1]*o.g+wR[2]*o.b+wR[3]-o.tR;
+   const eG=wG[0]*o.r+wG[1]*o.g+wG[2]*o.b+wG[3]-o.tG;
+   const eB=wB[0]*o.r+wB[1]*o.g+wB[2]*o.b+wB[3]-o.tB;
+   const e2=eR*eR+eG*eG+eB*eB;
+   wts[i]=o.w/(1+e2*3.5);
+  }
+  const r2=fitW(wts);
+  if(r2[0]&&r2[1]&&r2[2]){wR=r2[0];wG=r2[1];wB=r2[2];}
+ }
+ if(!wR||!wG||!wB){for(let i=0;i<M;i++){uR[i]=1-buf[i*3]/127.5;uG[i]=1-buf[i*3+1]/127.5;uB[i]=1-buf[i*3+2]/127.5;}return {uR,uG,uB};}
+ for(let i=0;i<M;i++){
+  const r=buf[i*3]/255,g=buf[i*3+1]/255,b=buf[i*3+2]/255;
+  uR[i]=wR[0]*r+wR[1]*g+wR[2]*b+wR[3];
+  uG[i]=wG[0]*r+wG[1]*g+wG[2]*b+wG[3];
+  uB[i]=wB[0]*r+wB[1]*g+wB[2]*b+wB[3];
+ }
+ return {uR,uG,uB};
+}
+function wienerNano(pl,map,cm,Nw,Nh,PAD){
+ // 7-tap isotropic hexagonal Wiener equalizer (center + 6 exact equidistant A2 hex neighbors!).
+ const Sw=map.Sw, Sh=map.Sh;
+ const cross=cm>0?2:0, F=7+cross+1, feat=new Float64Array(F);
+ const known=[];
+ for(let y=0;y<Sh;y++)for(let x=0;x<Sw;x++){
+  const k=map.kind[y*Sw+x], v=map.val[y*Sw+x];
+  if(k===4||k===1)continue;
+  const c=k===2?swatchColor(v,cm):pilotColor(map.pilotSeed[v],cm);
+  known.push({x,y,tR:((c>>2)&1)?-1:1,tG:((c>>1)&1)?-1:1,tB:(c&1)?-1:1});
+ }
+ for(let x=0;x<Sw;x++){known.push({x,y:-1,tR:-1,tG:-1,tB:-1},{x,y:Sh,tR:-1,tG:-1,tB:-1});}
+ for(let y=0;y<Sh;y++){known.push({x:-1,y,tR:-1,tG:-1,tB:-1},{x:Sw,y,tR:-1,tG:-1,tB:-1});}
+ const fit=(prim,o1,o2,tk)=>{
+  const A=Array.from({length:F},()=>new Float64Array(F)), rhs=new Float64Array(F);
+  for(const m of known){
+   const cx=m.x+PAD, cy=m.y+PAD, ck=cy*Nw+cx, s=m.y&1;
+   const offs=[[0,0],[-1,0],[1,0],[-1+s,-1],[s,-1],[-1+s,1],[s,1]];
+   for(let j=0;j<7;j++){
+    const sx=cx+offs[j][0], sy=cy+offs[j][1];
+    feat[j]=(sx>=0&&sy>=0&&sx<Nw&&sy<Nh)?prim[sy*Nw+sx]:-1;
+   }
+   if(cross){feat[7]=o1[ck];feat[8]=o2[ck];}
+   feat[F-1]=1;
+   for(let i=0;i<F;i++){rhs[i]+=feat[i]*m[tk];for(let j=i;j<F;j++)A[i][j]+=feat[i]*feat[j];}
+  }
+  for(let i=0;i<F;i++){A[i][i]+=i===F-1?0.1:1.6;for(let j=0;j<i;j++)A[i][j]=A[j][i];}
+  const w=solveLinear(A,rhs,F); if(!w)return prim;
+  const out=new Float32Array(Nw*Nh);
+  for(let y=0;y<Sh;y++){
+   const cy=y+PAD, s=y&1;
+   const offs=[[0,0],[-1,0],[1,0],[-1+s,-1],[s,-1],[-1+s,1],[s,1]];
+   for(let x=0;x<Sw;x++){
+    const cx=x+PAD, ck=cy*Nw+cx;
+    let acc=w[F-1];
+    for(let j=0;j<7;j++)acc+=w[j]*prim[(cy+offs[j][1])*Nw+(cx+offs[j][0])];
+    if(cross)acc+=w[7]*o1[ck]+w[8]*o2[ck];
+    out[ck]=acc;
+   }
+  }
+  return out;
+ };
+ if(cm===0){const e=fit(pl.uG,pl.uR,pl.uB,'tG');return {uR:e,uG:e,uB:e};}
+ return {uR:fit(pl.uR,pl.uG,pl.uB,'tR'),uG:fit(pl.uG,pl.uR,pl.uB,'tG'),uB:fit(pl.uB,pl.uR,pl.uG,'tB')};
+}
+// Direct lossless PNG reader for Qlyph NANO & STRIP A2 Hex-Lattice indexed PNGs (palette signature [66,67,4]).
+async function nativeReadNano(file,start){
+ if(start.length<95||view(start).getUint32(0)!==0x89504e47||start[24]!==4||start[25]!==3||start[28]!==0)return null;
+ if(view(start).getUint32(33)!==48||view(start).getUint32(37)!==0x504c5445)return null;
+ const pOff=41;
+ if(start[pOff+42]!==66||start[pOff+43]!==67||start[pOff+44]!==4)return null;
+ const scale=start[pOff+45], tierIdx=start[pOff+46], cm=start[pOff+47];
+ if(tierIdx>=NANO_TIERS.length||cm>2||!scale||scale>64)return null;
+ const t=NANO_TIERS[tierIdx], map=NANO_MAPS[tierIdx];
+ const W=view(start).getUint32(16), H=view(start).getUint32(20);
+ if(W!==Math.round(t.Pw*scale)||H!==Math.round(t.Ph*scale))return null;
+ const rawBytes=new B(await file.arrayBuffer());
+ let pos=8, idats=[];
+ while(pos+8<=rawBytes.length){
+  const len=view(rawBytes).getUint32(pos), type=view(rawBytes).getUint32(pos+4);
+  if(type===0x49444154)idats.push(rawBytes.subarray(pos+8,pos+8+len));
+  pos+=12+len;
+ }
+ const flat=await inflate(join(...idats),'deflate',H*(1+Math.ceil(W/2))+64);
+ const pitch=1+Math.ceil(W/2), p=nanoPolarParams(tierIdx,cm);
+ const outBytes=new B(p.nCw*p.cwBytes);
+ const getHexColor=(u,v)=>{
+  const sx=Math.max(0,Math.min(W-1,Math.floor((2.5+u+0.5*(v&1))*W/t.Pw)));
+  const sy=Math.max(0,Math.min(H-1,Math.floor((2.5+v*HEX_Y)*H/t.Ph)));
+  const b=flat[sy*pitch+1+(sx>>1)];
+  return (sx&1)?(b&15):(b>>>4);
+ };
+ if(cm===0){
+  const llr=new Float32Array(p.cwN);
+  for(let m=0;m<t.dataMods;m++)llr[m]=(getHexColor(map.dataU[m],map.dataV[m])&2)?-10:10;
+  const d=polarDecodeFast(llr,p.cwN,p.cwK,1); requireOk(d,'Qlyph Nano PNG corrotto');
+  outBytes.set(d.bytes);
+ }else if(cm===1){
+  const llr=new Float32Array(p.cwN);
+  for(let m=0;m<t.dataMods;m++){
+   const c=getHexColor(map.dataU[m],map.dataV[m]);
+   llr[m*2]=((c>>2)&1)?-10:10; llr[m*2+1]=((c>>1)&1)?-10:10;
+  }
+  const d=polarDecodeFast(llr,p.cwN,p.cwK,1); requireOk(d,'Qlyph Nano PNG corrotto');
+  outBytes.set(d.bytes);
+ }else{
+  const llrs=[new Float32Array(p.cwN),new Float32Array(p.cwN),new Float32Array(p.cwN)];
+  for(let m=0;m<t.dataMods;m++){
+   const c=getHexColor(map.dataU[m],map.dataV[m]), r0=m%3;
+   llrs[r0][m]=((c>>2)&1)?-10:10; llrs[(r0+1)%3][m]=((c>>1)&1)?-10:10; llrs[(r0+2)%3][m]=(c&1)?-10:10;
+  }
+  for(let w=0;w<3;w++){
+   const d=polarDecodeFast(llrs[w],p.cwN,p.cwK,1); requireOk(d,'Qlyph Nano PNG corrotto');
+   outBytes.set(d.bytes,w*p.cwBytes);
+  }
+ }
+ return unpackQuickPayload(outBytes);
+}

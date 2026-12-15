@@ -21,11 +21,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa89930fd981030d879
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
+      - uses: gradle/actions/setup-gradle@94baf225fe0a564467443d0e2379123b
       - name: Test and assemble the standalone library
         run: ./gradlew :android:testDebugUnitTest :android:assembleRelease --no-daemon
   browser:
@@ -35,14 +35,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Check notices and build a portable HTML
+      - name: Check notices and build portable BC03 studio
         run: |
           cmp LICENSE android/src/main/assets/licenses/Beyond-Code-Apache-2.0.txt
           cmp NOTICE android/src/main/assets/licenses/Beyond-Code-NOTICE.txt
           python3 web/build.py
-      - name: Recover synthetic files in Chrome
+      - name: Run 17 BC03 round-trip, photo-of-photo, aged/torn and multi-shot tests
         run: python3 web/check.py --full
-      - name: Check partial archives and both layers of Dual
+      - name: Check partial archives, High-Contrast Dual and Studio UI
         run: |
           node --test web/essentials.test.cjs
           python3 web/check_dual.py --full --ui
+      - name: Run BC03 vs QR/JAB benchmark
+        run: python3 web/benchmark.py

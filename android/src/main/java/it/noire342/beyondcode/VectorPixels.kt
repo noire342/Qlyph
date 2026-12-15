@@ -5,31 +5,36 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** The high bits of successive rendered pixels take part in decoding the next pixel. */
-internal class Painting(private val rgb: IntArray, private val width: Int, private val height: Int) {
-    init {
-        valid(width > 0 && height > 0 && rgb.size.toLong() == width.toLong() * height)
-    }
-
+/** Procedural geometric BeCode visual target (zero external artwork assets). */
+internal object ProceduralPattern {
     fun color(x: Int, y: Int, w: Int, h: Int): Int {
+        val s = min(w, h)
         val a = min(x, w - 1 - x)
         val b = min(y, h - 1 - y)
-        val s = min(w, h)
-        val radius = 0.045084971874737
-        if (a < radius * 1.35 * s && b < radius * 1.35 * s) {
-            val d = max(abs((a + 0.5) / s - radius * 0.72), abs((b + 0.5) / s - radius * 0.72)) / radius
-            if (d < 0.58) {
-                return when {
-                    d < 0.162 -> 0x171329
-                    d < 0.303 -> if (x * 2 < w && y * 2 < h) 0xffcb62 else 0xffe6a3
-                    d < 0.51 -> 0x18162b
-                    else -> 0xc38d3a
-                }
-            }
+        val frame = max(2, (s * 0.008).toInt())
+        val quiet = max(6, (s * 0.025).toInt())
+        if (a < frame || b < frame) return 0x0a0e17
+        if (a < quiet || b < quiet) return 0xf4f7fb
+        val rad = max(12, (s * 0.055).toInt())
+        val cx = quiet + rad
+        val cy = quiet + rad
+        if (a < quiet + rad * 2 && b < quiet + rad * 2) {
+            val d = max(abs(a - cx), abs(b - cy)).toDouble() / rad
+            val br = x * 2 > w && y * 2 > h
+            if (d < 0.32) return if (br) 0x00d4ff else 0x0a0e17
+            if (d < 0.64) return 0xffffff
+            if (d < 0.96) return 0x0a0e17
+            return 0xf4f7fb
         }
-        val ax = (2 * x + 1) * width / (2 * w)
-        val ay = (2 * y + 1) * height / (2 * h)
-        return rgb[ay * width + ax] and 0xffffff
+        val cell = max(8, s / 40)
+        if (x % cell == 0 || y % cell == 0) return 0x162033
+        val h0 = VectorPixels.seed((x / cell) * 73856093 xor (y / cell) * 19349663)
+        return when (h0 and 3) {
+            0 -> 0x0f172a
+            1 -> 0x1e293b
+            2 -> 0x26354d
+            else -> 0x142238
+        }
     }
 }
 

@@ -31,17 +31,9 @@
   }
   requireOk(op==='pack');
   const p=await pack(raw,'Nyanime.nyabk');
-  if(p.k>100)return ['envelope',p.body];
-  // Small archives keep full optical redundancy, including the outer bands.
-  const source=document.getElementById('art');
-  await source.decode();
-  const c=document.createElement('canvas');
-  c.width=c.height=768;c.dataset.subject=String(subject);
-  const ctx=c.getContext('2d',{willReadFrequently:true});
-  ctx.imageSmoothingQuality='high';ctx.drawImage(source,0,0,768,768);
-  const rate=p.k<=2?1:p.k===3?.25:p.k<=64?.5:1/(PHI*PHI);
-  const image=optical(p,layout(p,rate),artMap(c));
-  const png=await image.png();
+  const l=layout(p,null,'auto');
+  if(l.dense)return ['envelope',p.body];
+  const png=await optical(p,l).png();
   return ['png',new B(await png.arrayBuffer())]
  }
  addEventListener('message',function open(e){

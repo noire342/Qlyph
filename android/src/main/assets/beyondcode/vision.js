@@ -1,616 +1,1028 @@
-// Detect a square-within-square by the isolated centre and dark/light runs.
-// Work in a luminance plane so hue and white balance carry no required bits.
-// Elevate softened annular edges on a separate plane used only for
-// localization. Validate each candidate against the untouched luminance.
-function markers(a,W,H,soft=false){
- const result=normalMarkers(a,W,H,soft);
- if(result.length>=11||Math.min(W,H)<300||W*H>12000000)return result;
- const e=a.slice(),r=Math.max(2,Math.round(Math.min(W,H)/175)),d=r*W;
- for(let y=r;y<H-r;y++)for(let x=r,i=y*W+r;x<W-r;x++,i++){
-   const ref=(a[i+r]+a[i-r]+a[i+d]+a[i-d]+a[i+d+r]+a[i+d-r]+a[i-d+r]+a[i-d-r])/8;
-   e[i]=Math.min(255,Math.max(0,Math.round(a[i]+2.4*(a[i]-ref))))
- }
- for(let q of normalMarkers(e,W,H,true)){
-   if(result.length>=128)break;
-   if(q.r<r*.8||result.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<q.r*.8))continue;
-   const core=a[Math.round(q.y)*W+Math.round(q.x)];if(core>99)continue;
-   let evidence=0;
-   for(let j=0;j<16;j++){
-    const dx=Math.cos(j*Math.PI/8)*q.r,dy=Math.sin(j*Math.PI/8)*q.r;
-    const at=k=>a[Math.round(q.y+dy*k)*W+Math.round(q.x+dx*k)];
-    const light=Math.max(at(.68),at(.83),at(1)),dark=Math.min(at(1.19),at(1.38),at(1.58));
-    if(light>core+30&&light>dark+22&&light>110)evidence++
-   }
-   if(evidence>=14){q.i=result.length;result.push(q)}
- }
- return result
-}
-function normalMarkers(a,W,H,soft=false){
- let seen=new B(a.length),stack=new Int32Array(50000),out=[];
- function axis(x,y,dx,dy,rad){
-  let state=0,edges=[];
-  for(let i=1;i<=rad*2.7+3;i++){
-   let u=x+i*dx,v=y+i*dy;if(u<0||v<0||u>=W||v>=H)break;
-   let b=a[v*W+u];if((state%2===0&&b>132)||(state%2===1&&b<116)){
-    let last=a[(v-dy)*W+u-dx];
-    edges.push(i-1+Math.max(0,Math.min(1,(127-last)/(b-last||1))));if(++state===3)break
-   }
-  }
-  if(edges.length<3||edges[0]<rad*.22||edges[2]>rad*2.55||edges[2]<rad*.98)return null;
-  let p=edges[1]-edges[0],q=edges[2]-edges[1];
-  if(Math.min(p,q)<rad*.22||Math.max(p,q)>rad*1.12)return null;return edges
- }
- for(let s=0;s<a.length;s++){
-  if(seen[s]||a[s]>103)continue;
-  let top=1,n=0,sx=0,sy=0,x0=W,x1=0,y0=H,y1=0;stack[0]=s;seen[s]=1;
-  while(top){
-   let i=stack[--top],x=i%W,y=(i-x)/W;n++;sx+=x;sy+=y;
-   x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);
-   for(let j=0;j<4;j++){
-    let p=i+(j===0?1:j===1?-1:j===2?W:-W);
-    if(p>=0&&p<a.length&&!seen[p]&&a[p]<116&&top<49999){seen[p]=1;stack[top++]=p}
-   }
-  }
-  let w=x1-x0+1,h=y1-y0+1;
-  if(n<24||n>250000||n<w*h*.36||w/h<.42||w/h>2.36)continue;
-  let rad=Math.sqrt(n),x=Math.round(sx/n),y=Math.round(sy/n);if(a[y*W+x]>95)continue;
-  let left=axis(x,y,-1,0,rad);if(!left)continue;
-  let right=axis(x,y,1,0,rad),up=axis(x,y,0,-1,rad),down=axis(x,y,0,1,rad);
-  if(!right||!up||!down)continue;
-  let cx=0,cy=0;
-  for(let k=0;k<3;k++){cx+=(right[k]-left[k])/6;cy+=(down[k]-up[k])/6}
-  if(Math.abs(cx)>rad*.34||Math.abs(cy)>rad*.34)continue;
-  let matches=0;
-  for(let k=0;k<16;k++){
-   let theta=k*Math.PI/8,dx=Math.cos(theta)*rad,dy=Math.sin(theta)*rad;
-   let at=t=>a[Math.round(y+cy+dy*t)*W+Math.round(x+cx+dx*t)];
-   if(Math.max(at(.8),at(.91))>172&&Math.min(at(1.23),at(1.44),at(1.66))<96)matches++
-  }
-  if(matches<(soft?9:13))continue;
-  out.push({x:x+cx,y:y+cy,r:rad,i:out.length});
-  if(out.length>=1800)break
- }
- return out
-}
-function quads(pts){
- let result=[],seen=new Set();
- const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- for(let a of pts){
-  let near=[];
-  for(let p of pts){let d=dist(a,p),k=d/Math.sqrt(a.r*p.r);if(k>13.3&&k<26.7)near.push({p,d,k})}
-  near.sort((p,q)=>Math.abs(p.k-20)-Math.abs(q.k-20));near.length=Math.min(near.length,8);
-  for(let {p:b,d:d1} of near)for(let {p:d,d:d2} of near){
-   let ux=b.x-a.x,uy=b.y-a.y,vx=d.x-a.x,vy=d.y-a.y;
-   if(ux*vy-uy*vx<.74*d1*d2||d1/d2<.46||d1/d2>2.18)continue;
-   let pred={x:b.x+vx,y:b.y+vy},c,limit=.33*(d1+d2)/2;
-   for(let p of pts){let delta=dist(p,pred);if(delta<limit){c=p;limit=delta}}
-   if(!c)continue;
-   let key=[a.i,b.i,c.i,d.i].sort((x,y)=>x-y).join('-');if(seen.has(key))continue;
-   seen.add(key);result.push([a,b,c,d])
-  }
- }
- return result
-}
-function sample(a,W,H,quad,offset=0){
- const [p,q,r,s]=quad,dx1=q.x-r.x,dx2=s.x-r.x,dx3=p.x-q.x+r.x-s.x,dy1=q.y-r.y,dy2=s.y-r.y,dy3=p.y-q.y+r.y-s.y;
- let den=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/den,h=(dx1*dy3-dx3*dy1)/den;
- let A=q.x*(g+1)-p.x,D=q.y*(g+1)-p.y,E=s.y*(h+1)-p.y,F=s.x*(h+1)-p.x;
- const samples=new B(4096);if(offset)samples.full=new B(6400);
- function lum(x,y){
-  let i=Math.floor(x),j=Math.floor(y),b=j*W+i,u=x-i,v=y-j;
-  return (a[b]*(1-u)+a[b+1]*u)*(1-v)+(a[b+W]*(1-u)+a[b+1+W]*u)*v
- }
- const rad=offset===2?0:Math.min(2,Math.hypot(A,D)/80*.19);
- for(let y=offset?-8:0;y<(offset?72:64);y++)for(let x=offset?-8:0;x<(offset?72:64);x++){
-  let u=(x+8.5)/80,v=(y+8.5)/80,w=1+u*g+v*h,X=(A*u+F*v+p.x)/w,Y=(D*u+E*v+p.y)/w;
-  let t=lum(X,Y);
-  if(rad>.48)t=(t*2+lum(X-rad,Y-rad)+lum(X+rad,Y-rad)+lum(X+rad,Y+rad)+lum(X-rad,Y+rad))/6;
-  if(x>=0&&y>=0&&x<64&&y<64)samples[y*64+x]=t;if(offset)samples.full[(y+8)*80+x+8]=t
- }
- // Defer all extra sampling until both ordinary and gutter decoders fail.
- // Extrapolate the projective transform independently on each of four sides.
- if(offset){
-  let cache=new Int16Array(168*168).fill(-1);
-  samples.rim=(x,y)=>{
-   const key=(y+44)*168+x+44;
-   if(cache[key]>=0)return cache[key];
-   const u=(x+.5)/80,v=(y+.5)/80,w=1+u*g+v*h,X=(A*u+F*v+p.x)/w,Y=(D*u+E*v+p.y)/w;
-   if(!(X>=0&&X<W-1&&Y>=0&&Y<H-1))return cache[key]=128;
-   let t=lum(X,Y);
-   if(rad>.48&&X>=rad&&X<W-1-rad&&Y>=rad&&Y<H-1-rad)
-    t=(t*2+lum(X-rad,Y-rad)+lum(X+rad,Y-rad)+lum(X+rad,Y+rad)+lum(X-rad,Y+rad))/6;
-   return cache[key]=Math.round(t)
-  }
- }
- return samples
-}
-function readGrid(a,adaptive){
- let bits=new B(4096),quality=new B(4096);
- for(let yy=0;yy<64;yy+=8)for(let xx=0;xx<64;xx+=8){
-  let t=128,lo=0,hi=0;
-  if(adaptive){
-   for(let iter=0;iter<3;iter++){
-    let n=0;lo=hi=0;
-    for(let i=0;i<8;i++)for(let j=0;j<8;j++){
-     let v=a[(yy+i)*64+xx+j];if(v<t){lo+=v;n++}else hi+=v
-    }
-    if(!n||n===64)break;lo/=n;hi/=(64-n);t=(lo+hi)*.5
-   }
-   t=t*.83+127*.17
-  }
-  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
-   let k=(yy+i)*64+xx+j,delta=a[k]-t;
-   if(adaptive===2&&xx+j>0&&xx+j<63&&yy+i>0&&yy+i<63)
-    delta+=.48*(a[k]-(a[k-1]+a[k+1]+a[k-64]+a[k+64])/4);
-   bits[k]=delta<0?1:0;quality[k]=Math.min(255,Math.abs(delta)*2)
-  }
- }
- let attempts=[];
- for(let rot=0;rot<8;rot++){
-  let z=new B(512),score=new B(512).fill(255);
-  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-   let u=(rot&4)?63-x:x,v=y,k=(rot&3)===0?v*64+u:(rot&3)===1?u*64+63-v:(rot&3)===2?(63-v)*64+63-u:(63-u)*64+v;
-   let b=(y>>1)*16+(x>>2);
-   z[b]|=bits[k]<<((x&3)+4*(y&1));score[b]=Math.min(score[b],quality[k])
-  }
-  let mismatches=0;
-  for(let j=0;j<4;j++){let v=z[j*4]^whitening[j*4]^((MAGIC>>>(24-j*8))&255);while(v){mismatches++;v&=v-1}}
-  attempts.push({z,score,mismatches,rot})
- }
- attempts.sort((a,b)=>a.mismatches-b.mismatches);
- for(let x of attempts){let t=unpackTile(x.z,x.score);if(t)return t}
- if(a.full){
-  for(let {z,score,rot,mismatches} of attempts){
+// Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
+// Qlyph (FRAME + Chevron) unified computer vision & semi-blind Wiener MMSE photo-of-photo decoder.
+// Zero QR bullseyes! Detects continuous obsidian Frame + Corner Chevrons via Convex Hull +
+// blur-invariant sub-pixel valley centerline fitting + 5-gon exact 3D projective torn-corner recovery.
+// Supports STRIP (29x13, 49x13), NANO (19x19..39x39), MACRO (72x72..620x620) & High-Contrast Dual.
 
-   let directScores=new B(512),patch=z.slice(),blend=z.slice(),rating=score.slice();
-   for(let b=0;b<256;b++){
-    let byte=0,conf=255;
-    for(let d=0;d<8;d++){
-     let n=8*b+d,f=n>>9,m=n&511,x=f<2?8+(m&63):(f===2?0:72)+(m&7),y=f<2?(f?72:0)+(m>>6):8+(m>>3);
-     let u=(rot&4)?79-x:x,v=y,k=(rot&3)===0?v*80+u:(rot&3)===1?u*80+79-v:(rot&3)===2?(79-v)*80+79-u:(79-u)*80+v;
-     let value=a.full[k]-128;if(value<0)byte|=1<<d;conf=Math.min(conf,Math.abs(value)*2)
-    }
-    let pos=(b*GOLD_STRIDE)&511;patch[pos]=byte;directScores[pos]=conf;
-    if(conf>score[pos]+4){blend[pos]=byte;rating[pos]=conf}
+function buildIntegral(Y,W,H){
+ const sW=W+1, S=new Float64Array(sW*(H+1));
+ for(let y=0;y<H;y++){
+  let rowSum=0, yOff=y*W, pPrev=y*sW, pCur=(y+1)*sW;
+  for(let x=0;x<W;x++){
+   rowSum+=Y[yOff+x];
+   S[pCur+x+1]=S[pPrev+x+1]+rowSum;
+  }
+ }
+ return S;
+}
+function binarizeIntegral(Y,S,W,H,rad,bias=7){
+ const sW=W+1, bin=new Uint8Array(W*H);
+ for(let y=0;y<H;y++){
+  const y0=Math.max(0,y-rad), y1=Math.min(H,y+rad+1);
+  const r0=y0*sW, r1=y1*sW, dy=y1-y0, yOff=y*W;
+  for(let x=0;x<W;x++){
+   const x0=Math.max(0,x-rad), x1=Math.min(W,x+rad+1);
+   const mean=(S[r1+x1]-S[r0+x1]-S[r1+x0]+S[r0+x0])/((x1-x0)*dy);
+   bin[yOff+x]=Y[yOff+x]<mean-bias?1:0;
+  }
+ }
+ return bin;
+}
+function sharpenPlane(Y,W,H,gain=1.8){
+ const out=new Uint8Array(W*H);
+ for(let y=0;y<H;y++){
+  const ym=Math.max(0,y-1)*W, yc=y*W, yp=Math.min(H-1,y+1)*W;
+  for(let x=0;x<W;x++){
+   const xm=Math.max(0,x-1), xp=Math.min(W-1,x+1);
+   const blur=(Y[ym+x]+Y[yp+x]+Y[yc+xm]+Y[yc+xp])*0.25;
+   const v=Y[yc+x]+gain*(Y[yc+x]-blur);
+   out[yc+x]=v<0?0:v>255?255:v|0;
+  }
+ }
+ return out;
+}
+// Solve projective homography mapping unit square [0,1]^2 -> quad [p0,p1,p2,p3].
+function quadHomography([p,q,r,s]){
+ const dx1=q.x-r.x, dx2=s.x-r.x, dx3=p.x-q.x+r.x-s.x;
+ const dy1=q.y-r.y, dy2=s.y-r.y, dy3=p.y-q.y+r.y-s.y;
+ const den=dx1*dy2-dx2*dy1;
+ if(Math.abs(den)<1e-6)return null;
+ const g=(dx3*dy2-dx2*dy3)/den, h=(dx1*dy3-dx3*dy1)/den;
+ const A=q.x*(g+1)-p.x, D=q.y*(g+1)-p.y, E=s.y*(h+1)-p.y, F=s.x*(h+1)-p.x;
+ return (u,v)=>{const w=1+u*g+v*h;return {x:(A*u+F*v+p.x)/w,y:(D*u+E*v+p.y)/w};};
+}
+// Solve general linear system Ax = b (in-place Gauss-Jordan with partial pivoting).
+function solveLinear(A,b,n){
+ for(let i=0;i<n;i++){
+  let piv=i, maxV=Math.abs(A[i][i]);
+  for(let r=i+1;r<n;r++){const v=Math.abs(A[r][i]);if(v>maxV){maxV=v;piv=r;}}
+  if(maxV<1e-11)return null;
+  if(piv!==i){[A[i],A[piv]]=[A[piv],A[i]];[b[i],b[piv]]=[b[piv],b[i]];}
+  const diag=A[i][i];
+  for(let j=i;j<n;j++)A[i][j]/=diag;
+  b[i]/=diag;
+  for(let r=0;r<n;r++){
+   if(r===i)continue;
+   const f=A[r][i];if(!f)continue;
+   for(let j=i;j<n;j++)A[r][j]-=f*A[i][j];
+   b[r]-=f*b[i];
+  }
+ }
+ return b;
+}
+function fitHomography(pairs,W,H){
+ if(pairs.length<4)return null;
+ const sc=Math.max(W,H), ox=W*0.5, oy=H*0.5;
+ const A=Array.from({length:8},()=>new Float64Array(8)), rhs=new Float64Array(8);
+ for(const p of pairs){
+  const u=p.u, v=p.v, x=(p.x-ox)/sc, y=(p.y-oy)/sc, wt=p.w||1;
+  const r1=[u,v,1,0,0,0,-u*x,-v*x], r2=[0,0,0,u,v,1,-u*y,-v*y];
+  for(let i=0;i<8;i++){
+   rhs[i]+=wt*(r1[i]*x+r2[i]*y);
+   for(let j=i;j<8;j++)A[i][j]+=wt*(r1[i]*r1[j]+r2[i]*r2[j]);
+  }
+ }
+ for(let i=0;i<8;i++)for(let j=0;j<i;j++)A[i][j]=A[j][i];
+ const h=solveLinear(A,rhs,8);
+ if(!h)return null;
+ return (u,v)=>{
+  const d=h[6]*u+h[7]*v+1;
+  return {x:ox+sc*(h[0]*u+h[1]*v+h[2])/d,y:oy+sc*(h[3]*u+h[4]*v+h[5])/d};
+ };
+}
+function sampleLum(Y,W,H,x,y){
+ if(x<0||y<0||x>=W-1||y>=H-1)return 128;
+ const ix=x|0, iy=y|0, fx=x-ix, fy=y-iy, i=iy*W+ix;
+ return (Y[i]*(1-fx)+Y[i+1]*fx)*(1-fy)+(Y[i+W]*(1-fx)+Y[i+W+1]*fx)*fy;
+}
+function sampleRgb(rgba,W,H,x,y,out,off){
+ if(x<0)x=0;else if(x>=W-1.001)x=W-1.001;
+ if(y<0)y=0;else if(y>=H-1.001)y=H-1.001;
+ const ix=x|0, iy=y|0, fx=x-ix, fy=y-iy;
+ const i0=(iy*W+ix)*4, i1=i0+4, i2=i0+W*4, i3=i2+4;
+ const w00=(1-fx)*(1-fy), w10=fx*(1-fy), w01=(1-fx)*fy, w11=fx*fy;
+ out[off]=rgba[i0]*w00+rgba[i1]*w10+rgba[i2]*w01+rgba[i3]*w11;
+ out[off+1]=rgba[i0+1]*w00+rgba[i1+1]*w10+rgba[i2+1]*w01+rgba[i3+1]*w11;
+ out[off+2]=rgba[i0+2]*w00+rgba[i1+2]*w10+rgba[i2+2]*w01+rgba[i3+2]*w11;
+}
+function orderConvexQuad(pts,minAspect=0.08){
+ const cx=pts.reduce((s,p)=>s+p.x,0)/4, cy=pts.reduce((s,p)=>s+p.y,0)/4;
+ const ord=pts.slice().sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));
+ let minD=Infinity, maxD=0, area=0;
+ for(let i=0;i<4;i++){
+  const a=ord[i], b=ord[(i+1)&3], c=ord[(i+2)&3];
+  const d1=Math.hypot(b.x-a.x,b.y-a.y), d2=Math.hypot(c.x-b.x,c.y-b.y);
+  if((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)<0.20*d1*d2)return null;
+  minD=Math.min(minD,d1);maxD=Math.max(maxD,d1);
+  area+=(a.x*b.y-a.y*b.x)*0.5;
+ }
+ if(minD<22||minD/maxD<minAspect||area<500)return null;
+ return {ord,avgD:(minD+maxD)*0.5,area};
+}
+
+// =========================================================================
+// Qlyph FRAME + Chevron Detector (Convex Hull + Blur-Invariant Valley Lines)
+// =========================================================================
+function convexHull(pts){
+ if(pts.length<=3)return pts.slice();
+ const s=pts.slice().sort((a,b)=>(a.x-b.x)||(a.y-b.y));
+ const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+ const lo=[], hi=[];
+ for(let i=0;i<s.length;i++){
+  const p=s[i];
+  while(lo.length>=2&&cross(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();
+  lo.push(p);
+ }
+ for(let i=s.length-1;i>=0;i--){
+  const p=s[i];
+  while(hi.length>=2&&cross(hi[hi.length-2],hi[hi.length-1],p)<=0)hi.pop();
+  hi.push(p);
+ }
+ lo.pop(); hi.pop();
+ return lo.concat(hi);
+}
+function polyArea(p){
+ let a=0;
+ for(let i=0;i<p.length;i++){const c=p[i], n=p[(i+1)%p.length]; a+=c.x*n.y-n.x*c.y;}
+ return Math.abs(a)*0.5;
+}
+function simplifyHullToK(hull,k){
+ if(hull.length<=k)return hull.slice();
+ const p=hull.slice();
+ while(p.length>k){
+  let bestI=0, minA=Infinity;
+  const n=p.length;
+  for(let i=0;i<n;i++){
+   const prev=p[(i+n-1)%n], cur=p[i], next=p[(i+1)%n];
+   const a=Math.abs((cur.x-prev.x)*(next.y-prev.y)-(cur.y-prev.y)*(next.x-prev.x));
+   if(a<minA){minA=a;bestI=i;}
+  }
+  p.splice(bestI,1);
+ }
+ return p;
+}
+function fitLineIRLS(pts){
+ if(pts.length<3)return null;
+ let cur=pts;
+ for(let pass=0;pass<2;pass++){
+  const n=cur.length; if(n<3)return null;
+  let mx=0, my=0;
+  for(let i=0;i<n;i++){mx+=cur[i].x;my+=cur[i].y;}
+  mx/=n; my/=n;
+  let sxx=0, sxy=0, syy=0;
+  for(let i=0;i<n;i++){const dx=cur[i].x-mx, dy=cur[i].y-my; sxx+=dx*dx; sxy+=dx*dy; syy+=dy*dy;}
+  const ang=0.5*Math.atan2(2*sxy,sxx-syy);
+  // Line direction = (cos, sin) -> unit normal = (-sin, cos)
+  const nx=-Math.sin(ang), ny=Math.cos(ang), c=-(nx*mx+ny*my);
+  if(pass===1)return {nx,ny,c,n};
+  const errs=cur.map(p=>Math.abs(nx*p.x+ny*p.y+c));
+  const sorted=errs.slice().sort((a,b)=>a-b);
+  const cut=Math.max(1.4,sorted[sorted.length>>1]*2.4);
+  const kept=cur.filter((_,i)=>errs[i]<=cut);
+  if(kept.length>=3)cur=kept;
+ }
+ return null;
+}
+function intersectLines(L1,L2){
+ const det=L1.nx*L2.ny-L2.nx*L1.ny;
+ if(Math.abs(det)<0.12)return null;
+ return {x:(L1.ny*L2.c-L2.ny*L1.c)/det,y:(L2.nx*L1.c-L1.nx*L2.c)/det};
+}
+// Refine one straight Frame edge by locating the blur-invariant dark-valley centerline between
+// the outer white quiet zone and inner white isolation moat along t in [0.24..0.76] (clear of corner chevrons!).
+function refineEdgeLine(Y,W,H,pA,pB,cx,cy,minSide=0){
+ const vx=pB.x-pA.x, vy=pB.y-pA.y, L=Math.hypot(vx,vy);
+ if(L<16)return null;
+ const span=minSide>0?minSide:L;
+ let nx=-vy/L, ny=vx/L;
+ const midX=(pA.x+pB.x)*0.5, midY=(pA.y+pB.y)*0.5;
+ if(nx*(midX-cx)+ny*(midY-cy)<0){nx=-nx;ny=-ny;} // ensure (nx,ny) points OUTWARD
+ // Bound normal search tightly to minSide so slim Strips (47x11) NEVER jump past the white moat into interior data!
+ const maxS=Math.max(10,Math.min(120,span*0.24));
+ const steps=Math.round(maxS*2), M=steps*2+1, prof=new Float32Array(M);
+ const peakSpan=Math.max(8,Math.min(steps-2,Math.round(maxS*1.65)));
+ const pts=[], thicks=[];
+ const NSAMP=23;
+ for(let s=0;s<NSAMP;s++){
+  const t=0.24+0.52*(s/(NSAMP-1));
+  const bx=pA.x+vx*t, by=pA.y+vy*t;
+  if(bx<2||by<2||bx>=W-3||by>=H-3)continue;
+  for(let k=0;k<M;k++){
+   const d=(k-steps)*0.5;
+   prof[k]=sampleLum(Y,W,H,bx+nx*d,by+ny*d);
+  }
+  // Find the dark valley with MAXIMUM prominence (min(vOut, vIn) - vMin) so a pitch-dark tabletop outside
+  // faded/aged sepia paper (where vOut=tabletop -> prominence 0!) NEVER hijacks the Frame rail!
+  const limOut=Math.floor(steps*0.64), limIn=Math.max(6,Math.min(Math.floor(steps*0.36),Math.round(span*0.09)));
+  let bestProm=9, iMin=-1, vMin=0, iOut=0, vOut=0, iIn=0, vIn=0;
+  for(let k=steps-limIn;k<=steps+limOut;k++){
+   const vk=prof[k];
+   if(k>0&&prof[k-1]<vk)continue;
+   if(k<M-1&&prof[k+1]<=vk)continue;
+   let vo=vk, io=k;
+   for(let j=k+1;j<=Math.min(M-1,k+peakSpan);j++){
+    if(prof[j]>vo){vo=prof[j];io=j;}
+    else if(vo-vk>10&&prof[j]<vo-5)break;
    }
-   let alt=unpackTile(patch)||unpackTile(blend,rating);
-   if(alt){alt.band=true;return alt}
-   if(a.rim)for(let side=0;side<4;side++){
-    const pure=patch.slice(),mix=blend.slice(),confidence=rating.slice();
-    let seen=0;
-    for(let i=0;i<256;i++){
-     let byte=0,conf=255;
-     for(let j=0;j<8;j++){
-      const depth=rimDepth[i*8+j],r=(side&1)?80+depth:-1-depth,t=8+4*(i&15)+(j&3);
-      let x=side<2?t:r,y=side<2?r:t;
-      if(rot&4)x=79-x;
-      for(let k=rot&3;k;k--){const tmp=x;x=79-y;y=tmp}
-      const value=a.rim(x,y)-128;if(value<0)byte|=1<<j;
-      if(value)seen++;conf=Math.min(conf,Math.abs(value)*2)
+   let vi=vk, ii=k;
+   for(let j=k-1;j>=Math.max(0,k-peakSpan);j--){
+    if(prof[j]>vi){vi=prof[j];ii=j;}
+    else if(vi-vk>10&&prof[j]<vi-5)break;
+   }
+   const prom=Math.min(vo,vi)-vk;
+   if(prom>bestProm){bestProm=prom;iMin=k;vMin=vk;iOut=io;vOut=vo;iIn=ii;vIn=vi;}
+  }
+  if(iMin<0)continue;
+  const thrOut=(vOut+vMin)*0.5, thrIn=(vIn+vMin)*0.5;
+  let dOut=(iOut-steps)*0.5;
+  for(let k=iMin+1;k<=iOut;k++){
+   if(prof[k]>=thrOut){
+    const f=(thrOut-prof[k-1])/Math.max(1e-4,prof[k]-prof[k-1]);
+    dOut=(k-1+f-steps)*0.5; break;
+   }
+  }
+  let dIn=(iIn-steps)*0.5;
+  for(let k=iMin-1;k>=iIn;k--){
+   if(prof[k]>=thrIn){
+    const f=(thrIn-prof[k+1])/Math.max(1e-4,prof[k]-prof[k+1]);
+    dIn=(k+1-f-steps)*0.5; break;
+   }
+  }
+  const th=dOut-dIn;
+  if(th<1.0||th>span*0.24)continue;
+  const dC=(dOut+dIn)*0.5;
+  pts.push({x:bx+nx*dC,y:by+ny*dC});
+  thicks.push(th);
+ }
+ if(pts.length<5)return null;
+ const line=fitLineIRLS(pts);
+ if(!line)return null;
+ thicks.sort((a,b)=>a-b);
+ return {line,thick:thicks[thicks.length>>1],valid:pts.length};
+}
+function refineFrameQuad(Y,W,H,edgeSegs,missingFlag=0){
+ let cx=0, cy=0, minL=Infinity;
+ for(let i=0;i<4;i++){
+  cx+=edgeSegs[i][0].x+edgeSegs[i][1].x;cy+=edgeSegs[i][0].y+edgeSegs[i][1].y;
+  const el=Math.hypot(edgeSegs[i][1].x-edgeSegs[i][0].x,edgeSegs[i][1].y-edgeSegs[i][0].y);
+  if(el<minL)minL=el;
+ }
+ cx/=8; cy/=8;
+ const lines=[], thicks=[];
+ for(let i=0;i<4;i++){
+  const r=refineEdgeLine(Y,W,H,edgeSegs[i][0],edgeSegs[i][1],cx,cy,minL);
+  if(!r)return null;
+  lines.push(r.line); thicks.push(r.thick);
+ }
+ const corners=[];
+ for(let i=0;i<4;i++){
+  const p=intersectLines(lines[i],lines[(i+1)&3]);
+  if(!p||p.x<-W*0.35||p.y<-H*0.35||p.x>W*1.35||p.y>H*1.35)return null;
+  corners.push(p);
+ }
+ const cv=orderConvexQuad(corners,0.08);
+ if(!cv)return null;
+ thicks.sort((a,b)=>a-b);
+ return {ord:cv.ord,area:cv.area,thickness:(thicks[1]+thicks[2])*0.5,missing:missingFlag};
+}
+function extractFrameQuadsFromBin(bin,W,H,Y,invert=false){
+ const ds=Math.max(1,Math.floor(Math.max(W,H)/960));
+ const bw=Math.floor(W/ds), bh=Math.floor(H/ds), half=ds>>1;
+ const sbin=new Uint8Array(bw*bh);
+ if(ds===1){
+  if(!invert)sbin.set(bin);
+  else for(let i=0;i<bin.length;i++)sbin[i]=bin[i]?0:1;
+ }else{
+  // Center-pixel sampling preserves thin white isolation moats on high-res 616x616 frames (zero dilation bridging!).
+  for(let y=0;y<bh;y++){
+   const rowOff=(y*ds+half)*W, dOff=y*bw;
+   for(let x=0;x<bw;x++){const v=bin[rowOff+x*ds+half];sbin[dOff+x]=invert?(v?0:1):v;}
+  }
+ }
+ const vis=new Uint8Array(bw*bh), stack=new Int32Array(bw*bh);
+ const minX=new Int32Array(bh), maxX=new Int32Array(bh);
+ const comps=[];
+ for(let y=1;y<bh-1;y++){
+  const off=y*bw;
+  for(let x=1;x<bw-1;x++){
+   const idx=off+x;
+   if(!sbin[idx]||vis[idx])continue;
+   let sp=0, cnt=0, x0=x, x1=x, y0=y, y1=y, touchesBorder=false;
+   vis[idx]=1; stack[sp++]=idx;
+   const touchedRows=[];
+   while(sp>0){
+    const cur=stack[--sp], cy=(cur/bw)|0, cx=cur-cy*bw;
+    cnt++;
+    if(cx<=1||cy<=1||cx>=bw-2||cy>=bh-2)touchesBorder=true;
+    if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;
+    if(minX[cy]===0&&maxX[cy]===0){minX[cy]=cx+1;maxX[cy]=cx+1;touchedRows.push(cy);}
+    else{if(cx+1<minX[cy])minX[cy]=cx+1;if(cx+1>maxX[cy])maxX[cy]=cx+1;}
+    for(let dy=-1;dy<=1;dy++){
+     const ny=cy+dy; if(ny<0||ny>=bh)continue;
+     const noff=ny*bw;
+     for(let dx=-1;dx<=1;dx++){
+      const nx=cx+dx; if(nx<0||nx>=bw)continue;
+      const ni=noff+nx;
+      if(sbin[ni]&&!vis[ni]){vis[ni]=1;stack[sp++]=ni;}
      }
-     let pos=((256+i)*GOLD_STRIDE)&511;
-     pure[pos]=byte;directScores[pos]=conf;
-     if(conf>score[pos]+4){mix[pos]=byte;confidence[pos]=conf}
     }
-    if(seen<256)continue;
-    let repaired=unpackTile(pure)||unpackTile(mix);
-    if(!repaired){let errors=0;for(let j=0;j<4;j++){let v=pure[j*4]^whitening[j*4]^((MAGIC>>>(24-j*8))&255);while(v){errors++;v&=v-1}}if(errors<8)repaired=unpackTile(pure,directScores)}
-    if(!repaired&&mismatches<9)repaired=unpackTile(mix,confidence);
-    if(repaired){repaired.band=repaired.edge=true;return repaired}
+   }
+   const boxW=x1-x0+1, boxH=y1-y0+1;
+   // Skip giant background-spanning blobs touching the image border (keeps dark tabletops from polluting Frame hull!).
+   const skipBg=touchesBorder&&(boxW>bw*0.92&&boxH>bh*0.92);
+   if(!skipBg&&cnt>=30&&boxW>=16&&boxH>=9&&boxW*boxH>=320){
+    const bpts=[];
+    for(let r=0;r<touchedRows.length;r++){
+     const ry=touchedRows[r], lx=minX[ry]-1, rx=maxX[ry]-1;
+     bpts.push({x:lx*ds+ds*0.5,y:ry*ds+ds*0.5});
+     if(rx!==lx)bpts.push({x:rx*ds+ds*0.5,y:ry*ds+ds*0.5});
+    }
+    comps.push({boxArea:boxW*boxH,cnt,bpts});
+   }
+   for(let r=0;r<touchedRows.length;r++){const ry=touchedRows[r];minX[ry]=0;maxX[ry]=0;}
+  }
+ }
+ comps.sort((a,b)=>b.boxArea-a.boxArea);
+ const quads=[];
+ const maxComp=Math.min(comps.length,14);
+ for(let ci=0;ci<maxComp;ci++){
+  const hull=convexHull(comps[ci].bpts);
+  if(hull.length<4)continue;
+  const hArea=polyArea(hull);
+  if(hArea<600)continue;
+  // 1. Intact 4-corner quadrilateral hypothesis
+  const p4=simplifyHullToK(hull,4);
+  if(p4.length===4&&polyArea(p4)>=hArea*0.62){
+   const segs4=[[p4[0],p4[1]],[p4[1],p4[2]],[p4[2],p4[3]],[p4[3],p4[0]]];
+   const ref=refineFrameQuad(Y,W,H,segs4,0);
+   if(ref)quads.push(ref);
+  }
+  // 2. Torn / cropped-corner 5-gon hypothesis: drop the short tear edge and intersect the 4 real Frame edges!
+  if(hull.length>=5){
+   const p5=simplifyHullToK(hull,5);
+   if(p5.length===5){
+    const lens=p5.map((a,i)=>{const b=p5[(i+1)%5];return Math.hypot(b.x-a.x,b.y-a.y);});
+    const maxL=Math.max(...lens);
+    const order=[0,1,2,3,4].sort((a,b)=>lens[a]-lens[b]);
+    for(let k=0;k<3;k++){
+     const drop=order[k];
+     if(lens[drop]>maxL*0.86)break;
+     const segs=[];
+     for(let j=1;j<=4;j++){
+      const idx=(drop+j)%5;
+      segs.push([p5[idx],p5[(idx+1)%5]]);
+     }
+     const ref=refineFrameQuad(Y,W,H,segs,1);
+     if(ref)quads.push(ref);
+    }
    }
   }
  }
- return null
+ return quads;
 }
-// Estimate a projective transform from the four outer markers. Their centres
-// are 20 modules from the sides. Cross-check predictions against the smaller lattice.
-function projection([p,q,r,s]){
- const dx1=q.x-r.x,dx2=s.x-r.x,dx3=p.x-q.x+r.x-s.x,dy1=q.y-r.y,dy2=s.y-r.y,dy3=p.y-q.y+r.y-s.y;
- const den=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/den,h=(dx1*dy3-dx3*dy1)/den;
- let A=q.x*(g+1)-p.x,D=q.y*(g+1)-p.y,E=s.y*(h+1)-p.y,F=s.x*(h+1)-p.x;
- return (u,v)=>{let w=1+u*g+v*h;return {x:(A*u+F*v+p.x)/w,y:(D*u+E*v+p.y)/w}}
-}
-function boardGrid(points){
- if(points.length<4||points.length>520)return null;
- let pool=points.slice().sort((a,b)=>b.r-a.r).slice(0,13),best=null,high=0;
- const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- for(let i=0;i<pool.length-3;i++)for(let j=i+1;j<pool.length-2;j++)
- for(let k=j+1;k<pool.length-1;k++)for(let l=k+1;l<pool.length;l++){
-  if(pool[l].r<.37*pool[i].r)continue;
-  const corners=[pool[i],pool[j],pool[k],pool[l]];
-  const x=corners.reduce((s,a)=>s+a.x/4,0),y=corners.reduce((s,a)=>s+a.y/4,0);
-  corners.sort((a,b)=>Math.atan2(a.y-y,a.x-x)-Math.atan2(b.y-y,b.x-x));
-  let area=0,min=Infinity,max=0,ratio=0;
-  for(let t=0;t<4;t++){let a=corners[t],b=corners[(t+1)%4],c=corners[(t+2)%4],d=dist(a,b);
-   if((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)<.38*d*dist(b,c)){min=0;break}
-   min=Math.min(min,d);max=Math.max(max,d);area+=(a.x*b.y-a.y*b.x)*.5;ratio+=a.r*.25
-  }
-  if(!min||min/max<.3||area<2500)continue;
-  let estimate=(12*Math.sqrt(area)/ratio-48)/80,mid=Math.round(estimate);
-  if(mid<1||mid>25)continue;
-  const project=projection(corners);
-  for(let n=Math.max(2,mid-1);n<=mid+1;n++){
-   if(Math.abs(estimate-n)>.45*n)continue;
-   let d=n*80+48,score=0,at=(i,j)=>project((24+i*80)/d,(24+j*80)/d);
-   for(let [xx,yy] of [[0,0],[0,n],[n,0],[n,n],[1,1],[n-1,n-1]]){
-    let u=at(xx,yy),minDist=Infinity;
-    for(let b of points)if(b.r<ratio*.64)minDist=Math.min(minDist,dist(u,b));
-    if(minDist<ratio*.42)score+=1-minDist/ratio
+function mergeFrameQuads(list){
+ const out=[];
+ for(const q of list){
+  let dup=false;
+  for(const o of out){
+   const tol=Math.sqrt(o.area)*0.035;
+   // Two quads are duplicates ONLY if ALL 4 corners match within 3.5% (preserves exact 5-gon torn-corner quads alongside clipped 4-gons!).
+   let allClose=true;
+   for(let i=0;i<4;i++){
+    let bestD=Infinity;
+    for(let j=0;j<4;j++){const d=Math.hypot(q.ord[i].x-o.ord[j].x,q.ord[i].y-o.ord[j].y);if(d<bestD)bestD=d;}
+    if(bestD>tol){allClose=false;break;}
    }
-   if(score>high&&score>1.3){high=score;best={at,n,score,corners,ratio}}
+   if(allClose){dup=true;break;}
+  }
+  if(!dup)out.push(q);
+ }
+ out.sort((a,b)=>b.area-a.area);
+ return out;
+}
+function detectFrameQuads(Y,S,W,H){
+ const r0=Math.max(14,Math.round(Math.min(W,H)/11));
+ const r1=Math.max(8,Math.round(Math.min(W,H)/24));
+ const r2=Math.max(5,Math.round(Math.min(W,H)/58));
+ const b0=binarizeIntegral(Y,S,W,H,r0,6);
+ const b1=binarizeIntegral(Y,S,W,H,r1,5);
+ const b2=binarizeIntegral(Y,S,W,H,r2,3);
+ // Dual-Topology detection: Dark Frame Loop (light backgrounds) + Bright Inner Moat Loop (dark tabletops/torn corners!).
+ const q0=extractFrameQuadsFromBin(b0,W,H,Y,false);
+ const q1=extractFrameQuadsFromBin(b1,W,H,Y,false);
+ const q2=extractFrameQuadsFromBin(b2,W,H,Y,false);
+ const q1i=extractFrameQuadsFromBin(b1,W,H,Y,true);
+ // Otsu bright-card mask: cleanly isolates faded/aged/torn paper cards lying on dark tabletops (like S11)!
+ const hist=new Uint32Array(256);
+ let sum=0, tot=0;
+ for(let i=0;i<Y.length;i+=4){hist[Y[i]]++;sum+=Y[i];tot++;}
+ let sumB=0, wB=0, bestVar=-1, otsuT=100;
+ for(let t=0;t<256;t++){
+  wB+=hist[t]; if(!wB)continue;
+  const wF=tot-wB; if(!wF)break;
+  sumB+=t*hist[t];
+  const mB=sumB/wB, mF=(sum-sumB)/wF;
+  const v=wB*wF*(mB-mF)*(mB-mF);
+  if(v>bestVar){bestVar=v;otsuT=t;}
+ }
+ const bCard=new Uint8Array(Y.length);
+ for(let i=0;i<Y.length;i++)bCard[i]=Y[i]>otsuT?1:0;
+ const qCard=extractFrameQuadsFromBin(bCard,W,H,Y,false);
+ return mergeFrameQuads(q0.concat(q1,q2,q1i,qCard));
+}
+
+// =========================================================================
+// Qlyph MACRO Format (Golay 24,12) & Diamond Lattice Anchor Mesh
+// =========================================================================
+function readFormatOnQuad(Y,W,H,quadObj,candSide){
+ const gw=candSide*TILE_PITCH+BC03_BORDER*2;
+ const FC=2.0, D=gw-2*FC;
+ const fStart=Math.floor((gw-48)/2);
+ const sideXor=[golayEncode(0),golayEncode(1),golayEncode(2),golayEncode(3)];
+ let best=null;
+ const quad=quadObj.ord;
+ for(let orient=0;orient<8;orient++){
+  const q=quad.slice();
+  if(orient&4)[q[1],q[3]]=[q[3],q[1]];
+  const rot=orient&3;
+  const ord=[q[rot],q[(rot+1)&3],q[(rot+2)&3],q[(rot+3)&3]];
+  const proj=quadHomography(ord);
+  if(!proj)continue;
+  const comb=new Float32Array(24);
+  let validSides=0;
+  for(let s=0;s<4;s++){
+   const raw=new Float32Array(24), ref=new Float32Array(24);
+   let inBounds=0;
+   for(let i=0;i<24;i++){
+    const a=fStart+i*2+1.0;
+    let vSum=0, cnt=0, wSum=0, wCnt=0;
+    for(const dt of [-0.45,0,0.45]){
+     let mx, my;
+     if(s===0){mx=a;my=6.0+dt;}
+     else if(s===1){mx=gw-6.0-dt;my=a;}
+     else if(s===2){mx=gw-a;my=gw-6.0-dt;}
+     else{mx=6.0+dt;my=gw-a;}
+     const pt=proj((mx-FC)/D,(my-FC)/D);
+     if(pt.x>=1&&pt.y>=1&&pt.x<W-2&&pt.y<H-2){vSum+=sampleLum(Y,W,H,pt.x,pt.y);cnt++;}
+    }
+    // Sample local pure white isolation moat (rows/cols 3..4) right outside each Golay bar -> 100% shadow-immune!
+    let wx, wy;
+    if(s===0){wx=a;wy=3.85;}
+    else if(s===1){wx=gw-3.85;wy=a;}
+    else if(s===2){wx=gw-a;wy=gw-3.85;}
+    else{wx=3.85;wy=gw-a;}
+    const wpt=proj((wx-FC)/D,(wy-FC)/D);
+    if(wpt.x>=1&&wpt.y>=1&&wpt.x<W-2&&wpt.y<H-2){wSum+=sampleLum(Y,W,H,wpt.x,wpt.y);wCnt++;}
+    if(cnt){raw[i]=vSum/cnt;ref[i]=wCnt?wSum/wCnt:200;inBounds++;}else{raw[i]=NaN;ref[i]=200;}
+   }
+   if(inBounds<14)continue;
+   const norm=new Float32Array(24);
+   let mn=1e9, mx=-1e9;
+   for(let i=0;i<24;i++){
+    if(Number.isNaN(raw[i]))continue;
+    const nv=raw[i]/Math.max(45,ref[i]);
+    norm[i]=nv; if(nv<mn)mn=nv; if(nv>mx)mx=nv;
+   }
+   if(mx-mn<0.15)continue;
+   const mid=(mn+mx)*0.5, span=mx-mn, sx=sideXor[s];
+   for(let i=0;i<24;i++){
+    if(Number.isNaN(raw[i]))continue;
+    const llr=Math.max(-6,Math.min(6,(norm[i]-mid)/(span*0.25)));
+    const flip=(sx>>>(23-i))&1;
+    comb[i]+=flip?-llr:llr;
+   }
+   validSides++;
+  }
+  if(!validSides)continue;
+  const decG=golayDecodeSoft(comb);
+  const parsed=parseFormat12(decG.val);
+  if(!parsed||parsed.side!==candSide||parsed.sideId!==0)continue;
+  if(decG.ratio<0.48)continue;
+  const score=(decG.score/validSides)*decG.ratio*(1+0.12*validSides);
+  if(!best||score>best.score){
+   best={...parsed,quad:ord,proj,gw,D,FC,score,ratio:decG.ratio,margin:decG.margin/validSides,validSides,missing:quadObj.missing};
   }
  }
- if(!best)return null;
- let {n,at,ratio}=best;
- let nodes=Array.from({length:n+1},(_,y)=>Array.from({length:n+1},(_,x)=>{
-  let predicted=at(x,y),best=predicted,err=ratio*.18;
-  for(let p of points){let e=dist(predicted,p);if(e<err){best=p;err=e}}
-  return best
- })),tiles=[];
- for(let y=0;y<n;y++)for(let x=0;x<n;x++)tiles.push([nodes[y][x],nodes[y][x+1],nodes[y+1][x+1],nodes[y+1][x]]);
- return {tiles,n,score:best.score}
+ return best;
+}
+// Snap one invisible 2x2 Photogrammetric Checkerboard Saddle Crossing (■□/□■) at (mx, my) in grid space!
+// Blur-invariant zero-crossing: TL(-0.5,-0.5)=dark, BR(+0.5,+0.5)=dark, TR(+0.5,-0.5)=white, BL(-0.5,+0.5)=white!
+function snapAnchor(Y,W,H,proj,mx,my,gw,D,searchRad=0.85){
+ const FC=2.0;
+ const u0=(mx-FC)/D, v0=(my-FC)/D;
+ const center=proj(u0,v0);
+ if(center.x<3||center.y<3||center.x>=W-3||center.y>=H-3)return null;
+ const pU=proj((mx+1-FC)/D,v0), pV=proj(u0,(my+1-FC)/D);
+ const jxx=pU.x-center.x, jxy=pU.y-center.y, jyx=pV.x-center.x, jyy=pV.y-center.y;
+ const evalScore=(ou,ov)=>{
+  const q=(du,dv)=>sampleLum(Y,W,H,center.x+(du+ou)*jxx+(dv+ov)*jyx,center.y+(du+ou)*jxy+(dv+ov)*jyy);
+  const tl=q(-0.5,-0.5), tr=q(0.5,-0.5), bl=q(-0.5,0.5), br=q(0.5,0.5);
+  return Math.min(tr-tl,tr-br,bl-tl,bl-br);
+ };
+ let bestU=0, bestV=0, bestS=-1e9;
+ for(let dv=-searchRad;dv<=searchRad+0.01;dv+=0.28)for(let du=-searchRad;du<=searchRad+0.01;du+=0.28){
+  const s=evalScore(du,dv);
+  if(s>bestS){bestS=s;bestU=du;bestV=dv;}
+ }
+ if(bestS<14)return null;
+ let fu=bestU, fv=bestV, fS=bestS;
+ for(let dv=-0.25;dv<=0.251;dv+=0.07)for(let du=-0.25;du<=0.251;du+=0.07){
+  const s=evalScore(bestU+du,bestV+dv);
+  if(s>fS){fS=s;fu=bestU+du;fv=bestV+dv;}
+ }
+ return {x:center.x+fu*jxx+fv*jyx,y:center.y+fu*jxy+fv*jyy,score:fS};
+}
+function findMacroBoards(Y,W,H,frameQuads){
+ const anchorCheck=(hit)=>{
+  const g=hit.gw, d=hit.D, b=BC03_BORDER, s=hit.side;
+  const pts=[[b,b],[g-b,b],[g-b,g-b],[b,g-b]];
+  if(s>=2){
+   const m1=Math.floor(s/2), m2=Math.min(s-1,Math.max(1,s-m1));
+   pts.push([b+m1*TILE_PITCH,b],[b,b+m1*TILE_PITCH],[g-b,b+m1*TILE_PITCH],[b+m1*TILE_PITCH,g-b],[b+m1*TILE_PITCH,b+m1*TILE_PITCH],[b+m2*TILE_PITCH,b+m1*TILE_PITCH]);
+  }
+  let ok=0;
+  for(const [mx,my] of pts){const a=snapAnchor(Y,W,H,hit.proj,mx,my,g,d);if(a&&a.score>=10)ok++;}
+  return ok/pts.length;
+ };
+ const out=[];
+ for(let qi=0;qi<Math.min(frameQuads.length,14);qi++){
+  const q=frameQuads[qi];
+  const eW=0.5*(Math.hypot(q.ord[1].x-q.ord[0].x,q.ord[1].y-q.ord[0].y)+Math.hypot(q.ord[2].x-q.ord[3].x,q.ord[2].y-q.ord[3].y));
+  const eH=0.5*(Math.hypot(q.ord[3].x-q.ord[0].x,q.ord[3].y-q.ord[0].y)+Math.hypot(q.ord[2].x-q.ord[1].x,q.ord[2].y-q.ord[1].y));
+  if(Math.max(eW,eH)>Math.min(eW,eH)*2.4)continue;
+  // Frame rail on Macro is 1.8 modules thick -> pxPerMod ≈ thickness / 1.8.
+  const estGw=q.thickness>0?Math.sqrt(q.area)/(q.thickness/1.8)+4:0;
+  const estSide=estGw>30?Math.max(1,Math.min(MAX_OPTICAL_SIDE,Math.round((estGw-BC03_BORDER*2)/TILE_PITCH))):0;
+  const sidesToTry=estSide
+   ?[0,-1,1,-2,2,-3,3,4,-4,5,-5].map(d=>estSide+d).filter(s=>s>=1&&s<=MAX_OPTICAL_SIDE)
+   :Array.from({length:MAX_OPTICAL_SIDE},(_,i)=>i+1);
+  const seenS=new Set(sidesToTry);
+  for(let s=1;s<=MAX_OPTICAL_SIDE;s++)if(!seenS.has(s))sidesToTry.push(s);
+  let best=null;
+  for(const s of sidesToTry){
+   const hit=readFormatOnQuad(Y,W,H,q,s);
+   if(!hit)continue;
+   if(s===1&&hit.ratio<0.60)continue;
+   const ancFrac=anchorCheck(hit);
+   if(ancFrac<0.18)continue;
+   const totalScore=hit.score*(0.3+1.5*ancFrac);
+   if(!best||totalScore>best.totalScore)best={...hit,ancFrac,totalScore};
+   if(best.ancFrac>=0.80&&best.ratio>0.72)break;
+  }
+  if(best)out.push(best);
+ }
+ out.sort((a,b)=>b.totalScore-a.totalScore);
+ return out;
+}
+function buildAnchorMesh(Y,W,H,board){
+ const {side,gw,D,quad}=board, FC=2.0;
+ let proj=board.proj;
+ const fCoords=[[FC,FC],[gw-FC,FC],[gw-FC,gw-FC],[FC,gw-FC]];
+ const snapGrid=Array.from({length:side+1},()=>new Array(side+1).fill(null));
+ for(let pass=0;pass<2;pass++){
+  const snapped=[];
+  for(let i=0;i<4;i++)snapped.push({u:(fCoords[i][0]-FC)/D,v:(fCoords[i][1]-FC)/D,x:quad[i].x,y:quad[i].y,w:6});
+  for(let ty=0;ty<=side;ty++)for(let tx=0;tx<=side;tx++){
+   const mx=BC03_BORDER+tx*TILE_PITCH, my=BC03_BORDER+ty*TILE_PITCH;
+   const hit=snapAnchor(Y,W,H,proj,mx,my,gw,D,0.85);
+   if(hit){
+    snapGrid[ty][tx]=hit;
+    snapped.push({u:(mx-FC)/D,v:(my-FC)/D,x:hit.x,y:hit.y,w:1});
+   }
+  }
+  if(snapped.length>=6){
+   const h1=fitHomography(snapped,W,H);
+   if(h1){
+    const errs=snapped.map(p=>{const q=h1(p.u,p.v);return Math.hypot(q.x-p.x,q.y-p.y);});
+    const sorted=errs.slice().sort((a,b)=>a-b);
+    const med=sorted[sorted.length>>1];
+    const thresh=Math.max(2.2,med*2.4);
+    const inliers=snapped.filter((_,i)=>errs[i]<=thresh);
+    const h2=inliers.length>=5?fitHomography(inliers,W,H):h1;
+    if(h2)proj=h2;
+   }
+  }
+ }
+ const nodes=Array.from({length:side+1},()=>new Array(side+1));
+ let matched=0;
+ for(let ty=0;ty<=side;ty++)for(let tx=0;tx<=side;tx++){
+  const mx=BC03_BORDER+tx*TILE_PITCH, my=BC03_BORDER+ty*TILE_PITCH;
+  const pred=proj((mx-FC)/D,(my-FC)/D);
+  let hit=snapGrid[ty][tx];
+  const stepPt=proj((mx+1-FC)/D,(my-FC)/D);
+  const modPx=Math.hypot(stepPt.x-pred.x,stepPt.y-pred.y);
+  if(!hit||Math.hypot(hit.x-pred.x,hit.y-pred.y)>Math.max(2.2,modPx*1.15)){
+   hit=snapAnchor(Y,W,H,proj,mx,my,gw,D);
+  }
+  if(hit&&Math.hypot(hit.x-pred.x,hit.y-pred.y)<=Math.max(2.0,modPx*1.1)){
+   nodes[ty][tx]={x:hit.x,y:hit.y};matched++;
+  }else{
+   nodes[ty][tx]=pred;
+  }
+ }
+ return {nodes,proj,matched};
+}
+// Sample a 50x50 RGB patch covering local tile coords u,v in [-2 .. 47].
+function sampleTileRgb(rgba,W,H,tileQuad,subShiftU=0,subShiftV=0,multiSample=true){
+ const proj=quadHomography(tileQuad);
+ if(!proj)return null;
+ const P=TILE_PITCH, PAD=2, N=P+2*PAD;
+ const buf=new Float32Array(N*N*3);
+ const pxPerMod=Math.min(
+  Math.hypot(tileQuad[1].x-tileQuad[0].x,tileQuad[1].y-tileQuad[0].y),
+  Math.hypot(tileQuad[3].x-tileQuad[0].x,tileQuad[3].y-tileQuad[0].y)
+ )/P;
+ const useAvg=multiSample&&pxPerMod>=2.8;
+ const d=useAvg?0.22:0;
+ const tmp=new Float32Array(3);
+ for(let y=0;y<N;y++){
+  const mv=y-PAD+0.5+subShiftV;
+  for(let x=0;x<N;x++){
+   const mu=x-PAD+0.5+subShiftU;
+   const off=(y*N+x)*3;
+   if(!useAvg){
+    const pt=proj(mu/P,mv/P);
+    sampleRgb(rgba,W,H,pt.x,pt.y,buf,off);
+   }else{
+    let r=0,g=0,b=0;
+    const pts=[[0,0],[-d,0],[d,0],[0,-d],[0,d]];
+    for(let k=0;k<5;k++){
+     const pt=proj((mu+pts[k][0])/P,(mv+pts[k][1])/P);
+     sampleRgb(rgba,W,H,pt.x,pt.y,tmp,0);
+     const wt=k===0?2:1;
+     r+=tmp[0]*wt;g+=tmp[1]*wt;b+=tmp[2]*wt;
+    }
+    buf[off]=r/6;buf[off+1]=g/6;buf[off+2]=b/6;
+   }
+  }
+ }
+ const swatches=new Float32Array(8*3);
+ for(let s=0;s<8;s++){
+  const [u0,v0]=TILE_SWATCHES[s];
+  let r=0,g=0,b=0;
+  for(const dv of [-0.25,0.25])for(const du of [-0.25,0.25]){
+   const pt=proj((u0+1.0+du+subShiftU)/P,(v0+1.0+dv+subShiftV)/P);
+   sampleRgb(rgba,W,H,pt.x,pt.y,tmp,0);
+   r+=tmp[0];g+=tmp[1];b+=tmp[2];
+  }
+  swatches[s*3]=r*0.25;swatches[s*3+1]=g*0.25;swatches[s*3+2]=b*0.25;
+ }
+ return {buf,swatches,N,PAD,pxPerMod};
+}
+function unmixTile(sampled,colorMode){
+ const {buf,swatches,N,PAD}=sampled;
+ const M=N*N;
+ const uR=new Float32Array(M), uG=new Float32Array(M), uB=new Float32Array(M);
+ if(colorMode===0){
+  let lo=0, hi=0, ln=0, hn=0;
+  for(let s=0;s<8;s++){
+   const y=0.299*swatches[s*3]+0.587*swatches[s*3+1]+0.114*swatches[s*3+2];
+   if(swatchColor(TILE_SWATCHES[s][2],0)===0){lo+=y;ln++;}else{hi+=y;hn++;}
+  }
+  lo/=Math.max(1,ln); hi/=Math.max(1,hn);
+  const mid=(lo+hi)*0.5, half=Math.max(12,(hi-lo)*0.5);
+  for(let i=0;i<M;i++){
+   const y=0.299*buf[i*3]+0.587*buf[i*3+1]+0.114*buf[i*3+2];
+   const v=(mid-y)/half;
+   uR[i]=uG[i]=uB[i]=v;
+  }
+  return {uR,uG,uB};
+ }
+ const A=Array.from({length:4},()=>new Float64Array(4));
+ const bR=new Float64Array(4), bG=new Float64Array(4), bB=new Float64Array(4);
+ for(let s=0;s<8;s++){
+  const ci=TILE_SWATCHES[s][2];
+  const f=[swatches[s*3]/255,swatches[s*3+1]/255,swatches[s*3+2]/255,1];
+  const tR=((ci>>2)&1)?-1:1, tG=((ci>>1)&1)?-1:1, tB=(ci&1)?-1:1;
+  for(let i=0;i<4;i++){
+   bR[i]+=f[i]*tR;bG[i]+=f[i]*tG;bB[i]+=f[i]*tB;
+   for(let j=0;j<4;j++)A[i][j]+=f[i]*f[j];
+  }
+ }
+ for(let i=0;i<3;i++)A[i][i]+=1e-4;
+ A[3][3]+=1e-6;
+ const cloneA=()=>A.map(r=>r.slice());
+ const wR=solveLinear(cloneA(),bR,4);
+ const wG=solveLinear(cloneA(),bG,4);
+ const wB=solveLinear(cloneA(),bB,4);
+ if(!wR||!wG||!wB){
+  for(let i=0;i<M;i++){uR[i]=1-buf[i*3]/127.5;uG[i]=1-buf[i*3+1]/127.5;uB[i]=1-buf[i*3+2]/127.5;}
+  return {uR,uG,uB};
+ }
+ for(let i=0;i<M;i++){
+  const r=buf[i*3]/255, g=buf[i*3+1]/255, b=buf[i*3+2]/255;
+  uR[i]=wR[0]*r+wR[1]*g+wR[2]*b+wR[3];
+  uG[i]=wG[0]*r+wG[1]*g+wG[2]*b+wG[3];
+  uB[i]=wB[0]*r+wB[1]*g+wB[2]*b+wB[3];
+ }
+ return {uR,uG,uB};
+}
+function measurePilotStats(planes,colorMode,N,PAD){
+ const {uR,uG,uB}=planes;
+ let eR=0, eG=0, eB=0, corr=0;
+ for(let i=0;i<TILE_PILOTS;i++){
+  const k=(TILE_PILOT_V[i]+PAD)*N+(TILE_PILOT_U[i]+PAD);
+  const c=pilotColor(TILE_PILOT_SEED[i],colorMode);
+  const tR=((c>>2)&1)?-1:1, tG=((c>>1)&1)?-1:1, tB=(c&1)?-1:1;
+  const dR=uR[k]-tR, dG=uG[k]-tG, dB=uB[k]-tB;
+  eR+=dR*dR;eG+=dG*dG;eB+=dB*dB;
+  corr+=uR[k]*tR+uG[k]*tG+uB[k]*tB;
+ }
+ const clampV=v=>Math.max(0.06,Math.min(4.0,v/TILE_PILOTS));
+ return {vR:clampV(eR),vG:clampV(eG),vB:clampV(eB),corr:corr/(TILE_PILOTS*3)};
+}
+function logAdd(a,b){return a>b?a+Math.log1p(Math.exp(b-a)):b+Math.log1p(Math.exp(a-b))}
+function demapTileLlrs(planes,stats,colorMode,N,PAD){
+ const {uR,uG,uB}=planes;
+ const sR=2/stats.vR, sG=2/stats.vG, sB=2/stats.vB;
+ const nCw=colorMode+1;
+ const llrs=Array.from({length:nCw},()=>new Float32Array(LDPC_N));
+ if(colorMode===0){
+  const out=llrs[0];
+  for(let m=0;m<LDPC_N;m++)out[m]=uG[(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD)]*sG;
+  return llrs;
+ }
+ if(colorMode===1){
+  const l0=llrs[0], l1=llrs[1];
+  for(let m=0;m<LDPC_N;m++){
+   const k=(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD);
+   const r=uR[k]*sR*0.5, g=uG[k]*sG*0.5, b=uB[k]*sB*0.5;
+   const s00=r+g+b, s01=r-g-b, s10=-r+g-b, s11=-r-g+b;
+   const b0=logAdd(s00,s01)-logAdd(s10,s11);
+   const b1=logAdd(s00,s10)-logAdd(s01,s11);
+   if(m&1){l1[m]=b0;l0[m]=b1;}else{l0[m]=b0;l1[m]=b1;}
+  }
+  return llrs;
+ }
+ const [l0,l1,l2]=llrs;
+ for(let m=0;m<LDPC_N;m++){
+  const k=(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD);
+  const r=uR[k]*sR, g=uG[k]*sG, b=uB[k]*sB, r0=m%3;
+  if(r0===0){l0[m]=r;l1[m]=g;l2[m]=b;}
+  else if(r0===1){l1[m]=r;l2[m]=g;l0[m]=b;}
+  else{l2[m]=r;l0[m]=g;l1[m]=b;}
+ }
+ return llrs;
+}
+function tileKnownModules(colorMode){
+ const list=[];
+ for(let v=0;v<TILE_PITCH;v++)for(let u=0;u<TILE_PITCH;u++){
+  const idx=v*TILE_PITCH+u, kind=TILE_KIND[idx];
+  if(kind===3)continue;
+  let c;
+  if(kind===0)c=TILE_VAL[idx];
+  else if(kind===1)c=swatchColor(TILE_VAL[idx],colorMode);
+  else c=pilotColor(TILE_PILOT_SEED[TILE_VAL[idx]],colorMode);
+  list.push({u,v,tR:((c>>2)&1)?-1:1,tG:((c>>1)&1)?-1:1,tB:(c&1)?-1:1});
+ }
+ return list;
+}
+const KNOWN_CACHE=[null,null,null];
+function getKnownModules(colorMode){return KNOWN_CACHE[colorMode]||(KNOWN_CACHE[colorMode]=tileKnownModules(colorMode))}
+function wienerEqualize(planes,colorMode,N,PAD,extended=false){
+ const {uR,uG,uB}=planes;
+ const known=getKnownModules(colorMode);
+ const spOffs=extended
+  ?[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2]]
+  :[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+ const nSp=spOffs.length, cross=colorMode>0?2:0, F=nSp+cross+3;
+ const feat=new Float64Array(F);
+ const fitChannel=(primary,o1,o2,targetKey)=>{
+  const A=Array.from({length:F},()=>new Float64Array(F)), rhs=new Float64Array(F);
+  for(let p=0;p<known.length;p++){
+   const m=known[p], cx=m.u+PAD, cy=m.v+PAD, ck=cy*N+cx;
+   for(let j=0;j<nSp;j++){
+    const sx=cx+spOffs[j][0], sy=cy+spOffs[j][1];
+    feat[j]=(sx>=0&&sy>=0&&sx<N&&sy<N)?primary[sy*N+sx]:0;
+   }
+   if(cross){feat[nSp]=o1[ck];feat[nSp+1]=o2[ck];}
+   feat[F-3]=(m.u-22.5)/23; feat[F-2]=(m.v-22.5)/23; feat[F-1]=1;
+   const tgt=m[targetKey];
+   for(let i=0;i<F;i++){rhs[i]+=feat[i]*tgt;for(let j=i;j<F;j++)A[i][j]+=feat[i]*feat[j];}
+  }
+  const lam=extended?3.2:1.6;
+  for(let i=0;i<F;i++){A[i][i]+=i>=F-3?0.2:lam;for(let j=0;j<i;j++)A[i][j]=A[j][i];}
+  const w=solveLinear(A,rhs,F);
+  if(!w)return primary;
+  const out=new Float32Array(N*N);
+  for(let v=0;v<TILE_PITCH;v++){
+   const cy=v+PAD, gv=(v-22.5)/23;
+   for(let u=0;u<TILE_PITCH;u++){
+    const cx=u+PAD, ck=cy*N+cx;
+    let acc=w[F-1]+w[F-3]*((u-22.5)/23)+w[F-2]*gv;
+    for(let j=0;j<nSp;j++)acc+=w[j]*primary[(cy+spOffs[j][1])*N+(cx+spOffs[j][0])];
+    if(cross)acc+=w[nSp]*o1[ck]+w[nSp+1]*o2[ck];
+    out[ck]=acc;
+   }
+  }
+  return out;
+ };
+ if(colorMode===0){const eq=fitChannel(uG,uR,uB,'tG');return {uR:eq,uG:eq,uB:eq};}
+ return {uR:fitChannel(uR,uG,uB,'tR'),uG:fitChannel(uG,uR,uB,'tG'),uB:fitChannel(uB,uR,uG,'tB')};
+}
+function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD){
+ const nCw=colorMode+1, known=getKnownModules(colorMode);
+ const nbOffs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2]];
+ const nNb=nbOffs.length;
+ let curPlanes=initPlanes;
+ for(let turbo=0;turbo<2;turbo++){
+  const st=measurePilotStats(curPlanes,colorMode,N,PAD);
+  const llrs=demapTileLlrs(curPlanes,st,colorMode,N,PAD);
+  const cwBytes=LDPC_INFO_BYTES[ldpcRate];
+  const buf=new B(nCw*cwBytes), softPosts=[];
+  let allOk=true, iters=0;
+  for(let w=0;w<nCw;w++){
+   const d=ldpcDecode(llrs[w],ldpcRate,26,true);
+   softPosts.push(d.post);
+   if(d.bytes){buf.set(d.bytes,w*cwBytes);iters+=d.iters;}
+   else allOk=false;
+  }
+  if(allOk){
+   const dv=view(buf);
+   if(dv.getUint32(6)===bc03TileCrc(buf,colorMode,ldpcRate)){
+    const shortId=dv.getUint16(0), slot=dv.getUint16(2), k=dv.getUint16(4);
+    const symSize=tileSymSize(colorMode,ldpcRate);
+    if(k>=1&&k<=1024&&slot<4*k+32&&Math.floor(slot/stripes(k))-groupLen(k,slot%stripes(k))<192){
+     return {optical:true,shortId,id:shortId.toString(16).padStart(4,'0'),k,slot,symSize,colorMode,ldpcRate,part:buf.slice(TILE_HDR),err:iters,deblur:true,turbo:true};
+    }
+   }
+  }
+  const xR=new Float32Array(N*N), xG=new Float32Array(N*N), xB=new Float32Array(N*N);
+  for(let m=0;m<LDPC_N;m++){
+   const k=(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD);
+   if(colorMode===0){const e=Math.tanh(softPosts[0][m]*0.45);xR[k]=xG[k]=xB[k]=e;}
+   else if(colorMode===1){
+    const p0=softPosts[m&1][m], p1=softPosts[(m+1)&1][m];
+    const eR=Math.tanh(p0*0.45), eG=Math.tanh(p1*0.45);
+    xR[k]=eR; xG[k]=eG; xB[k]=eR*eG;
+   }else{
+    const r0=m%3;
+    xR[k]=Math.tanh(softPosts[r0][m]*0.45);
+    xG[k]=Math.tanh(softPosts[(r0+1)%3][m]*0.45);
+    xB[k]=Math.tanh(softPosts[(r0+2)%3][m]*0.45);
+   }
+  }
+  for(let p=0;p<known.length;p++){const km=known[p], k=(km.v+PAD)*N+(km.u+PAD);xR[k]=km.tR;xG[k]=km.tG;xB[k]=km.tB;}
+  const cancelChannel=(obs,xHat)=>{
+   const F=nNb+2, A=Array.from({length:F},()=>new Float64Array(F)), rhs=new Float64Array(F), f=new Float64Array(F);
+   for(let v=0;v<TILE_PITCH;v++){
+    const cy=v+PAD;
+    for(let u=0;u<TILE_PITCH;u++){
+     const cx=u+PAD, ck=cy*N+cx;
+     f[0]=xHat[ck];
+     for(let j=0;j<nNb;j++)f[1+j]=xHat[(cy+nbOffs[j][1])*N+(cx+nbOffs[j][0])];
+     f[F-1]=1;
+     const y=obs[ck];
+     for(let i=0;i<F;i++){rhs[i]+=f[i]*y;for(let j=i;j<F;j++)A[i][j]+=f[i]*f[j];}
+    }
+   }
+   for(let i=0;i<F;i++){A[i][i]+=1.0;for(let j=0;j<i;j++)A[i][j]=A[j][i];}
+   const h=solveLinear(A,rhs,F);
+   if(!h||h[0]<0.12)return obs;
+   const clean=new Float32Array(N*N), invH0=1/h[0];
+   for(let v=0;v<TILE_PITCH;v++){
+    const cy=v+PAD;
+    for(let u=0;u<TILE_PITCH;u++){
+     const cx=u+PAD, ck=cy*N+cx;
+     let isi=h[F-1];
+     for(let j=0;j<nNb;j++)isi+=h[1+j]*xHat[(cy+nbOffs[j][1])*N+(cx+nbOffs[j][0])];
+     clean[ck]=(obs[ck]-isi)*invH0;
+    }
+   }
+   return clean;
+  };
+  if(colorMode===0){const eq=cancelChannel(obsPlanes.uG,xG);curPlanes={uR:eq,uG:eq,uB:eq};}
+  else curPlanes={uR:cancelChannel(obsPlanes.uR,xR),uG:cancelChannel(obsPlanes.uG,xG),uB:cancelChannel(obsPlanes.uB,xB)};
+ }
+ const stF=measurePilotStats(curPlanes,colorMode,N,PAD);
+ const finalRes=unpackOpticalTile(demapTileLlrs(curPlanes,stF,colorMode,N,PAD),colorMode,ldpcRate,36);
+ if(finalRes){finalRes.deblur=true;finalRes.turbo=true;}
+ return finalRes;
+}
+function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,allowHeavy=true){
+ const s1=sampleTileRgb(rgba,W,H,tileQuad,0,0,true);
+ if(!s1)return null;
+ const p1=unmixTile(s1,colorMode);
+ const st1=measurePilotStats(p1,colorMode,s1.N,s1.PAD);
+ let res=unpackOpticalTile(demapTileLlrs(p1,st1,colorMode,s1.N,s1.PAD),colorMode,ldpcRate,28);
+ if(res)return res;
+ if(!allowHeavy)return null;
+ const s2=s1.pxPerMod>=2.8?sampleTileRgb(rgba,W,H,tileQuad,0,0,false):s1;
+ const p2=s2===s1?p1:unmixTile(s2,colorMode);
+ const eq3=wienerEqualize(p2,colorMode,s2.N,s2.PAD,false);
+ const st3=measurePilotStats(eq3,colorMode,s2.N,s2.PAD);
+ res=unpackOpticalTile(demapTileLlrs(eq3,st3,colorMode,s2.N,s2.PAD),colorMode,ldpcRate,34);
+ if(res){res.deblur=true;return res;}
+ const eq5=wienerEqualize(p2,colorMode,s2.N,s2.PAD,true);
+ res=turboEqualizeDecode(p2,eq5,colorMode,ldpcRate,s2.N,s2.PAD);
+ if(res)return res;
+ let bestShift=[0,0], bestCorr=st1.corr, bestSamp=s2, bestUnm=p2;
+ for(const [du,dv] of [[-0.28,0],[0.28,0],[0,-0.28],[0,0.28],[-0.25,-0.25],[0.25,0.25],[-0.25,0.25],[0.25,-0.25]]){
+  const ss=sampleTileRgb(rgba,W,H,tileQuad,du,dv,false);
+  if(!ss)continue;
+  const uu=unmixTile(ss,colorMode);
+  const st=measurePilotStats(uu,colorMode,ss.N,ss.PAD);
+  if(st.corr>bestCorr){bestCorr=st.corr;bestShift=[du,dv];bestSamp=ss;bestUnm=uu;}
+ }
+ if(bestShift[0]||bestShift[1]){
+  const eqS3=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,false);
+  res=unpackOpticalTile(demapTileLlrs(eqS3,measurePilotStats(eqS3,colorMode,bestSamp.N,bestSamp.PAD),colorMode,bestSamp.N,bestSamp.PAD),colorMode,ldpcRate,36);
+  if(res){res.deblur=true;return res;}
+  const eqS5=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,true);
+  res=turboEqualizeDecode(bestUnm,eqS5,colorMode,ldpcRate,bestSamp.N,bestSamp.PAD);
+  if(res)return res;
+ }
+ return null;
 }
 async function scanPixels(img,collector,progress=()=>{}){
- let W=img.width,H=img.height,data=img.data,a=new B(W*H);
- for(let i=0,j=0;i<a.length;i++,j+=4)a[i]=(77*data[j]+150*data[j+1]+29*data[j+2])>>8;
- // Normalize underexposure locally using clipped black/white levels.
- const originalPlane=a.slice();let hist=new Uint32Array(256);for(let i=0;i<a.length;i+=7)hist[a[i]]++;
- let lower=0,upper=255,want=a.length/700,acc=0;
- while(lower<110&&(acc+=hist[lower])<want)lower++;acc=0;
- while(upper>145&&(acc+=hist[upper])<want)upper--;
- if(upper-lower>=100&&(upper<220||lower>35)){
-  let lut=B.from({length:256},(_,i)=>Math.min(255,Math.max(0,Math.round((i-lower)*237/(upper-lower)+9))));
-  for(let j=0;j<a.length;j++)a[j]=lut[a[j]]
- }
- let pts=markers(a,W,H),board=boardGrid(pts),qs=quads(pts),found=0,band=0,edge=0,deblurred=0;
- const known=new Set();
- async function evaluate(gridList,plane,retry=false){let qs=gridList;
- for(let i=0;i<qs.length;i++){
-  let grid=sample(plane,W,H,qs[i]),t=readGrid(grid,0)||readGrid(grid,1)||readGrid(grid,2);
-  if(!t&&qs.length<160)t=readGrid(sample(plane,W,H,qs[i],1),0);
-  if(!t&&qs.length<145&&!retry){
-    let raw=sample(plane,W,H,qs[i],2);t=equalizeSkew(raw,qs[i]);if(t)t.deblur=true;
-    if(!t)for(let alpha of [.17,.30,0,1,2]){
-     let inv=Number.isInteger(alpha)?mmse(raw,inverseKernels[alpha]):invertBlur(raw,alpha);
-     t=combinedGrid(inv)||readGrid(inv,0);if(t){t.deblur=true;break}
+ const W=img.width, H=img.height, rgba=img.data;
+ const Y0=new Uint8Array(W*H);
+ for(let i=0,j=0;i<Y0.length;i++,j+=4)Y0[i]=(77*rgba[j]+150*rgba[j+1]+29*rgba[j+2])>>8;
+ const isComplete=()=>collector.k&&collector.have===collector.k;
+ let res={anchors:0,quads:0,found:0,deblurred:0,board:0}, totalMarks=0;
+
+ const runOnPlane=async(Y)=>{
+  const S=buildIntegral(Y,W,H);
+  const tryDecodeBoard=async(brd)=>{
+   if(!brd)return {anchors:0,quads:0,found:0,deblurred:0,board:0};
+   const {side,colorMode,ldpcRate}=brd;
+   const {nodes,matched}=buildAnchorMesh(Y,W,H,brd);
+   const total=side*side;
+   let found=0, deblurred=0;
+   const failed=[];
+   for(let ty=0;ty<side;ty++){
+    for(let tx=0;tx<side;tx++){
+     const q=[nodes[ty][tx],nodes[ty][tx+1],nodes[ty+1][tx+1],nodes[ty+1][tx]];
+     const tile=decodeTileFromQuad(rgba,W,H,q,colorMode,ldpcRate,false);
+     if(tile){if(collector.add(tile))found++;}else failed.push(q);
     }
-    if(!t&&qs.length<=24)for(let coeff of extendedKernels){
-      t=combinedGrid(mmse(raw,coeff),true);
-      if(t){t.deblur=true;break}
+    progress((ty+1)/(side*2));
+    await delay();
+    if(isComplete())break;
+   }
+   if(!isComplete()&&failed.length){
+    for(let i=0;i<failed.length;i++){
+     const tile=decodeTileFromQuad(rgba,W,H,failed[i],colorMode,ldpcRate,true);
+     if(tile){if(collector.add(tile))found++;if(tile.deblur)deblurred++;}
+     if(i%4===3){progress(0.5+0.5*(i+1)/failed.length);await delay();}
+     if(isComplete())break;
     }
+   }
+   return {anchors:matched,quads:total,found,deblurred,board:side,colorMode,ldpcRate};
+  };
+  const qList=detectFrameQuads(Y,S,W,H);
+  totalMarks+=qList.length;
+  for(const brd of findMacroBoards(Y,W,H,qList)){
+   const r0=await tryDecodeBoard(brd);
+   if(r0.found>res.found)res=r0;
+   if(isComplete())return true;
   }
-  if(t&&!known.has(t.id+t.slot)){known.add(t.id+t.slot);collector.add(t);found++;if(t.deblur)deblurred++;if(t.band)band++;if(t.edge)edge++}
-  if(i%8===7){progress((i+1)/qs.length);await delay()}
-  if(collector.k&&collector.have===collector.k)break
- }
- }
- let refined=null;
- async function refineBoard(){
-  refined=perspectiveBoard(originalPlane,W,H);
-  if(refined){board=refined;await evaluate(refined.tiles,originalPlane)}
- }
- if(pts.length<26&&W*H<10500000)await refineBoard();
- if(board&&!refined)await evaluate(board.tiles,a);
- if(!collector.k||collector.have<collector.k)await evaluate(qs,a);
- // On large tilted boards, a fit across all landmarks can recover tiles
- // missed by local quads. Pay for the extra pass only if more are needed.
- if((!collector.k||collector.have<collector.k)&&board&&!refined&&pts.length>=26&&pts.length<190&&a.length<=18000000)
-  await refineBoard();
- if((!collector.k||collector.have<collector.k)&&pts.length>=3&&pts.length<100&&qs.length<90&&a.length<=9000000){
-  // A second observation model for softened edges. Nothing from it is trusted
-  // until the block checksum, file identity and SHA-256 checks succeed.
-  let crisp=a.slice();
-  for(let y=2;y<H-2;y++)for(let x=2,k=y*W+2;x<W-2;x++,k++){
-   let l=a[k],base=(a[k-2]+a[k+2]+a[k-2*W]+a[k+2*W])/4;
-   crisp[k]=Math.max(0,Math.min(255,l+.68*(l-base)))
+  if(!res.found&&typeof scanNanoFromQuads==='function'){
+   const nanoRes=await scanNanoFromQuads(rgba,Y,W,H,qList,collector);
+   if(nanoRes){
+    collector.setNano(nanoRes);
+    res={anchors:0,quads:1,found:1,deblurred:nanoRes.deblur?1:0,board:1,nano:true,grid:nanoRes.grid,colorMode:nanoRes.colorMode,polarList:nanoRes.polarList||1,fusedShots:nanoRes.fusedShots||0};
+    return true;
+   }
   }
-  let fine=markers(crisp,W,H,true),candidate=quads(fine);
-  if(candidate.length<180)await evaluate(candidate,crisp,true);
-  if(collector.have<collector.k||!collector.k){
-   let soft=markers(a,W,H,true),more=quads(soft);
-   if(more.length<180)await evaluate(more,a,true)
+  return isComplete();
+ };
+
+ // Pass 1: native untouched luminance (cleanest on normal photos & dark-background extreme-tilt captures like S2!).
+ await runOnPlane(Y0);
+ // Pass 2: percentile contrast stretch fallback ONLY if incomplete (ideal for aged/yellowed 38%-contrast faded prints!).
+ if(!isComplete()){
+  const hist=new Uint32Array(256);
+  for(let i=0;i<Y0.length;i+=5)hist[Y0[i]]++;
+  let lo=0, hi=255, want=Y0.length/250, acc=0;
+  while(lo<160&&(acc+=hist[lo])<want)lo++;
+  acc=0; while(hi>95&&(acc+=hist[hi])<want)hi--;
+  if(hi-lo>=28&&(lo>22||hi<232)){
+   const Ys=new Uint8Array(Y0.length), lut=new Uint8Array(256), invSpan=245/(hi-lo);
+   for(let v=0;v<256;v++)lut[v]=Math.max(0,Math.min(255,Math.round((v-lo)*invSpan+5)));
+   for(let i=0;i<Y0.length;i++)Ys[i]=lut[Y0[i]];
+   await runOnPlane(Ys);
   }
  }
- return {marks:Math.max(pts.length,refined?.matched||0),quads:Math.max(qs.length,refined?.tiles?.length||0),found,band,edge,deblurred,board:board?.n||0}
+ // Pass 3: sharpened fallback for extreme 5px+ blur!
+ if(!isComplete()){
+  await runOnPlane(sharpenPlane(Y0,W,H,1.8));
+ }
+ progress(1);
+ return {marks:totalMarks,...res};
 }
-async function scanFile(file,collector,progress){
+async function scanFile(file,collector,progress=()=>{}){
  requireOk(file.size<3000*1024*1024,'Immagine troppo grande per questo browser.');
  if(await nativeRead(file,collector,progress))return {found:1,native:true};
- requireOk(file.size<150*1024*1024,'Per immagini molto grandi usa il PNG originale di Beyond Code.');let img=await createImageBitmap(file);
+ requireOk(file.size<150*1024*1024,'Per immagini molto grandi usa il PNG originale di Qlyph.');
+ const img=await createImageBitmap(file);
  try{
-  let c=document.createElement('canvas'),s=Math.min(1,Math.sqrt(18000000/(img.width*img.height)),6000/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');
+  const s=Math.min(1,Math.sqrt(18000000/(img.width*img.height)),6000/Math.max(img.width,img.height));
   c.width=Math.floor(img.width*s);c.height=Math.floor(img.height*s);
-  let ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
-  return await scanPixels(ctx.getImageData(0,0,c.width,c.height),collector,progress)
- }finally{img.close()}
-}
-// Separable regularized inverse of neighbouring module spill. Estimate the
-// illumination bias in a broader box. Reject every candidate failing RS and CRC.
-function invertBlur(raw,alpha){
- const n=168,area=n*n,src=new Float32Array(area),tmp=new Float32Array(area);
- let active=new B(area);
- for(let y=-44;y<124;y++)for(let x=-44;x<124;x++){
-  if((x<0||x>=80)&&(y<0||y>=80))continue;
-  let k=(y+44)*n+x+44;
-  src[k]=raw.rim(x,y)-128;active[k]=1
- }
- const a=alpha,b=alpha*alpha*.88,c=alpha*b*.76,scale=1/(1-2*(a-b+c));
- function pass(source,to,stride){
-  for(let k=0;k<area;k++)if(active[k]){
-   let m=source[k];
-   let u=(source[k-stride]||0)+(source[k+stride]||0),v=(source[k-2*stride]||0)+(source[k+2*stride]||0),w=(source[k-3*stride]||0)+(source[k+3*stride]||0);
-   to[k]=(m-a*u+b*v-c*w)*scale
-  }
- }
- pass(src,tmp,1);pass(tmp,src,n);
- let im=new B(4096),buf=new B(area);im.full=new B(6400);
- for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++,k++){
-  let v=src[k];
-  if(active[k]&&x>=3&&x<n-3&&y>=3&&y<n-3){
-   let mean=tmp[k-3]+tmp[k+3]+tmp[k-3*n]+tmp[k+3*n]+tmp[k-3*n-3]+tmp[k+3*n+3]+tmp[k+3*n-3]+tmp[k-3*n+3];
-   v-=mean*.042
-  }
-  buf[k]=Math.max(0,Math.min(255,Math.round(v+128)));
-  if(x>=44&&x<124&&y>=44&&y<124){
-   im.full[(y-44)*80+x-44]=buf[k];
-   if(x>=52&&x<116&&y>=52&&y<116)im[(y-52)*64+x-52]=buf[k]
-  }
- }
- im.rim=(x,y)=>buf[(y+44)*n+x+44];return im
-}
-// Fuse the signed evidence for each bit in the centre and the two
-// complementary observation bands. Trust only verified codewords.
-// A fallback for severe blur. Fit the leakage of neighbours to the
-// observed symbols on this tile, using a second physical observation.
-// 0 denotes an unknown neighbour. No code bytes or user data are cached.
-function feedbackDecode(main,band,rim){
- const count=4096, stride=94, base=4*stride+4, cells=stride*200;
- const loc=new Uint16Array(count),aux=new Uint16Array(count);
- let concord=0,opposing=0;
- for(let i=0;i<4096;i++){
-   let k=i>>3;loc[i]=base+((k>>4)*2+((i>>2)&1))*stride+(k&15)*4+(i&3);
-   let pos=((k*GOLD_STRIDE)&511)*8+(i&7);
-   if(i<2048){
-    let f=i>>9,m=i&511,x=f<2?8+(m&63):(f===2?0:72)+(m&7),y=f<2?(f?72:0)+(m>>6):8+(m>>3);
-    aux[pos]=base+(y+70)*stride+x;
-    concord+=main[pos]*band[pos]>0
-   }else{
-    aux[pos]=base+(154+rimDepth[i-2048])*stride+4*(k&15)+(i&3);
-    let s=main[pos]*rim[pos];opposing+=s>0?1:s<0?-1:0
-   }
- }
- if(concord<1260||opposing<310)return;
- const soft=new Float32Array(count),est=new Float32Array(cells+stride*12),other=band.slice();
- for(let i=0;i<count;i++){other[i]+=rim[i];soft[i]=main[i]+other[i]}
- const offsets=[1,stride,stride+1,stride-1,2,stride*2,stride+2,stride-2,2*stride+1,2*stride-1,2*stride+2,2*stride-2];
- const d=offsets.length*2+2,row=new Float32Array(d*count);
- for(let round=0;round<3;round++){
-  const S=Array.from({length:d},()=>new Float64Array(d+1));
-  for(let i=0;i<count;i++)est[loc[i]]=est[aux[i]]=Math.max(-1,Math.min(1,soft[i]/(round?36:62)));
-  for(let i=0,k=0;i<count;i++,k+=d){
-    let a=loc[i],b=aux[i];
-    row[k]=main[i]/76;row[k+1]=other[i]/76;
-    for(let j=0;j<offsets.length;j++){
-      const e=offsets[j];row[k+2+2*j]=est[a-e]+est[a+e];row[k+3+2*j]=est[b-e]+est[b+e]
-    }
-    const label=soft[i]<0?-1:1;
-    for(let j=0;j<d;j++){
-      const u=row[k+j],r=S[j];r[d]+=u*label;
-      for(let v=j;v<d;v++)r[v]+=u*row[k+v]
-    }
-  }
-  for(let j=0;j<d;j++){
-    S[j][j]+=35;for(let v=0;v<j;v++)S[j][v]=S[v][j]
-  }
-  for(let j=0;j<d;j++){
-    let p=S[j][j];for(let v=j;v<=d;v++)S[j][v]/=p;
-    for(let y=0;y<d;y++)if(y!==j){
-      let f=S[y][j];for(let v=j;v<=d;v++)S[y][v]-=f*S[j][v]
-    }
-  }
-  const z=new B(512),quality=new B(512).fill(255);
-  for(let i=0,k=0;i<count;i++,k+=d){
-    let q=0;for(let j=0;j<d;j++)q+=S[j][d]*row[k+j];soft[i]=76*q;
-    if(q<0)z[i>>3]|=1<<(i&7);
-    quality[i>>3]=Math.min(quality[i>>3],Math.abs(soft[i])*1.9)
-  }
-  const result=unpackTile(z,quality);
-  if(result){result.edge=result.band=true;return result}
- }
-}
-function combinedGrid(im,edges=false){
- let centre=new Float32Array(4096);
- for(let rot=0;rot<8;rot++){
-  function map(x,y,s){
-   if(rot&4)x=s-1-x;
-   for(let k=rot&3;k;k--){let b=x;x=s-1-y;y=b}
-   return y*s+x
-  }
-  for(let i=0;i<4096;i++){
-   let b=i>>3,x=(b&15)*4+(i&3),y=(b>>4)*2+((i>>2)&1);centre[i]=im[map(x,y,64)]-128
-  }
-  let main=edges?centre.slice():null;
-  for(let b=0;b<256;b++){
-   let pos=((b*GOLD_STRIDE)&511)*8;
-   for(let d=0;d<8;d++){
-    let n=8*b+d,f=n>>9,m=n&511,x=f<2?8+(m&63):(f===2?0:72)+(m&7),y=f<2?(f?72:0)+(m>>6):8+(m>>3);
-    centre[pos+d]+=(im.full[map(x,y,80)]-128)*1.12
-   }
-  }
-  let misses=0;
-  for(let j=0;j<4;j++){let v=whitening[j*4]^((MAGIC>>>(24-j*8))&255);for(let b=0;b<8;b++)if((centre[j*32+b]<0)!==!!(v&(1<<b)))misses++}
-  if(misses>9)continue;
-  for(let trial=0;trial<(edges?8:4);trial++){
-   let signed=centre.slice(),z=new B(512),score=new B(512).fill(255);
-   for(const side of trial<4?[trial]:[trial&1,2+((trial>>1)&1)])for(let i=0;i<256;i++){
-    let idx=((256+i)*GOLD_STRIDE&511)*8;
-    for(let j=0;j<8;j++){
-     let depth=rimDepth[i*8+j],r=(side&1)?80+depth:-1-depth,t=8+4*(i&15)+(j&3),x=side<2?t:r,y=side<2?r:t;
-     if(rot&4)x=79-x;
-     for(let k=rot&3;k;k--){let tmp=x;x=79-y;y=tmp}
-     signed[idx+j]+=(im.rim(x,y)-128)*(trial<4?.92:.80)
-    }
-   }
-   for(let k=0;k<4096;k++){
-    let b=k>>3;if(signed[k]<0)z[b]|=1<<(k&7);
-    score[b]=Math.min(score[b],Math.abs(signed[k])*1.4)
-   }
-   let alt=unpackTile(z,score);
-   if(!alt&&edges&&trial<4&&misses<=7){
-    const band=new Float32Array(4096),rim=new Float32Array(4096);
-    for(let i=0;i<4096;i++){band[i]=(centre[i]-main[i])/1.12;rim[i]=(signed[i]-centre[i])/.92}
-    alt=feedbackDecode(main,band,rim)
-   }
-   if(alt){alt.edge=alt.band=true;return alt}
-  }
- }
-}
-// Symmetric 11×11 linear minimum mean square error filters fitted on
-// independent random calibration patterns after two JPEG passes. Applied
-// only to the observed image. No blur or camera setting is needed.
-const extendedKernels=[[1,11.19819,-3.49337,-0.84406,0.55363,1.41157,-1.05071,-0.05824,-0.80406,0.33633,0.09752,-0.00854,0.29566,-0.02271,-0.18383,0.15602,-0.00618,-0.08545,-0.02351,0.08351,-0.07492,0.02761],[1,12.15832,-2.90547,-2.28283,0.32926,1.84239,-0.5528,-0.09577,-0.70522,-0.30523,0.61352,0.01722,0.16329,0.32249,-0.36578,0.1408,0.00943,-0.05184,-0.09585,0.08735,-0.02627,-0.00773],[1,8.92833,-0.19384,-2.454,-1.6593,0.2349,1.51052,1.40706,0.55543,-0.64331,-0.55615,-0.60633,-0.62344,0.11857,0.44102,-0.06639,0.16958,0.14897,0.11535,-0.16445,-0.11016,0.11101]];
-const inverseKernels=[
- [4.346,1,-.28323,.04533,.06123,.0066,-.01204,-.00913,-.00653,.0052,-.00191],
- [7.518,1,-.3288,.03682,.06513,.03553,-.0395,-.00448,-.02121,.01638,-.006],
- [10.412,1,-.2316,-.12118,.00255,.11011,-.05252,.00671,-.03044,.00473,.00572]
-];
-// Linear MMSE estimates for a square module convolved with a Gaussian
-// point spread function. Symmetry gives ten distinct coefficients on 7x7.
-function mmse(raw,coef){
- const radius=coef.length===22?5:3,pad=44+radius,n=168+2*radius,s=new Float32Array(n*n),im=new B(4096),a=new B(n*n);im.full=new B(6400);
- for(let y=-44;y<124;y++)for(let x=-44;x<124;x++){
-  if((x<0||x>=80)&&(y<0||y>=80))continue;
-  s[(y+pad)*n+x+pad]=raw.rim(x,y)-128
- }
- const offsets=[];
- for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++){
-  let i=Math.max(Math.abs(x),Math.abs(y)),j=Math.min(Math.abs(x),Math.abs(y));
-  offsets.push(y*n+x,coef[1+i*(i+1)/2+j])
- }
- for(let y=-44;y<124;y++)for(let x=-44;x<124;x++){
-  if((x<0||x>=80)&&(y<0||y>=80))continue;
-  let k=(y+pad)*n+x+pad,v=0;
-  for(let j=0;j<offsets.length;j+=2)v+=s[k+offsets[j]]*offsets[j+1];
-  a[k]=Math.max(0,Math.min(255,Math.round(v*coef[0]+128)));
-  if(x>=0&&x<80&&y>=0&&y<80){
-   im.full[y*80+x]=a[k];if(x>=8&&x<72&&y>=8&&y<72)im[(y-8)*64+x-8]=a[k]
-  }
- }
- im.rim=(x,y)=>a[(y+pad)*n+x+pad];return im
-}function perspectiveMarkers(a,W,H){
- const seen=new Uint8Array(a.length),stack=new Int32Array(40000),out=[];
- const L=(x,y)=>{
-  if(!(x>=0&&y>=0&&x<W-1&&y<H-1))return NaN;
-  const ix=x|0,iy=y|0,u=x-ix,v=y-iy,p=iy*W+ix;
-  return (a[p]*(1-u)+a[p+1]*u)*(1-v)+(a[p+W]*(1-u)+a[p+W+1]*u)*v
- };
- let tests=0;
- for(let s=0;s<a.length;s++){
-  if(seen[s]||a[s]>79)continue;
-  let top=1,n=0,sx=0,sy=0,sum=0,x0=W,x1=0,y0=H,y1=0;stack[0]=s;seen[s]=1;
-  while(top){
-   const i=stack[--top],x=i%W,y=(i-x)/W;n++;
-   const wt=Math.min(1,(117-a[i])/36);sum+=wt;sx+=wt*x;sy+=wt*y;
-   x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);
-   for(let j=0;j<4;j++){
-    const p=i+(j===0?1:j===1?-1:j===2?W:-W);
-    if(p>=0&&p<a.length&&!seen[p]&&a[p]<112&&top<39999){seen[p]=1;stack[top++]=p}
-   }
-  }
-  const w=x1-x0+1,h=y1-y0+1;
-  if(n<15||n>250000||n<w*h*.21||w/h<.28||w/h>3.5)continue;
-  const rad=Math.sqrt(n),x=sx/sum,y=sy/sum;
-  if(L(x,y)>92)continue;
-  if(++tests>22000)break;
-  let matches=0,delta=0;
-  for(let k=0;k<16;k++){
-   const theta=k*Math.PI/8,dx=Math.cos(theta),dy=Math.sin(theta);
-   const at=t=>L(x+dx*t,y+dy*t);
-   let d=rad*.19;
-   const step=Math.max(.4,rad*.08);
-   while(d<1.38*rad&&at(d)<110)d+=step;
-   if(d<1.38*rad){
-    const v0=at(d-step),v1=at(d);d-=step*(v1-110)/(v1-v0||1);
-    let hi=Math.max(at(d*1.35),at(d*1.58),at(d*1.79));
-    let lo=Math.min(at(d*2.2),at(d*2.5),at(d*2.8));
-    let outer=Math.max(at(d*3.25),at(d*3.62),at(d*3.96));
-    if(hi>133&&hi-lo>46&&outer-lo>22){matches++;delta+=hi-lo}
-   }
-   if(k-matches>=5)break
-  }
-  if(matches>=11&&delta/matches>63)out.push({x,y,r:rad,i:out.length});
-  if(out.length>=256)break
- }
- let clean=[];
- for(let q of out.sort((a,b)=>a.r-b.r))if(!clean.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<q.r*.5))clean.push({...q,i:clean.length});
- return clean
-}
-// Gather matched black-island centroids and fit one homography to all of them.
-function perspectiveBoard(a,W,H,points=perspectiveMarkers(a,W,H),initial=boardGrid(points)){
- if(!initial||initial.n>16)return null;
- const n=initial.n,board=initial.tiles,side=n*80+48;
- let project=projection([board[0][0],board[n-1][1],board[n*n-1][2],board[n*n-n][3]]);
- const refs=[];
- for(let y=0;y<=n;y++)for(let x=0;x<=n;x++)refs.push({u:x*80,v:y*80,r:2});
- for(let u of [-24,side-24])for(let v of [-24,side-24])refs.push({u,v,r:6});
- const scale=Math.max(W,H),ox=W/2,oy=H/2;
- function fit(lines){
-  const A=Array.from({length:8},()=>new Float64Array(9));
-  for(let {u,v,x,y,nx,ny,w} of lines){
-   u=u/(n*80);v=v/(n*80);
-   const dot=((x-ox)*nx+(y-oy)*ny)/scale;
-   let t=[u*nx,v*nx,nx,u*ny,v*ny,ny,-u*dot,-v*dot,dot];
-   for(let i=0;i<8;i++)for(let j=0;j<9;j++)A[i][j]+=w*t[i]*t[j]
-  }
-  for(let i=0;i<8;i++){
-   let l=A[i][i];if(!(l>1e-8))return null;
-   for(let j=i;j<9;j++)A[i][j]/=l;
-   for(let k=0;k<8;k++)if(k!==i){
-    const t=A[k][i];for(let j=i;j<9;j++)A[k][j]-=t*A[i][j]
-   }
-  }
-  const b=A.map(a=>a[8]);return (u,v)=>{
-   const f=scale/(1+b[6]*u+b[7]*v);
-   return {x:ox+f*(b[0]*u+b[1]*v+b[2]),y:oy+f*(b[3]*u+b[4]*v+b[5])}
-  }
- }
- const at=(u,v)=>project(u/(80*n),v/(80*n)),pairs=[];
- for(let {u,v,r} of refs){
-  const target=at(u,v);let best=1e5,q;
-  for(let p of points){
-   const d=Math.hypot(p.x-target.x,p.y-target.y);
-   if(d<best&&d<Math.max(1.7,.45*p.r)){best=d;q=p}
-  }
-  if(!q)continue;
-  const w=1;
-  pairs.push({u,v,x:q.x,y:q.y,nx:1,ny:0,w},{u,v,x:q.x,y:q.y,nx:0,ny:1,w})
- }
- if(pairs.length<12)return null;
- project=fit(pairs)||project;
- const tiles=[];
- for(let y=0;y<n;y++)for(let x=0;x<n;x++)tiles.push([at(x*80,y*80),at((x+1)*80,y*80),at((x+1)*80,(y+1)*80),at(x*80,(y+1)*80)]);
- return {tiles,n,score:initial.score,matched:pairs.length/2}
-}
-const shearCoeffs=[-0.018,-0.005,0.022,-0.133,-0.048,-0.095,0,0.02,-0.022,-0.143,0.242,0.195,0.135,-0.075,0.005,-0.042,0.375,-1.14,-0.862,0.327,-0.045,-0.12,0.455,-1.913,5.855,-1.913,0.455,-0.12,-0.045,0.327,-0.862,-1.14,0.375,-0.042,0.005,-0.075,0.135,0.195,0.242,-0.143,-0.022,0.02,0,-0.095,-0.048,-0.133,0.022,-0.005,-0.018];
-function shearK(g,weights=shearCoeffs,r=3){let n=168,s=new Float32Array(n*n),buf=new B(n*n),im=new B(4096);im.full=new B(6400);for(let y=-44;y<124;y++)for(let x=-44;x<124;x++)if((x>=0&&x<80)||(y>=0&&y<80))s[(y+44)*n+x+44]=g.rim(x,y)-128;
-for(let y=-44;y<124;y++)for(let x=-44;x<124;x++){
-  if((x<0||x>=80)&&(y<0||y>=80))continue;
-  let i=(y+44)*n+x+44,v=0,k=0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)v+=weights[k++]*(s[i+dy*n+dx]||0);
-  buf[i]=Math.max(0,Math.min(255,Math.round(v+128)));
-  if(x>=0&&x<80&&y>=0&&y<80){im.full[y*80+x]=buf[i];if(x>=8&&x<72&&y>=8&&y<72)im[(y-8)*64+x-8]=buf[i]}
-}
-im.rim=(x,y)=>buf[(y+44)*n+x+44];return im
-}
-// Apply the directional equalizer in the observed grid axes. The signs
-// of their dot product determine which diagonal the sensor has softened.
-function equalizeSkew(raw,quad){
- const [p,q,,s]=quad,ux=q.x-p.x,uy=q.y-p.y,vx=s.x-p.x,vy=s.y-p.y,lu=Math.hypot(ux,uy),lv=Math.hypot(vx,vy),dot=ux*vx+uy*vy;
- if(Math.abs(dot)<.23*lu*lv)return null;
- let weights=[];
- for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){
-  let a=lu>lv?y:x,b=lu>lv?x:y;if(dot<0)b=-b;
-  weights.push(shearCoeffs[(b+3)*7+a+3])
- }
- let grid=shearK(raw,weights);
- return combinedGrid(grid)||readGrid(grid,0)
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(img,0,0,c.width,c.height);
+  return await scanPixels(ctx.getImageData(0,0,c.width,c.height),collector,progress);
+ }finally{img.close();}
 }

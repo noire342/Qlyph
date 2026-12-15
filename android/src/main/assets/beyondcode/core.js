@@ -2,14 +2,14 @@
 // Beyond Code v3 (BC03) core: envelope, Cauchy erasure GF(256), and QC-LDPC tile framing.
 const B=Uint8Array, enc=new TextEncoder(), dec=new TextDecoder('utf-8',{fatal:true});
 const cap=typeof mobileLimit==='number'?mobileLimit:500*1024*1024, SIZE=320, G=48, MAGIC=0x42430301;
-const TILE_PITCH=46, BOARD_BORDER=6, MAX_OPTICAL_SIDE=16, TILE_HDR=10;
-const HEX_Y=Math.sqrt(3)/2;
-function macroGeom(cols,rows=cols){
- return {
-  pw:cols*TILE_PITCH+BOARD_BORDER*2+0.5,
-  ph:(rows*TILE_PITCH-1)*HEX_Y+1.0+BOARD_BORDER*2
- };
-}
+const TILE_PITCH=46, BOARD_BORDER=7, TILE_HDR=10;
+// 16 Fibonacci Golden-Ratio rectangular MACRO grids (cols x rows, indexed by 4-bit gridIdx 0..15 in Golay(24,12)!):
+// Aspect ~1.44..1.64 matches 16:9/4:3 smartphone cameras (+40-60% effective pixels!) & hosts the Grand Fibonacci Spiral!
+const MACRO_GRIDS=[
+ [1,1],[2,1],[3,2],[4,2],[4,3],[5,3],[6,4],[7,4],
+ [8,5],[9,6],[10,6],[11,7],[13,8],[14,9],[16,10],[16,13]
+];
+const MAX_OPTICAL_SIDE=16;
 const view=a=>new DataView(a.buffer,a.byteOffset,a.byteLength);
 const hex=a=>Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');
 const join=(...args)=>{let a=new B(args.reduce((s,x)=>s+x.length,0)),i=0;for(let x of args){a.set(x,i);i+=x.length}return a};
@@ -42,7 +42,7 @@ function solve(m,n){
  }return true
 }
 const PHI=(1+Math.sqrt(5))/2;
-const COLOR_NAMES=['B&W (1 b/m)','CMYK 4 colori (2 b/m)','RGB 8 colori (3 b/m)'];
+const COLOR_NAMES=['B&W · 203 dpi (1 b/m)','Quantum-Gold 4 colori (2 b/m)','RGB 8 colori (3 b/m)'];
 const LDPC_RATE_NAMES=['1/2','2/3','3/4','5/6'];
 // BC03 tile byte capacity per (colorMode 0..2, ldpcRate 0..3).
 function tileInfoBytes(colorMode,ldpcRate){return (colorMode+1)*LDPC_INFO_BYTES[ldpcRate]}
@@ -70,12 +70,15 @@ function chooseOpticalConfig(streamLen,erasureRate,pref='auto',ratePref='auto'){
   // for k>=2 ensure at least 1 parity tile when er>0.
   let target=k===1?1:Math.ceil(k*(1+er));
   if(k>=2&&er>0&&target===k)target=k+1;
-  // Prefer compact square grids 1x1 .. 16x16.
-  const side=Math.ceil(Math.sqrt(target));
-  if(side>MAX_OPTICAL_SIDE)return null;
-  const count=side*side;
+  // Pick tightest Fibonacci Golden-Ratio grid [cols, rows] from MACRO_GRIDS[0..15]!
+  let gridIdx=-1;
+  for(let gi=0;gi<MACRO_GRIDS.length;gi++){
+   if(MACRO_GRIDS[gi][0]*MACRO_GRIDS[gi][1]>=target){gridIdx=gi;break;}
+  }
+  if(gridIdx<0)return null;
+  const [cols,rows]=MACRO_GRIDS[gridIdx], count=cols*rows;
   if(count-k>=192*stripes(k))return null;
-  return {colorMode,ldpcRate,symSize,k,cols:side,rows:side,count,erasureRate:er};
+  return {colorMode,ldpcRate,symSize,k,gridIdx,cols,rows,count,erasureRate:er};
  };
  const fixedRate=typeof ratePref==='number'&&ratePref>=0&&ratePref<=3?ratePref:null;
  if(pref==='c2'||pref==='c4'||pref==='c8'){
@@ -105,14 +108,14 @@ function layout(pkg,rate=null,pref='auto',ratePref='auto',forceDense=false,shape
  }
  const opt=!forceDense?chooseOpticalConfig(pkg.stream.length,rate,pref,ratePref):null;
  if(opt){
-  const {cols,rows,count,colorMode,ldpcRate,symSize,k,erasureRate}=opt;
-  const {pw,ph}=macroGeom(cols,rows);
-  // Scale PNG pixels cleanly so every hexagonal module is crisp for display and printing.
-  const scale=Math.max(4,Math.min(16,Math.floor(Math.max(1600,4*pw)/pw)));
-  const usefulBits=pkg.body.length*8, totalArea=pw*ph;
-  const effectiveBpm=usefulBits/totalArea;
+  const {gridIdx,cols,rows,count,colorMode,ldpcRate,symSize,k,erasureRate}=opt;
+  const w=cols*TILE_PITCH+BOARD_BORDER*2, h=rows*TILE_PITCH+BOARD_BORDER*2;
+  // Exact integer pixel-per-module scaling (razor-sharp on 203 dpi thermal printers & pixel displays!).
+  const scale=Math.max(3,Math.min(16,Math.floor(Math.max(1600,4*Math.max(w,h))/Math.max(w,h))));
+  const usefulBits=pkg.body.length*8, totalMods=w*h;
+  const effectiveBpm=usefulBits/totalMods;
   return {
-   dense:false,optical:true,cols,rows,count,w:pw,h:ph,scale,
+   dense:false,optical:true,gridIdx,cols,rows,count,w,h,scale,
    colorMode,ldpcRate,symSize,k,rate:erasureRate,effectiveBpm
   };
  }

@@ -1,68 +1,103 @@
-# Qlyph (`FRAME + Chevron` · `STRIP` · `NANO` · `MACRO` · `Dual`)
+# Qlyph v4 (`Quantum-Gold Fibonacci Spiral` · `STRIP` · `NANO` · `MACRO`)
 
-**Qlyph** is a unified, artwork-free, self-adapting optical & digital code family with a razor-thin **Frame + Corner Chevron (`⌜ ⌝ ⌞ ⌟`)** geometry (zero QR corner bullseyes, zero interior diamond/circle targets) and **invisible `2×2` photogrammetric checkerboard saddle crossings** (`■□ / □■`).
+**Qlyph** is an open, self-adapting optical code architecture combining four concrete engineering ideas:
 
-A single offline engine ([Qlyph.html](dist/Qlyph.html), **1.60 MiB**) seamlessly adapts from a **13-digit retail code (`27×11` slim ribbon or `17×17` square B&W)** up to **~100–125 KiB compressed optical payloads** (~250–450 KiB uncompressed for compressible formats) and **up to 500 MiB** via a lossless digital PNG container.
+1. **Zero-Cost Spiral Pilots:** the `136` channel-estimation pilots already required per `46×46` tile are sculpted into a visible **Fibonacci Golden Spiral** + **Vogel phyllotaxis** (blue-noise spatial coverage for 2D Wiener MMSE equalization and noise estimation — zero extra payload overhead).
+2. **Dual-Regime Soft-Decision FEC:** **Polar CA-SCL (`L = 8`) + CRC-16** on short blocklengths (`N = 128..2048`, where LDPC suffers short cycles/error floors), paired with **IEEE 802.11n/ac (Wi-Fi)-class QC-LDPC (`N = 1944, Z = 81, nb = 24`, girth ≥ 6)** + outer **GF(256) Cauchy MDS** (striped in `G = 48` groups) on multi-KiB tiles.
+3. **Chiral $D_4$ Frame:** asymmetric corner markers + chiral spiral break all **8 symmetries of $D_4$** (4 rotations × 2 mirror/selfie reflections) and survive a torn/cropped 4th corner via 5-gon straight-edge intersection.
+4. **Optional Native Anti-Forgery Envelope (`Qlyph-AUTH`):** WebCrypto `ECDSA P-256` / `HMAC-SHA256` with domain separation and a 4-byte expiry/nonce field (`seqOrExp`).
 
----
-
-## Clear Optical vs. Digital Boundaries & Honest Benchmarks
-
-| Paradigm | Target Use | Grid (`Gw × Gh`, incl. quiet zone) | Raw / Compressed Capacity | Per-Area Efficiency & Honest Comparison |
-| --- | --- | --- | --- | --- |
-| **`Qlyph STRIP`** *(B&W / C4 / C8)* | Shelves, cables, vials, modern 2D camera POS *(not legacy 1D laser POS)* | **`27×11`** / **`47×11`** *(297 / 517 mod)* | `8–24 B` / `18–54 B` *(16 digits in 8 B @ 3.32 b/digit)* | **~11× smaller area** than truncated EAN-13 (`95×35`) and **~22× smaller** than nominal-height EAN-13 (`~22.85 mm`), with full soft-decision Polar FEC (EAN-13 has none). |
-| **`Qlyph NANO`** *(B&W / C4 / C8)* | Retail, GS1 Digital Link, URLs, Wi-Fi, Robot/AI JSON, vCards, tiny files | **`17×17`**, **`21×21`**, **`29×29`**, **`37×37`** | `8–234 B` *(EAN-13/GTIN-14 in `17×17` B&W)* | `17×17` total (active frame `15×15`) is smaller than QR V1 both without quiet zone (`21×21`) and with QR's mandatory 4-mod quiet zone (`29×29`, 841 mod = **2.9× smaller footprint**). `21×21` C4 holds 38 B (full URL/JSON) with CA-SCL List-8 Polar FEC. |
-| **`Qlyph MACRO`** *(B&W / C4 / C8)* | Large offline documents, protobufs, keys, multi-KiB payloads | **`64×64`** (`1×1`) → **`616×616`** (`13×13`) → **`754×754`** (`16×16`) | Up to **~100–125 KiB compressed** optical *(~64 KiB incompressible verified 2× JPEG)* | **Per-area:** `1.38–1.65` effective bits/module in `C8` vs `0.754` b/m of QR V40-L (**~1.8×–2.2× denser per unit area**, matching the 3-bit RGB channel gain minus FEC/pilots). **Single-symbol total:** up to **22×–40× QR V40** because soft-decision QC-LDPC + local unmixing + Turbo ISI keeps `616×616` readable from double JPEG 4:2:0 captures where QR caps at `177×177`. |
-| **`Qlyph Dense` / `Dual`** *(Digital PNG)* | Archival backups up to **500 MiB** *(digital file container, not optical!)* | Standard **24-bit RGB8** or **48-bit RGB16** PNG | **Up to 500 MiB** lossless *(+ optional 16–48 KiB optical Dual layer)* | Embeds **12 payload bits/pixel** (in standard 24-bit RGB8 PNG) or **40 payload bits/pixel** (in standard 48-bit RGB16 PNG) with Cauchy erasure blocks. **Dual RGB8** places the optical layer in the 4 MSBs (`0..15` dark vs `240..255` bright → **94.1% Michelson contrast**, Δ ≈ 240/255). |
+A single portable offline HTML studio ([Qlyph.html](dist/Qlyph.html), **1.61 MiB**) implements the encoder, decoder, and synthetic photo-of-photo simulator locally in the browser.
 
 ---
 
-## Key Technical Innovations
+## 1. Normalized Optical Comparison (`mod² / byte` at Comparable ECC & Quiet Zone)
 
-1. **Razor-Thin `FRAME + Chevron` Geometry + `2×2` Photogrammetric Saddle Crossings:**
-   - **Zero QR bullseyes or interior crystals.** Every Qlyph uses a topologically isolated continuous obsidian frame (`0.68`-mod on Nano/Strip, `1.8`-mod on Macro) with subtle corner chevrons (`⌜ ⌝ ⌞ ⌟`).
-   - **Dual-Topology Vision (`vision.js`):** detects both the dark frame loop (light backgrounds) and the bright inner isolation moat (dark tabletops / torn corners) via `O(W·H)` adaptive integral thresholding, convex hull simplification, blur-invariant dark-valley centerline fitting, and **5-gon straight-edge intersection** to reconstruct a torn/cropped 4th corner in true 3D perspective.
-   - **Invisible `2×2` Saddle Crossings (`■□ / □■`):** replaces giant `6×6` anchor bullseyes on Macro tiles (`4` modules/tile instead of `36` = **-89% anchor overhead**), freeing 32 extra modules/tile for **136 `1×1` Golden-Angle Fibonacci Phyllotaxis Pilots** (`136 / 2116 = 6.4%` pilot overhead; total intra-tile overhead `4 + 32 + 136 = 172 / 2116 = 8.1%`).
-2. **Dual-Regime Capacity-Approaching Soft-Decision FEC:**
-   - **Short blocklengths (`Qlyph STRIP` & `NANO`, `N = 128..2048`):** custom **CRC-16-Aided Successive Cancellation List (`CA-SCL`, `L = 8`) Polar codes** (`polar.js`, using 3GPP-style reliability ordering up to `N = 1024` and a custom Polarization-Weight extension for `N = 2048`) + balanced **Walsh–Hadamard `RM(16,5)`** (`d_min = 8`, exact 8-black/8-white codewords) format metadata.
-   - **Medium/large tiles (`Qlyph MACRO`, `N = 1944`):** dual-diagonal **QC-LDPC (`Z = 81, nb = 24`, girth ≥ 6, rates `1/2, 2/3, 3/4, 5/6`)** decoded with Layered Normalized Min-Sum BP + outer **Systematic Cauchy Erasure (`GF(256)`)** + 4-side soft-combined **Extended Binary Golay(24,12)** format strips.
-3. **Shannon-Optimal Numeric & Semantic Micro-Packer (`nano.js`):**
-   - Pure numeric strings (EAN-13, GTIN-14, serials) use exact `BigInt` base-10 binary packing (**3.322 bits/digit** — beating both 4-bit BCD and QR's 10-bit/3-digit mode: 13 digits fit in 44 bits = 6 B + 1 B header = **7 bytes**).
-   - 1-byte prefix dictionary for GS1 Digital Link (`https://id.gs1.org/01/`), Robot/AI JSON (`{"t":"`), URLs, Wi-Fi, UUID, plus automatic raw-Deflate fallback.
-4. **Unified RGB Cube Constellations (`[3,3,1]` / `[3,2,2]` / `[3,1,3]`):**
-   - `C8` (8 RGB corners, cyclic Green-balanced rotation across 3 codewords), `C4` (maximal-distance even-parity RGB tetrahedron `{K, C, M, Y}` with `R⊕G⊕B = 0` and exact Log-Sum-Exp MAP demapping), and `C2` (pure B&W for thermal printers & severe defocus).
-5. **Local Unmixing + 2D-Gradient Semi-Blind Wiener + Turbo ISI + Coherent Soft-LLR Fusion:**
-   - Per-tile IRLS `3×4` affine color/lighting unmixing on 8 calibration swatches, 2D spatial+chromatic+illumination-gradient `(∂I/∂u, ∂I/∂v)` Wiener MMSE trained on the 136 blue-noise Fibonacci pilots (attenuates periodic moiré aliasing), **Turbo Soft-ISI Cancellation (MMSE-PIC ↔ QC-LDPC)**, and **Coherent Multi-Shot Soft-LLR Combining (MRC)** on Nano/Strip (up to +3 dB SNR gain per independent noisy shot).
+Comparing total symbol areas without normalizing for payload bytes, error-correction level, and quiet-zone rules is misleading. Below are **exact normalized `mod² / byte`** figures (interior active grid vs. standard quiet zone), plus the critical physical variable **`px/mod`**:
+
+| Symbol (B&W unless noted) | Active Grid | Quiet Zone Rule | Total Area (`mod²`) | Payload (`B`) | **Normalized `mod² / B` (active / total)** | Notes & Honest Trade-Offs |
+| --- | --- | --- | --- | --- | --- | --- |
+| **DataMatrix ECC200 `12×12`** | `12×12` (`144`) | `1` mod outside (`14×14`) | `196` | `5` *(+7 ECC)* | **`28.8` / `39.2`** | Hard-decision RS; smallest pure-B&W symbol for tiny IDs. |
+| **DataMatrix ECC200 `16×16`** | `16×16` (`256`) | `1` mod outside (`18×18`) | `324` | `12` *(+12 ECC)* | **`21.3` / `27.0`** | Beats `Qlyph NANO-1 B&W` in pure B&W `mod²/B` (no color swatches / soft-decision pilots). |
+| **QR Code V1-L** *(7% ECC)* | `21×21` (`441`) | `4` mod outside (`29×29`) | `841` | `19` *(byte)* | **`23.2` / `44.3`** | Low ECC (7%), hard-decision RS. |
+| **QR Code V1-H** *(30% ECC)* | `21×21` (`441`) | `4` mod outside (`29×29`) | `841` | `9` *(byte)* | **`49.0` / `93.4`** | Comparable robustness to `NANO-1`: **`NANO-1 B&W` is `1.64×` denser active-vs-active (`30.0` vs `49.0`)** and `2.59×` total-vs-total *(note: NANO uses a `0.76`-mod outer margin vs QR's `4`-mod QZ)*. |
+| **`Qlyph NANO-1` B&W** | `15.5×15.5` (`240`) | `~0.76` mod outer (`17×17`) | `289` | `8` *(Polar `K/N = 5/8`)* | **`30.0` / `36.1`** | Carries 8 swatches + Fibonacci pilots + `0.52`-mod inner moat for blur/color compatibility. |
+| **`Qlyph NANO-1` C4** *(2 b/m)* | `15.5×15.5` (`240`) | `~0.76` mod outer (`17×17`) | `289` | `18` | **`13.3` / `16.1`** | 2× gain comes primarily from 4-color constellation (`2 b/m`) + Polar L=8. |
+| **QR Code V40-L** *(7% ECC)* | `177×177` (`31,329`) | `4` mod outside (`185×185`) | `34,225` | `2,953` | **`10.6` / `11.6`** | Hard-decision B&W (`0.754` net bits/mod active). |
+| **JAB Code C8** *(ISO/IEC 23634)* | `~3 b/m` raw | `0`–`2` mod | varies | `~1.35–1.75` net b/m *(ISO/IEC 23634 LDPC rates `0.45–0.65`)* | **`4.6–5.9` total** | Multi-color LDPC reference (ISO/IEC 23634); Qlyph's realistic gain at equal 8-color depth is **~20–35%** from lower intra-tile overhead (`8.13%`), Wiener/Turbo ISI, and Cauchy MDS — not 20×! |
+| **`Qlyph MACRO` C8** *(Rate 2/3..5/6)* | `60×60` (`1×1`, LDPC only) .. `750×612` (`16×13`) | `1.0` mod outer + `1.6` mod inner moat | `3,600` .. `459,000` | `1.14–1.95` net b/m | **`4.1–7.0` total** | Soft-decision Wi-Fi-class QC-LDPC + outer `G=48` Cauchy MDS (on `≥ 2×1` boards; `1×1` has inner LDPC only) + 136 spiral pilots + 32 swatches. |
+
+> **Quiet-Zone & Thermal-Printer Note:** `NANO`/`STRIP` embed a thin `~0.76`-mod outer quiet margin and `0.52`-mod inner moat (`scale ≥ 4 px/mod` recommended; at `203 dpi` thermal printing with 2–3 dots/mod, sub-module rails quantize to integer dots, while the **interior data module grid** is strictly integer-aligned). Adding a `2–4` mod external margin in print layouts is still good practice on cluttered packaging.
 
 ---
 
-## Verified Test Matrix (Headless Microsoft Edge)
+## 2. Aspect Ratio, `px/mod`, and Realistic Smartphone Limits
 
-- **`web/check.py --full` (26 / 26 PASS):**
-  - `STRIP` `27×11` B&W & `47×11` C4+shadow; `NANO` `17×17..37×37` incl. `5.0 px` blur @ `960 px` (`~0.09×` module pitch on `17×17`, `~0.44×` pitch on `110×110` Macro), `40°+38°` tilt at `42%` frame, `20%` cropped corner + flash glare (5-gon reconstruction), **Coherent Soft-LLR Multi-Shot Fusion**.
-  - `MACRO` lossless (`C4/C8/C2`), S1–S10 double-JPEG 4:2:0 photo-of-photo torture, **S11** aged/yellowed 38%-contrast sepia + coffee ring stain + 18% torn corner, **S12** multi-photo tile fusion, and Dense PNG `160 KiB` & `1 MiB`.
-- **`web/check_dual.py --full --ui` (7 / 7 PASS):** 16 KiB & 48 KiB High-Contrast Dual (PNG lossless + 2× JPEG photo reads + full Studio UI flow).
-- **`web/benchmark.py` (13 / 13 PASS):** measured end-to-end 2× JPEG 4:2:0 photo-of-photo recoveries from `27×11` B&W EAN-13 up to `616×616` 64 KiB incompressible random (`196/196` saddle anchors).
+- **Rectangular Aspect Gain (Linear Resolution — what governs decodability!):**
+  - Exact Fibonacci tile pairs in `MACRO_GRIDS[0..15]` are **`1×1, 2×1, 3×2, 5×3, 8×5, 13×8`** (intermediate capacity steps `4×2, 4×3, 6×4, 7×4, 9×6, 10×6, 11×7, 14×9, 16×10, 16×13` bridge smoothly between Fibonacci pairs).
+  - Compared to a `1:1` square code of equal module count, a `φ = 1.618` rectangular board gains **`+4.8%` linear resolution** (`+9.9%` pixel area) on a **4:3 default smartphone photo sensor**, and **`+27.2%` linear resolution** (`+61.8%` pixel area) on a **16:9** crop/screen. On the largest `16×13` (`750×612`, aspect `1.225`) board, the linear gain is **`+10.7%`** on both 4:3 and 16:9.
+- **Physical Resolution (`px/mod`) & Practical Smartphone Ceiling:**
+  - `C8` (8 RGB cube corners) requires **`≥ 4–5 px/mod`** under JPEG 4:2:0 (whose `2×2` chroma subsampling halves color resolution).
+  - On a standard **12 MP (`4000×3000`) smartphone** with the code spanning `70%` of frame width (`2800 px`), the practical ceiling for handheld `C8` is **`~400–550` modules wide** (`~16–40 KiB` incompressible). Larger boards (`612×382` at `5.2 px/mod`, `750×612` at `4.8 px/mod` in our `3200–3600 px` synthetic tests) require full-frame close-up capture, 24–48 MP sensors, or flatbed/document scanners — they are **not** readable at `42%` frame width on a 12 MP phone.
+- **Numeric Packing Note:** Base-10 `BigInt` packing achieves `3.322 bits/digit` (matching QR's `3.33 bits/digit` 10-bit/3-digit mode). For EAN-13 specifically, dropping the redundant 13th GS1 check digit would allow `12` digits in `5 B + 1 B = 6 B` (currently stored generically as `13` digits in `7 B`).
+
+---
+
+## 3. Measured QC-LDPC FER, Confidence Bounds & Burst-Erasure Behavior
+
+`ldpc.js` implements **IEEE 802.11n/ac (Wi-Fi)-class QC-LDPC (`N = 1944, Z = 81, nb = 24`, dual-diagonal)** with pre-allocated zero-GC scratch buffers and Layered Normalized Min-Sum BP (`maxIter = 32`).
+- **Tanner Graph Girth:** **`0` four-cycles** verified programmatically across all 4 rates (`girth ≥ 6`).
+- **AWGN Monte Carlo (`11,781` frames summed across the 13 SNR points in the table below, plus `1,500` additional frames at `5.2 dB` = `13,281` total across 14 points; `0` undetected errors):**
+
+| Rate | Binary Shannon Limit | $E_b/N_0$ (dB) | Measured Failures / Frames | Point FER & **95% Upper Bound (Rule of 3)** | Avg Iters | Pure JS BP / Block (V8 desktop) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `1/2` | `0.19 dB` | `1.5` / `2.0` / `2.5` | `35/581` · `0/800` · `0/800` | `6.02×10⁻²` · **`< 3.75×10⁻³`** · **`< 3.75×10⁻³`** | `10.9 → 4.4` | `2.05 → 0.82 ms` |
+| `2/3` | `1.06 dB` | `2.2` / `2.7` / `3.2` | `14/800` · `0/800` · `0/800` | `1.75×10⁻²` · **`< 3.75×10⁻³`** · **`< 3.75×10⁻³`** | `7.4 → 3.1` | `1.56 → 0.75 ms` |
+| `3/4` | `1.63 dB` | `2.8` / `3.3` / `3.8` | `8/800` · `0/800` · `0/800` | `1.00×10⁻²` · **`< 3.75×10⁻³`** · **`< 3.75×10⁻³`** | `5.4 → 2.4` | `1.12 → 0.58 ms` |
+| `5/6` | `2.36 dB` | `3.2` / `3.7` / `4.2` / `4.7` | `37/300` · `3/1500` · `0/1500` · `0/1500` | `1.23×10⁻¹` · `2.00×10⁻³` · **`< 2.00×10⁻³`** · **`< 2.00×10⁻³`** | `9.4 → 1.75` | `1.55 → 0.35 ms` |
+
+- **Burst-Occlusion & Genuine 2D Golden-Stride Interleaving (No i.i.d. Extrapolation!):** In real photography, failures are dominated by **spatially correlated bursts** (stains, glare, torn corners, motion blur) and detection/focus loss — **not** i.i.d. AWGN bit flips. Every multi-tile board (`≥ 2×1`; single-tile `1×1` uses inner QC-LDPC only) maps physical tile `(tx, ty)` via the **2D coprime Golden-Stride bijection** `slot = ((ty*cols + tx) * stride) mod (cols*rows)` (`gcd(stride, N) = 1`, `stride ≈ N/φ`, e.g. `129` for `16×13 = 208`) with round-robin stripe assignment `stripe = slot % stripes(k)` (`G = 48`). This disperses **30% contiguous horizontal bands (`S14`)** and **30% compact circular stains (`S15`)** evenly across all Cauchy MDS stripes (deterministically recoverable up to `+60%` = `37.5%` total destroyed tiles), while **Huber-IRLS pilot weighting** prevents localized scratches on the spiral from biasing Wiener noise estimation.
+- **Latency & Local `file://` Caveat:** Pure single-thread V8 BP takes `~0.35–0.43 ms/block` at photo SNR. On the largest `16×13 C8` board (`208 tiles × 3 = 624` total codewords; `390–567` active codewords needed before early-exit depending on `+60%..+10%` Cauchy parity), total pure BP time is **`~140–270 ms`** on desktop V8 (~`400–800 ms` single-thread on mid-range mobile). Note that Web Workers spawned from `file://` require Blob URLs (supported in Chromium/Edge, restricted in some browsers), and `crypto.subtle` requires a Secure Context (`https://`, `localhost`, or Chromium/Firefox `file://`).
+
+---
+
+## 4. Cryptographic Authentication (`Qlyph-AUTH`): Honest Threat Model
+
+`Qlyph-AUTH` (`0xE1` HMAC-SHA256 with `2-byte keyId`, `0xE2` ECDSA P-256 with `4-byte keyId`) uses native WebCrypto with domain separation, **LEB128 varint payload lengths** (no 255-byte cap — works on multi-KiB MACRO payloads!), and an explicit **1-byte `flags` bitmask** (`bit 0 = HAS_EXP` 4 B Unix timestamp, `bit 1 = HAS_NONCE` 4 B monotonic counter — independently combinable without magic-number overloading):
+
+- **What it DOES prevent:** **Forgery & Quishing (URL/payload substitution)** — altering even 1 byte invalidates the signature. Setting `HAS_NONCE` enables strict stateful anti-replay; `HAS_EXP` limits validity windows *(note: expiry alone does NOT prevent replay within the validity window, and offline `Date.now()` cannot be trusted on a clock-tampered device!)*.
+- **What it does NOT prevent alone:** **Physical cloning / photocopying** of a valid sticker onto a counterfeit product (requires server-side serial tracking or online challenge-response).
+- **Symmetric vs. Asymmetric:** Use **`ECDSA P-256` (`0xE2`)** for public verification and distributed robot fleets (a compromised verifier holds only the public key). Reserve **`HMAC-SHA256` (`0xE1`)** strictly for closed single-verifier / HSM systems.
+- **PKI Scope:** `keyId` (`2 B` HMAC / `4 B` ECDSA) is a compact lookup hint; key distribution, trust roots, and revocation (CRL/OCSP/DNSSEC-DANE) must be managed by the verifying application — a green badge is only as trustworthy as its external trust store and revocation policy.
+
+---
+
+## 5. Synthetic Test Suite (Headless Microsoft Edge — Own Encoder → Own Decoder)
+
+> **Honest Scope:** The automated tests below validate synthetic end-to-end recoveries (`captureSeries` double JPEG 4:2:0, perspective, blur, sepia aging, mirror/selfie, burst occlusions, low-`px/mod`) against Qlyph's own encoder→decoder. Physical 203/300 dpi prints photographed with multiple phones and head-to-head comparisons against `ZXing` / `libdmtx` / `jabcode` on identical printed targets remain the necessary next empirical step.
+
+- **`web/check.py --full` (`34 / 34` PASS):** `STRIP` `27×11` (horizontal & 90° vertical) & `47×11` C4 + shadow; `NANO` `17×17..37×37` incl. **low-resolution `8 & 12 px/mod` shelf-distance + Mirror/Selfie $D_4$ (`N12`)**, `5.0 px` blur @ `56 px/mod`, `40°+38°` tilt at `42%` frame, `20%` cropped corner 5-gon, **Variance-Weighted Soft-LLR Multi-Shot Combining**, **ECDSA P-256 & HMAC + varint >255 B + tamper & `HAS_EXP`/`HAS_NONCE` rejection (`N10`)**; `MACRO` lossless + `S1–S15` (incl. sepia 38% + coffee stain + 18% torn corner, multi-photo fusion, Macro Mirror/Selfie $D_4$, **`S14` 30% horizontal band burst**, **`S15` 30% compact circular stain**); Dense `160 KiB` & `1 MiB`.
+- **`web/check_dual.py --full --ui` (`7 / 7` PASS):** High-Contrast Dual (`94.1%` Michelson contrast) + Studio UI.
+- **`web/benchmark.py` (`13 / 13` PASS):** `27×11` (`40 px/mod`), `17×17` (`56 px/mod`), `21×21` (`51 px/mod`), `152×106` (`9.5 px/mod`), `244×152` (`7.4 px/mod`), `428×290` (`5.6 px/mod`), `612×382` (`5.2 px/mod`), `750×612` (`4.8 px/mod`).
+
+---
+
+## 6. Separate Digital Container Mode: `Qlyph Dense PNG` & `Dual` (NOT an Optical Code!)
+
+For large offline file archival (beyond the optical ceiling), Qlyph includes a **separate digital steganographic PNG container** (`dense.js`) that streams `IDAT` blocks directly to `Blob` chunks (never allocating a full-resolution preview `<canvas>`). **Automated CI currently verifies round-trips up to `1 MiB`** (larger multi-MiB streaming files are supported architecturally via `G = 48` striping and chunked Blobs, pending dedicated `64 MiB+` soak benchmarks):
+- **Standard 24-bit RGB8 PNG (`12 payload bits/px`)** and **48-bit RGB16 PNG (`40 payload bits/px`)**: in RGB16, `39` payload bits occupy the `13 LSBs` of R, G, B plus `1` payload bit in the XOR parity of the 3 MSBs `(x⊕y⊕z)&1`, leaving `8` effective visual bits/px for the $O(1)$ analytical Fibonacci Golden Spiral carrier *(note: the MSB parity constraint introduces a payload-dependent `±1` MSB step = `12.5%` full-scale dither on one channel, so the visual carrier is not pixel-exact)*. Block integrity & `GF(256)` Cauchy MDS striping (`G = 48`) live at the `13×5` pixel tile level (`320 B` data/parity + `4 B` CRC-32 + `1 B` pad).
+- **Critical Caveat:** **Dense PNG is a lossless digital file container, NOT a printable/photographable optical code.** Opening and re-saving a Dense RGB16 PNG in any 8-bit image editor, viewer, or messaging app **silently strips the 13 LSBs and destroys the payload**.
+
+---
 
 ## Run & Verify
 
 ```sh
-python web/build.py                   # Builds portable offline studio (~1.60 MiB)
-python web/check.py --full            # 26 end-to-end tests (Strip, Nano, Soft-LLR, Macro torture, aged/torn, dense)
+python web/build.py                   # Builds portable offline studio (~1.61 MiB)
+python web/check.py --full            # 34 end-to-end synthetic tests (Strip, Nano, 8-12 px/mod, Mirror/Selfie, Auth varint/flags, 30% burst S14/S15, Dense)
 python web/check_dual.py --full --ui  # High-Contrast Dual + Studio UI flow
-python web/benchmark.py               # 13-case Universal Benchmark (27x11 .. 616x616)
-node --test web/essentials.test.cjs
+python web/benchmark.py               # 13-case synthetic benchmark
 ```
-
-## Android Library
-
-```kotlin
-val isOptical = BeyondCode.encode(context, bytes, output)
-val restored = BeyondCode.decode(context, input)
-check(bytes.contentEquals(restored))
-```
-
-Build with `./gradlew :android:testDebugUnitTest :android:assembleRelease`. See [FORMAT.md](FORMAT.md) for the complete binary and optical specification.
 
 ## License
 

@@ -432,12 +432,14 @@ function detectFrameQuads(Y,S,W,H){
 }
 
 // =========================================================================
-// Qlyph MACRO Format (Golay 24,12) & Diamond Lattice Anchor Mesh
+// Qlyph v4 MACRO Format (Golay 24,12) & Fibonacci Golden-Ratio Anchor Mesh (BORDER=6, FC=1.5)
 // =========================================================================
-function readFormatOnQuad(Y,W,H,quadObj,candSide){
- const gw=candSide*TILE_PITCH+BC03_BORDER*2;
- const FC=2.0, D=gw-2*FC;
- const fStart=Math.floor((gw-48)/2);
+function readFormatOnQuad(Y,W,H,quadObj,candGridIdx){
+ const [cols,rows]=MACRO_GRIDS[candGridIdx];
+ const gw=cols*TILE_PITCH+BC03_BORDER*2, gh=rows*TILE_PITCH+BC03_BORDER*2;
+ const FC=1.85, Dw=gw-2*FC, Dh=gh-2*FC;
+ const fStep=Math.min(2.0,(Math.min(gw,gh)-16.0)/24), fSpan=24*fStep;
+ const fStartX=(gw-fSpan)*0.5, fStartY=(gh-fSpan)*0.5;
  const sideXor=[golayEncode(0),golayEncode(1),golayEncode(2),golayEncode(3)];
  let best=null;
  const quad=quadObj.ord;
@@ -446,6 +448,13 @@ function readFormatOnQuad(Y,W,H,quadObj,candSide){
   if(orient&4)[q[1],q[3]]=[q[3],q[1]];
   const rot=orient&3;
   const ord=[q[rot],q[(rot+1)&3],q[(rot+2)&3],q[(rot+3)&3]];
+  // Skip orientations whose measured aspect ratio disagrees wildly with cols/rows!
+  if(cols!==rows){
+   const eW=0.5*(Math.hypot(ord[1].x-ord[0].x,ord[1].y-ord[0].y)+Math.hypot(ord[2].x-ord[3].x,ord[2].y-ord[3].y));
+   const eH=0.5*(Math.hypot(ord[3].x-ord[0].x,ord[3].y-ord[0].y)+Math.hypot(ord[2].x-ord[1].x,ord[2].y-ord[1].y));
+   const asp=eW/Math.max(1,eH), tAsp=Dw/Dh;
+   if(Math.max(asp/tAsp,tAsp/asp)>2.4)continue;
+  }
   const proj=quadHomography(ord);
   if(!proj)continue;
   const comb=new Float32Array(24);
@@ -454,24 +463,23 @@ function readFormatOnQuad(Y,W,H,quadObj,candSide){
    const raw=new Float32Array(24), ref=new Float32Array(24);
    let inBounds=0;
    for(let i=0;i<24;i++){
-    const a=fStart+i*2+1.0;
+    const ax=fStartX+(i+0.5)*fStep, ay=fStartY+(i+0.5)*fStep;
     let vSum=0, cnt=0, wSum=0, wCnt=0;
-    for(const dt of [-0.45,0,0.45]){
+    for(const dt of [-0.35,0,0.35]){
      let mx, my;
-     if(s===0){mx=a;my=6.0+dt;}
-     else if(s===1){mx=gw-6.0-dt;my=a;}
-     else if(s===2){mx=gw-a;my=gw-6.0-dt;}
-     else{mx=6.0+dt;my=gw-a;}
-     const pt=proj((mx-FC)/D,(my-FC)/D);
+     if(s===0){mx=ax;my=5.1+dt;}
+     else if(s===1){mx=gw-5.1-dt;my=ay;}
+     else if(s===2){mx=gw-ax;my=gh-5.1-dt;}
+     else{mx=5.1+dt;my=gh-ay;}
+     const pt=proj((mx-FC)/Dw,(my-FC)/Dh);
      if(pt.x>=1&&pt.y>=1&&pt.x<W-2&&pt.y<H-2){vSum+=sampleLum(Y,W,H,pt.x,pt.y);cnt++;}
     }
-    // Sample local pure white isolation moat (rows/cols 3..4) right outside each Golay bar -> 100% shadow-immune!
     let wx, wy;
-    if(s===0){wx=a;wy=3.85;}
-    else if(s===1){wx=gw-3.85;wy=a;}
-    else if(s===2){wx=gw-a;wy=gw-3.85;}
-    else{wx=3.85;wy=gw-a;}
-    const wpt=proj((wx-FC)/D,(wy-FC)/D);
+    if(s===0){wx=ax;wy=3.5;}
+    else if(s===1){wx=gw-3.5;wy=ay;}
+    else if(s===2){wx=gw-ax;wy=gh-3.5;}
+    else{wx=3.5;wy=gh-ay;}
+    const wpt=proj((wx-FC)/Dw,(wy-FC)/Dh);
     if(wpt.x>=1&&wpt.y>=1&&wpt.x<W-2&&wpt.y<H-2){wSum+=sampleLum(Y,W,H,wpt.x,wpt.y);wCnt++;}
     if(cnt){raw[i]=vSum/cnt;ref[i]=wCnt?wSum/wCnt:200;inBounds++;}else{raw[i]=NaN;ref[i]=200;}
    }
@@ -496,23 +504,22 @@ function readFormatOnQuad(Y,W,H,quadObj,candSide){
   if(!validSides)continue;
   const decG=golayDecodeSoft(comb);
   const parsed=parseFormat12(decG.val);
-  if(!parsed||parsed.side!==candSide||parsed.sideId!==0)continue;
+  if(!parsed||parsed.gridIdx!==candGridIdx||parsed.sideId!==0)continue;
   if(decG.ratio<0.48)continue;
   const score=(decG.score/validSides)*decG.ratio*(1+0.12*validSides);
   if(!best||score>best.score){
-   best={...parsed,quad:ord,proj,gw,D,FC,score,ratio:decG.ratio,margin:decG.margin/validSides,validSides,missing:quadObj.missing};
+   best={...parsed,quad:ord,proj,gw,gh,Dw,Dh,FC,score,ratio:decG.ratio,margin:decG.margin/validSides,validSides,missing:quadObj.missing};
   }
  }
  return best;
 }
 // Snap one invisible 2x2 Photogrammetric Checkerboard Saddle Crossing (■□/□■) at (mx, my) in grid space!
-// Blur-invariant zero-crossing: TL(-0.5,-0.5)=dark, BR(+0.5,+0.5)=dark, TR(+0.5,-0.5)=white, BL(-0.5,+0.5)=white!
-function snapAnchor(Y,W,H,proj,mx,my,gw,D,searchRad=0.85){
- const FC=2.0;
- const u0=(mx-FC)/D, v0=(my-FC)/D;
+function snapAnchor(Y,W,H,proj,mx,my,Dw,Dh,searchRad=0.85){
+ const FC=1.85;
+ const u0=(mx-FC)/Dw, v0=(my-FC)/Dh;
  const center=proj(u0,v0);
  if(center.x<3||center.y<3||center.x>=W-3||center.y>=H-3)return null;
- const pU=proj((mx+1-FC)/D,v0), pV=proj(u0,(my+1-FC)/D);
+ const pU=proj((mx+1-FC)/Dw,v0), pV=proj(u0,(my+1-FC)/Dh);
  const jxx=pU.x-center.x, jxy=pU.y-center.y, jyx=pV.x-center.x, jyy=pV.y-center.y;
  const evalScore=(ou,ov)=>{
   const q=(du,dv)=>sampleLum(Y,W,H,center.x+(du+ou)*jxx+(dv+ov)*jyx,center.y+(du+ou)*jxy+(dv+ov)*jyy);
@@ -534,14 +541,15 @@ function snapAnchor(Y,W,H,proj,mx,my,gw,D,searchRad=0.85){
 }
 function findMacroBoards(Y,W,H,frameQuads){
  const anchorCheck=(hit)=>{
-  const g=hit.gw, d=hit.D, b=BC03_BORDER, s=hit.side;
-  const pts=[[b,b],[g-b,b],[g-b,g-b],[b,g-b]];
-  if(s>=2){
-   const m1=Math.floor(s/2), m2=Math.min(s-1,Math.max(1,s-m1));
-   pts.push([b+m1*TILE_PITCH,b],[b,b+m1*TILE_PITCH],[g-b,b+m1*TILE_PITCH],[b+m1*TILE_PITCH,g-b],[b+m1*TILE_PITCH,b+m1*TILE_PITCH],[b+m2*TILE_PITCH,b+m1*TILE_PITCH]);
+  const {gw,gh,Dw,Dh,cols,rows}=hit, b=BC03_BORDER;
+  const pts=[[b,b],[gw-b,b],[gw-b,gh-b],[b,gh-b]];
+  if(cols>=2){
+   const mx1=Math.floor(cols/2), my1=Math.max(1,Math.floor(rows/2));
+   pts.push([b+mx1*TILE_PITCH,b],[b+mx1*TILE_PITCH,gh-b]);
+   if(rows>=2)pts.push([b,b+my1*TILE_PITCH],[gw-b,b+my1*TILE_PITCH],[b+mx1*TILE_PITCH,b+my1*TILE_PITCH]);
   }
   let ok=0;
-  for(const [mx,my] of pts){const a=snapAnchor(Y,W,H,hit.proj,mx,my,g,d);if(a&&a.score>=10)ok++;}
+  for(const [mx,my] of pts){const a=snapAnchor(Y,W,H,hit.proj,mx,my,Dw,Dh);if(a&&a.score>=10)ok++;}
   return ok/pts.length;
  };
  const out=[];
@@ -549,20 +557,22 @@ function findMacroBoards(Y,W,H,frameQuads){
   const q=frameQuads[qi];
   const eW=0.5*(Math.hypot(q.ord[1].x-q.ord[0].x,q.ord[1].y-q.ord[0].y)+Math.hypot(q.ord[2].x-q.ord[3].x,q.ord[2].y-q.ord[3].y));
   const eH=0.5*(Math.hypot(q.ord[3].x-q.ord[0].x,q.ord[3].y-q.ord[0].y)+Math.hypot(q.ord[2].x-q.ord[1].x,q.ord[2].y-q.ord[1].y));
-  if(Math.max(eW,eH)>Math.min(eW,eH)*2.4)continue;
-  // Frame rail on Macro is 1.8 modules thick -> pxPerMod ≈ thickness / 1.8.
-  const estGw=q.thickness>0?Math.sqrt(q.area)/(q.thickness/1.8)+4:0;
-  const estSide=estGw>30?Math.max(1,Math.min(MAX_OPTICAL_SIDE,Math.round((estGw-BC03_BORDER*2)/TILE_PITCH))):0;
-  const sidesToTry=estSide
-   ?[0,-1,1,-2,2,-3,3,4,-4,5,-5].map(d=>estSide+d).filter(s=>s>=1&&s<=MAX_OPTICAL_SIDE)
-   :Array.from({length:MAX_OPTICAL_SIDE},(_,i)=>i+1);
-  const seenS=new Set(sidesToTry);
-  for(let s=1;s<=MAX_OPTICAL_SIDE;s++)if(!seenS.has(s))sidesToTry.push(s);
+  const qAsp=Math.max(eW,eH)/Math.max(1,Math.min(eW,eH));
+  if(qAsp>3.2)continue;
+  // Estimate gridIdx by frame thickness (1.7 mod) + area!
+  const estAreaMods=q.thickness>0?q.area/((q.thickness/1.7)*(q.thickness/1.7)):0;
+  const gOrder=Array.from({length:MACRO_GRIDS.length},(_,i)=>i).sort((a,b)=>{
+   const [ca,ra]=MACRO_GRIDS[a], [cb,rb]=MACRO_GRIDS[b];
+   const aa=(ca*TILE_PITCH+BC03_BORDER*2)*(ra*TILE_PITCH+BC03_BORDER*2);
+   const ab=(cb*TILE_PITCH+BC03_BORDER*2)*(rb*TILE_PITCH+BC03_BORDER*2);
+   if(estAreaMods>900)return Math.abs(Math.log(aa/estAreaMods))-Math.abs(Math.log(ab/estAreaMods));
+   return a-b;
+  });
   let best=null;
-  for(const s of sidesToTry){
-   const hit=readFormatOnQuad(Y,W,H,q,s);
+  for(const gi of gOrder){
+   const hit=readFormatOnQuad(Y,W,H,q,gi);
    if(!hit)continue;
-   if(s===1&&hit.ratio<0.60)continue;
+   if(gi===0&&hit.ratio<0.60)continue;
    const ancFrac=anchorCheck(hit);
    if(ancFrac<0.18)continue;
    const totalScore=hit.score*(0.3+1.5*ancFrac);
@@ -575,19 +585,19 @@ function findMacroBoards(Y,W,H,frameQuads){
  return out;
 }
 function buildAnchorMesh(Y,W,H,board){
- const {side,gw,D,quad}=board, FC=2.0;
+ const {cols,rows,gw,gh,Dw,Dh,quad}=board, FC=1.85;
  let proj=board.proj;
- const fCoords=[[FC,FC],[gw-FC,FC],[gw-FC,gw-FC],[FC,gw-FC]];
- const snapGrid=Array.from({length:side+1},()=>new Array(side+1).fill(null));
+ const fCoords=[[FC,FC],[gw-FC,FC],[gw-FC,gh-FC],[FC,gh-FC]];
+ const snapGrid=Array.from({length:rows+1},()=>new Array(cols+1).fill(null));
  for(let pass=0;pass<2;pass++){
   const snapped=[];
-  for(let i=0;i<4;i++)snapped.push({u:(fCoords[i][0]-FC)/D,v:(fCoords[i][1]-FC)/D,x:quad[i].x,y:quad[i].y,w:6});
-  for(let ty=0;ty<=side;ty++)for(let tx=0;tx<=side;tx++){
+  for(let i=0;i<4;i++)snapped.push({u:(fCoords[i][0]-FC)/Dw,v:(fCoords[i][1]-FC)/Dh,x:quad[i].x,y:quad[i].y,w:6});
+  for(let ty=0;ty<=rows;ty++)for(let tx=0;tx<=cols;tx++){
    const mx=BC03_BORDER+tx*TILE_PITCH, my=BC03_BORDER+ty*TILE_PITCH;
-   const hit=snapAnchor(Y,W,H,proj,mx,my,gw,D,0.85);
+   const hit=snapAnchor(Y,W,H,proj,mx,my,Dw,Dh,0.85);
    if(hit){
     snapGrid[ty][tx]=hit;
-    snapped.push({u:(mx-FC)/D,v:(my-FC)/D,x:hit.x,y:hit.y,w:1});
+    snapped.push({u:(mx-FC)/Dw,v:(my-FC)/Dh,x:hit.x,y:hit.y,w:1});
    }
   }
   if(snapped.length>=6){
@@ -603,16 +613,16 @@ function buildAnchorMesh(Y,W,H,board){
    }
   }
  }
- const nodes=Array.from({length:side+1},()=>new Array(side+1));
+ const nodes=Array.from({length:rows+1},()=>new Array(cols+1));
  let matched=0;
- for(let ty=0;ty<=side;ty++)for(let tx=0;tx<=side;tx++){
+ for(let ty=0;ty<=rows;ty++)for(let tx=0;tx<=cols;tx++){
   const mx=BC03_BORDER+tx*TILE_PITCH, my=BC03_BORDER+ty*TILE_PITCH;
-  const pred=proj((mx-FC)/D,(my-FC)/D);
+  const pred=proj((mx-FC)/Dw,(my-FC)/Dh);
   let hit=snapGrid[ty][tx];
-  const stepPt=proj((mx+1-FC)/D,(my-FC)/D);
+  const stepPt=proj((mx+1-FC)/Dw,(my-FC)/Dh);
   const modPx=Math.hypot(stepPt.x-pred.x,stepPt.y-pred.y);
   if(!hit||Math.hypot(hit.x-pred.x,hit.y-pred.y)>Math.max(2.2,modPx*1.15)){
-   hit=snapAnchor(Y,W,H,proj,mx,my,gw,D);
+   hit=snapAnchor(Y,W,H,proj,mx,my,Dw,Dh);
   }
   if(hit&&Math.hypot(hit.x-pred.x,hit.y-pred.y)<=Math.max(2.0,modPx*1.1)){
    nodes[ty][tx]={x:hit.x,y:hit.y};matched++;
@@ -717,37 +727,42 @@ function unmixTile(sampled,colorMode){
  }
  return {uR,uG,uB};
 }
-function measurePilotStats(planes,colorMode,N,PAD){
- const {uR,uG,uB}=planes;
- let eR=0, eG=0, eB=0, corr=0;
+function measurePilotStats(planes,colorMode,N,PAD,tmap){
+ const {uR,uG,uB}=planes, {pilotU,pilotV,pilotSeed}=tmap;
+ // Huber-weighted robust noise estimator: localized scratches/stains on spiral pilots are automatically downweighted!
+ let eR=0, eG=0, eB=0, wSum=0, corr=0;
  for(let i=0;i<TILE_PILOTS;i++){
-  const k=(TILE_PILOT_V[i]+PAD)*N+(TILE_PILOT_U[i]+PAD);
-  const c=pilotColor(TILE_PILOT_SEED[i],colorMode);
+  const k=(pilotV[i]+PAD)*N+(pilotU[i]+PAD);
+  const c=pilotColor(pilotSeed[i],colorMode);
   const tR=((c>>2)&1)?-1:1, tG=((c>>1)&1)?-1:1, tB=(c&1)?-1:1;
   const dR=uR[k]-tR, dG=uG[k]-tG, dB=uB[k]-tB;
-  eR+=dR*dR;eG+=dG*dG;eB+=dB*dB;
+  const e2=dR*dR+dG*dG+dB*dB;
+  const wt=e2>1.5?1/(1+(e2-1.5)*2.0):1.0;
+  eR+=wt*dR*dR;eG+=wt*dG*dG;eB+=wt*dB*dB;wSum+=wt;
   corr+=uR[k]*tR+uG[k]*tG+uB[k]*tB;
  }
- const clampV=v=>Math.max(0.06,Math.min(4.0,v/TILE_PILOTS));
+ const denom=Math.max(16,wSum);
+ const clampV=v=>Math.max(0.06,Math.min(4.0,v/denom));
  return {vR:clampV(eR),vG:clampV(eG),vB:clampV(eB),corr:corr/(TILE_PILOTS*3)};
 }
 function logAdd(a,b){return a>b?a+Math.log1p(Math.exp(b-a)):b+Math.log1p(Math.exp(a-b))}
-function demapTileLlrs(planes,stats,colorMode,N,PAD){
- const {uR,uG,uB}=planes;
+function demapTileLlrs(planes,stats,colorMode,N,PAD,tmap){
+ const {uR,uG,uB}=planes, {dataU,dataV}=tmap;
  const sR=2/stats.vR, sG=2/stats.vG, sB=2/stats.vB;
  const nCw=colorMode+1;
  const llrs=Array.from({length:nCw},()=>new Float32Array(LDPC_N));
  if(colorMode===0){
   const out=llrs[0];
-  for(let m=0;m<LDPC_N;m++)out[m]=uG[(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD)]*sG;
+  for(let m=0;m<LDPC_N;m++)out[m]=uG[(dataV[m]+PAD)*N+(dataU[m]+PAD)]*sG;
   return llrs;
  }
  if(colorMode===1){
   const l0=llrs[0], l1=llrs[1];
   for(let m=0;m<LDPC_N;m++){
-   const k=(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD);
+   const k=(dataV[m]+PAD)*N+(dataU[m]+PAD);
    const r=uR[k]*sR*0.5, g=uG[k]*sG*0.5, b=uB[k]*sB*0.5;
-   const s00=r+g+b, s01=r-g-b, s10=-r+g-b, s11=-r-g+b;
+   // Quantum-Gold Gray-coded 3D Simplex [0(000), 1(001), 6(110), 3(011)]!
+   const s00=r+g+b, s01=r+g-b, s10=-r-g+b, s11=r-g-b;
    const b0=logAdd(s00,s01)-logAdd(s10,s11);
    const b1=logAdd(s00,s10)-logAdd(s01,s11);
    if(m&1){l1[m]=b0;l0[m]=b1;}else{l0[m]=b0;l1[m]=b1;}
@@ -756,7 +771,7 @@ function demapTileLlrs(planes,stats,colorMode,N,PAD){
  }
  const [l0,l1,l2]=llrs;
  for(let m=0;m<LDPC_N;m++){
-  const k=(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD);
+  const k=(dataV[m]+PAD)*N+(dataU[m]+PAD);
   const r=uR[k]*sR, g=uG[k]*sG, b=uB[k]*sB, r0=m%3;
   if(r0===0){l0[m]=r;l1[m]=g;l2[m]=b;}
   else if(r0===1){l1[m]=r;l2[m]=g;l0[m]=b;}
@@ -764,24 +779,9 @@ function demapTileLlrs(planes,stats,colorMode,N,PAD){
  }
  return llrs;
 }
-function tileKnownModules(colorMode){
- const list=[];
- for(let v=0;v<TILE_PITCH;v++)for(let u=0;u<TILE_PITCH;u++){
-  const idx=v*TILE_PITCH+u, kind=TILE_KIND[idx];
-  if(kind===3)continue;
-  let c;
-  if(kind===0)c=TILE_VAL[idx];
-  else if(kind===1)c=swatchColor(TILE_VAL[idx],colorMode);
-  else c=pilotColor(TILE_PILOT_SEED[TILE_VAL[idx]],colorMode);
-  list.push({u,v,tR:((c>>2)&1)?-1:1,tG:((c>>1)&1)?-1:1,tB:(c&1)?-1:1});
- }
- return list;
-}
-const KNOWN_CACHE=[null,null,null];
-function getKnownModules(colorMode){return KNOWN_CACHE[colorMode]||(KNOWN_CACHE[colorMode]=tileKnownModules(colorMode))}
-function wienerEqualize(planes,colorMode,N,PAD,extended=false){
+function wienerEqualize(planes,colorMode,N,PAD,tmap,extended=false){
  const {uR,uG,uB}=planes;
- const known=getKnownModules(colorMode);
+ const known=tmap.getKnown(colorMode);
  const spOffs=extended
   ?[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2]]
   :[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
@@ -820,14 +820,14 @@ function wienerEqualize(planes,colorMode,N,PAD,extended=false){
  if(colorMode===0){const eq=fitChannel(uG,uR,uB,'tG');return {uR:eq,uG:eq,uB:eq};}
  return {uR:fitChannel(uR,uG,uB,'tR'),uG:fitChannel(uG,uR,uB,'tG'),uB:fitChannel(uB,uR,uG,'tB')};
 }
-function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD){
- const nCw=colorMode+1, known=getKnownModules(colorMode);
+function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD,tmap){
+ const nCw=colorMode+1, known=tmap.getKnown(colorMode), {dataU,dataV}=tmap;
  const nbOffs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2]];
  const nNb=nbOffs.length;
  let curPlanes=initPlanes;
  for(let turbo=0;turbo<2;turbo++){
-  const st=measurePilotStats(curPlanes,colorMode,N,PAD);
-  const llrs=demapTileLlrs(curPlanes,st,colorMode,N,PAD);
+  const st=measurePilotStats(curPlanes,colorMode,N,PAD,tmap);
+  const llrs=demapTileLlrs(curPlanes,st,colorMode,N,PAD,tmap);
   const cwBytes=LDPC_INFO_BYTES[ldpcRate];
   const buf=new B(nCw*cwBytes), softPosts=[];
   let allOk=true, iters=0;
@@ -849,12 +849,13 @@ function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD){
   }
   const xR=new Float32Array(N*N), xG=new Float32Array(N*N), xB=new Float32Array(N*N);
   for(let m=0;m<LDPC_N;m++){
-   const k=(TILE_DATA_V[m]+PAD)*N+(TILE_DATA_U[m]+PAD);
+   const k=(dataV[m]+PAD)*N+(dataU[m]+PAD);
    if(colorMode===0){const e=Math.tanh(softPosts[0][m]*0.45);xR[k]=xG[k]=xB[k]=e;}
    else if(colorMode===1){
     const p0=softPosts[m&1][m], p1=softPosts[(m+1)&1][m];
-    const eR=Math.tanh(p0*0.45), eG=Math.tanh(p1*0.45);
-    xR[k]=eR; xG[k]=eG; xB[k]=eR*eG;
+    const eG=Math.tanh(p0*0.45), eB=Math.tanh(p1*0.45);
+    // Exact closed-form expected R for Quantum-Gold [0(000),1(001),6(110),3(011)]: bR=1 iff (b0=1,b1=0)!
+    xR[k]=1-0.5*(1-eG)*(1+eB); xG[k]=eG; xB[k]=eB;
    }else{
     const r0=m%3;
     xR[k]=Math.tanh(softPosts[r0][m]*0.45);
@@ -894,42 +895,42 @@ function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD){
   if(colorMode===0){const eq=cancelChannel(obsPlanes.uG,xG);curPlanes={uR:eq,uG:eq,uB:eq};}
   else curPlanes={uR:cancelChannel(obsPlanes.uR,xR),uG:cancelChannel(obsPlanes.uG,xG),uB:cancelChannel(obsPlanes.uB,xB)};
  }
- const stF=measurePilotStats(curPlanes,colorMode,N,PAD);
- const finalRes=unpackOpticalTile(demapTileLlrs(curPlanes,stF,colorMode,N,PAD),colorMode,ldpcRate,36);
+ const stF=measurePilotStats(curPlanes,colorMode,N,PAD,tmap);
+ const finalRes=unpackOpticalTile(demapTileLlrs(curPlanes,stF,colorMode,N,PAD,tmap),colorMode,ldpcRate,36);
  if(finalRes){finalRes.deblur=true;finalRes.turbo=true;}
  return finalRes;
 }
-function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,allowHeavy=true){
+function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy=true){
  const s1=sampleTileRgb(rgba,W,H,tileQuad,0,0,true);
  if(!s1)return null;
  const p1=unmixTile(s1,colorMode);
- const st1=measurePilotStats(p1,colorMode,s1.N,s1.PAD);
- let res=unpackOpticalTile(demapTileLlrs(p1,st1,colorMode,s1.N,s1.PAD),colorMode,ldpcRate,28);
+ const st1=measurePilotStats(p1,colorMode,s1.N,s1.PAD,tmap);
+ let res=unpackOpticalTile(demapTileLlrs(p1,st1,colorMode,s1.N,s1.PAD,tmap),colorMode,ldpcRate,28);
  if(res)return res;
  if(!allowHeavy)return null;
  const s2=s1.pxPerMod>=2.8?sampleTileRgb(rgba,W,H,tileQuad,0,0,false):s1;
  const p2=s2===s1?p1:unmixTile(s2,colorMode);
- const eq3=wienerEqualize(p2,colorMode,s2.N,s2.PAD,false);
- const st3=measurePilotStats(eq3,colorMode,s2.N,s2.PAD);
- res=unpackOpticalTile(demapTileLlrs(eq3,st3,colorMode,s2.N,s2.PAD),colorMode,ldpcRate,34);
+ const eq3=wienerEqualize(p2,colorMode,s2.N,s2.PAD,tmap,false);
+ const st3=measurePilotStats(eq3,colorMode,s2.N,s2.PAD,tmap);
+ res=unpackOpticalTile(demapTileLlrs(eq3,st3,colorMode,s2.N,s2.PAD,tmap),colorMode,ldpcRate,34);
  if(res){res.deblur=true;return res;}
- const eq5=wienerEqualize(p2,colorMode,s2.N,s2.PAD,true);
- res=turboEqualizeDecode(p2,eq5,colorMode,ldpcRate,s2.N,s2.PAD);
+ const eq5=wienerEqualize(p2,colorMode,s2.N,s2.PAD,tmap,true);
+ res=turboEqualizeDecode(p2,eq5,colorMode,ldpcRate,s2.N,s2.PAD,tmap);
  if(res)return res;
  let bestShift=[0,0], bestCorr=st1.corr, bestSamp=s2, bestUnm=p2;
  for(const [du,dv] of [[-0.28,0],[0.28,0],[0,-0.28],[0,0.28],[-0.25,-0.25],[0.25,0.25],[-0.25,0.25],[0.25,-0.25]]){
   const ss=sampleTileRgb(rgba,W,H,tileQuad,du,dv,false);
   if(!ss)continue;
   const uu=unmixTile(ss,colorMode);
-  const st=measurePilotStats(uu,colorMode,ss.N,ss.PAD);
+  const st=measurePilotStats(uu,colorMode,ss.N,ss.PAD,tmap);
   if(st.corr>bestCorr){bestCorr=st.corr;bestShift=[du,dv];bestSamp=ss;bestUnm=uu;}
  }
  if(bestShift[0]||bestShift[1]){
-  const eqS3=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,false);
-  res=unpackOpticalTile(demapTileLlrs(eqS3,measurePilotStats(eqS3,colorMode,bestSamp.N,bestSamp.PAD),colorMode,bestSamp.N,bestSamp.PAD),colorMode,ldpcRate,36);
+  const eqS3=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,tmap,false);
+  res=unpackOpticalTile(demapTileLlrs(eqS3,measurePilotStats(eqS3,colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,ldpcRate,36);
   if(res){res.deblur=true;return res;}
-  const eqS5=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,true);
-  res=turboEqualizeDecode(bestUnm,eqS5,colorMode,ldpcRate,bestSamp.N,bestSamp.PAD);
+  const eqS5=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,tmap,true);
+  res=turboEqualizeDecode(bestUnm,eqS5,colorMode,ldpcRate,bestSamp.N,bestSamp.PAD,tmap);
   if(res)return res;
  }
  return null;
@@ -945,30 +946,32 @@ async function scanPixels(img,collector,progress=()=>{}){
   const S=buildIntegral(Y,W,H);
   const tryDecodeBoard=async(brd)=>{
    if(!brd)return {anchors:0,quads:0,found:0,deblurred:0,board:0};
-   const {side,colorMode,ldpcRate}=brd;
+   const {gridIdx,cols,rows,colorMode,ldpcRate}=brd;
    const {nodes,matched}=buildAnchorMesh(Y,W,H,brd);
-   const total=side*side;
+   const maps=getBoardTileMaps(gridIdx);
+   const total=cols*rows;
    let found=0, deblurred=0;
    const failed=[];
-   for(let ty=0;ty<side;ty++){
-    for(let tx=0;tx<side;tx++){
+   for(let ty=0;ty<rows;ty++){
+    for(let tx=0;tx<cols;tx++){
      const q=[nodes[ty][tx],nodes[ty][tx+1],nodes[ty+1][tx+1],nodes[ty+1][tx]];
-     const tile=decodeTileFromQuad(rgba,W,H,q,colorMode,ldpcRate,false);
-     if(tile){if(collector.add(tile))found++;}else failed.push(q);
+     const tmap=maps[ty*cols+tx];
+     const tile=decodeTileFromQuad(rgba,W,H,q,colorMode,ldpcRate,tmap,false);
+     if(tile){if(collector.add(tile))found++;}else failed.push({q,tmap});
     }
-    progress((ty+1)/(side*2));
+    progress((ty+1)/(rows*2));
     await delay();
     if(isComplete())break;
    }
    if(!isComplete()&&failed.length){
     for(let i=0;i<failed.length;i++){
-     const tile=decodeTileFromQuad(rgba,W,H,failed[i],colorMode,ldpcRate,true);
+     const tile=decodeTileFromQuad(rgba,W,H,failed[i].q,colorMode,ldpcRate,failed[i].tmap,true);
      if(tile){if(collector.add(tile))found++;if(tile.deblur)deblurred++;}
      if(i%4===3){progress(0.5+0.5*(i+1)/failed.length);await delay();}
      if(isComplete())break;
     }
    }
-   return {anchors:matched,quads:total,found,deblurred,board:side,colorMode,ldpcRate};
+   return {anchors:matched,quads:total,found,deblurred,board:cols,cols,rows,colorMode,ldpcRate};
   };
   const qList=detectFrameQuads(Y,S,W,H);
   totalMarks+=qList.length;

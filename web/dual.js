@@ -8,20 +8,22 @@ function dualLayout(p,rate,board){
  if(!base.dense||board.dense)return null;
  const denseRate=rate!=null?rate:(p.k<1600?.25:1/12);
  const target=Math.ceil(p.k*(1+denseRate));
- // For very large archives preserve the streaming RGB16 layout.
  if(target>=24000)return {...base,dual:true};
- // RGB8 keeps every channel within 0..15 or 240..255 (~235/255 optical contrast!).
- const min=Math.sqrt((target+headerCount(target)+1)*216);
- const ideal=Math.max(board.w*2,Math.ceil(min/board.w)*board.w);
- const desired=ideal>min*1.26&&min>=2*board.w?min:ideal;
- const align=x=>Math.ceil(x/36)*36;
- for(const side of [align(desired),align(min),align(board.w)]){
-  if(side<board.w)continue;
-  const cols=side/18, rows=side/12, count=cols*rows, n=count-headerCount(count);
-  if(n<target||n>4*p.k+16)continue;
-  const pitch=1+side*3;
+ // Match the Fibonacci Golden-Ratio aspect (board.w : board.h) cleanly on 18x12 RGB8 dense tiles!
+ const asp=board.w/board.h;
+ const minArea=(target+headerCount(target)+1)*216;
+ const minW=Math.max(board.w,Math.sqrt(minArea*asp));
+ const idealW=Math.max(board.w*2,Math.ceil(minW/board.w)*board.w);
+ const desiredW=idealW>minW*1.26&&minW>=2*board.w?minW:idealW;
+ const alignW=x=>Math.ceil(x/18)*18, alignH=y=>Math.ceil(y/12)*12;
+ for(const w0 of [desiredW,minW,board.w]){
+  const w=alignW(Math.max(board.w,w0));
+  const h=alignH(Math.max(board.h,Math.round(w/asp)));
+  const cols=w/18, rows=h/12, count=cols*rows, n=count-headerCount(count);
+  if(n<target||n>4*p.k+32)continue;
+  const pitch=1+w*3;
   const bytesPNG=51+rows*(12+pitch*12+5*Math.ceil(pitch*12/65535));
-  return {dual:true,dense:true,depth:8,bits:12,dx:18,dy:12,w:side,h:side,cols,rows,count,scale:1,rate:denseRate,bytesPNG};
+  return {dual:true,dense:true,depth:8,bits:12,dx:18,dy:12,w,h,cols,rows,count,scale:1,rate:denseRate,bytesPNG};
  }
  return null;
 }
@@ -44,12 +46,13 @@ function dualImage(p,rate,copy,pref='auto',shape='auto',ratePref='auto'){
  const l=copy&&dualLayout(p,rate,copy.board);
  if(!l)return staticImage(p,layout(p,rate,pref,ratePref,false,shape));
  const board=copy.board;
- const side=Math.max(1,Math.min(4,Math.floor(Math.min(l.w,l.h)/board.w)))*board.w;
- const canvas=document.createElement('canvas');canvas.width=canvas.height=side;
+ const sc=Math.max(1,Math.min(4,Math.floor(Math.min(l.w/board.w,l.h/board.h))));
+ const cw=board.w*sc, ch=board.h*sc;
+ const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;
  optical(copy.pkg,board).paint(canvas);
- const rgb=canvas.getContext('2d').getImageData(0,0,side,side).data;
+ const rgb=canvas.getContext('2d').getImageData(0,0,cw,ch).data;
  canvas.width=canvas.height=1;
- return {...staticImage(p,l,{w:side,rgb}),copy};
+ return {...staticImage(p,l,{w:cw,h:ch,rgb}),copy};
 }
 // Deterministic synthetic library with incompressible filler in an unknown protobuf field.
 function dualExample(){

@@ -90,6 +90,75 @@ window.addEventListener('load', async () => {
                 if (!same(rec.file, enc.encode(url))) throw Error('nano soft fusion wrong bytes');
                 ++done;
             }
+            // N9 Mirror / Selfie (Horizontal Flip + 90-deg Rotation -> full Dihedral D4 verification on Quantum-Gold Nano!)
+            stage = 'N9 Nano 21x21 C4 Mirror/Selfie + 90deg D4';
+            {
+                const w = 960, srcC = canvasOf(w, w), flipC = canvasOf(w, w);
+                mUrl.paint(srcC);
+                const fctx = flipC.getContext('2d');
+                fctx.translate(w, 0); fctx.scale(-1, 1); fctx.drawImage(srcC, 0, 0);
+                const shot = await capturePass(flipC, 960, 90, 1.4, .03, .85, 707, {});
+                await verify(shot, enc.encode(url));
+            }
+            // N10 Native 2026 Anti-Quishing Crypto-Auth (ECDSA P-256 signed GS1 + HMAC Micro-Tag + Quishing Tamper Rejection!)
+            stage = 'N10 Anti-Quishing ECDSA P-256 & HMAC + Tamper Rejection';
+            {
+                const pSig = await packQuickText(gs1, 'ecdsa');
+                const mSig = optical(pSig, layout(pSig, null, 'auto'));
+                const shotSig = await captureSeries(mSig, 1280, -7, 1.2, true, {}, 100, 0, 0);
+                const cSig = new Collector();
+                await scanFile(shotSig, cSig, () => {});
+                if (!cSig.k || cSig.have !== cSig.k) throw Error('ECDSA signed scan failed');
+                const rSig = await cSig.recover();
+                if (rSig.text !== gs1 || !rSig.auth || rSig.auth.status !== 'verified' || rSig.auth.scheme !== 'ECDSA-P256') {
+                    throw Error('ECDSA verify failed: ' + JSON.stringify(rSig.auth));
+                }
+                // Tamper 1 byte of the inner payload -> MUST reject with status === 'invalid'!
+                const tampered = pSig.body.slice();
+                tampered[tampered.length - 1] ^= 1;
+                const rBad = await unpackQuickPayload(tampered);
+                if (!rBad.auth || rBad.auth.status !== 'invalid') throw Error('Quishing tamper was not rejected!');
+                // Expired timestamp -> MUST flag status === 'expired' (explicit flags bit 0 = HAS_EXP, bit 1 = HAS_NONCE!)
+                const pExp = await packQuickText(gs1, {scheme: 'ecdsa', exp: 1700000001, nonce: 1800000005});
+                const rExp = await unpackQuickPayload(pExp.body);
+                if (!rExp.auth || rExp.auth.status !== 'expired' || rExp.auth.nonce !== 1800000005) throw Error('Expired/nonce signature failed');
+                // Large (>255 B) payload signed via varint length (no 255-byte cap!)
+                const bigTxt = 'https://id.gs1.org/01/08001234567890?meta=' + 'Q'.repeat(420);
+                const bigWrapped = await QlyphAuth.wrap(enc.encode(bigTxt), {scheme: 'ecdsa', nonce: 1900000000});
+                const bigVer = await QlyphAuth.verify(bigWrapped[0], bigWrapped);
+                if (bigVer.auth.status !== 'verified' || bigVer.auth.nonce !== 1900000000 || bigVer.inner.length !== bigTxt.length) {
+                    throw Error('Large varint ECDSA verify failed');
+                }
+                // Compact HMAC-SHA256 Micro-Tag (+16 B, closed single-verifier) on EAN-13!
+                const pMac = await packQuickText(ean, 'hmac');
+                const mMac = optical(pMac, layout(pMac, null, 'auto'));
+                const shotMac = await captureSeries(mMac, 1080, 6, 1.4, true, {}, 100, 0, 0);
+                const cMac = new Collector();
+                await scanFile(shotMac, cMac, () => {});
+                const rMac = await cMac.recover();
+                if (rMac.text !== ean || !rMac.auth || rMac.auth.status !== 'verified' || rMac.auth.scheme !== 'HMAC-SHA256') {
+                    throw Error('HMAC verify failed');
+                }
+                ++done;
+            }
+            // N11 Vertical 90-deg Strip Barcode (D4 rotation on slim 27x11 strip!)
+            stage = 'N11 Qlyph STRIP 27x11 B&W 90deg vertical';
+            {
+                await verify(await captureSeries(mStripBw, 1080, 90, 1.4, true, {}, 100, 0, 0), enc.encode(ean));
+            }
+            // N12 Low-Resolution Shelf Distance Torture (8-12 px/mod on NANO B&W + C4 + Mirror/Selfie D4!)
+            stage = 'N12 Low-res NANO (8 & 12 px/mod, Mirror+90deg D4)';
+            {
+                // 17x17 B&W @ 136 px wide = exact 8.0 px/mod!
+                const c8 = canvasOf(136, 136); mEan.paint(c8);
+                await verify(await capturePass(c8, 136, 90, 0.3, .02, .88, 911, {}), enc.encode(ean));
+                // 21x21 Quantum-Gold C4 @ 252 px wide = exact 12.0 px/mod, Mirrored + 90 deg!
+                const c12 = canvasOf(252, 252), f12 = canvasOf(252, 252);
+                mUrl.paint(c12);
+                const fctx = f12.getContext('2d');
+                fctx.translate(252, 0); fctx.scale(-1, 1); fctx.drawImage(c12, 0, 0);
+                await verify(await capturePass(f12, 252, 90, 0.4, .02, .88, 912, {}), enc.encode(url));
+            }
         }
 
         // 1. Lossless PNG round trips across C4, C8, C2
@@ -123,20 +192,20 @@ window.addEventListener('load', async () => {
         stage = 'S11 aged yellowed faded stain';
         {
             const m = optical(p16k, layout(p16k, null, 'c4'));
-            const w = 2400, base = canvasOf(w, w);
+            const w = 2400, h = Math.round(w * m.h / m.w), base = canvasOf(w, h);
             m.paint(base);
             const ctx = base.getContext('2d', {willReadFrequently: true});
-            const im = ctx.getImageData(0, 0, w, w), d = im.data;
-            for (let y = 0; y < w; y++) for (let x = 0, o = y * w * 4; x < w; x++, o += 4) {
+            const im = ctx.getImageData(0, 0, w, h), d = im.data;
+            for (let y = 0; y < h; y++) for (let x = 0, o = y * w * 4; x < w; x++, o += 4) {
                 // Faded sepia parchment: compress contrast to ~40% + strong yellow/brown aging cast + coffee ring stain!
                 let r = d[o] * 0.42 + 95, g = d[o + 1] * 0.38 + 84, b = d[o + 2] * 0.30 + 58;
-                const dist = Math.hypot(x / w - 0.32, y / w - 0.65);
+                const dist = Math.hypot(x / w - 0.32, y / h - 0.65);
                 if (dist < 0.14) { const f = 0.55 + 0.45 * (dist / 0.14); r *= f * 1.05; g *= f * 0.85; b *= f * 0.6; }
                 d[o] = Math.min(255, r); d[o + 1] = Math.min(255, g); d[o + 2] = Math.min(255, b);
             }
             ctx.putImageData(im, 0, 0);
             // Tear off bottom-right 18% corner too!
-            ctx.fillStyle = '#3c342b'; ctx.fillRect(w * 0.82, w * 0.82, w * 0.18, w * 0.18);
+            ctx.fillStyle = '#3c342b'; ctx.fillRect(w * 0.82, h * 0.82, w * 0.18, h * 0.18);
             const shot = await capturePass(base, 2200, -7, 1.2, .05, .82, 555, {});
             await verify(shot, r16k);
         }
@@ -146,11 +215,11 @@ window.addEventListener('load', async () => {
         {
             const m = optical(p16k, layout(p16k, null, 'c8'));
             const mkDamaged = async (x0, x1) => {
-                const w = 2400, c = canvasOf(w, w);
+                const w = 2400, h = Math.round(w * m.h / m.w), c = canvasOf(w, h);
                 m.paint(c);
                 const ctx = c.getContext('2d');
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(w * x0, w * 0.12, w * (x1 - x0), w * 0.76);
+                ctx.fillRect(w * x0, h * 0.12, w * (x1 - x0), h * 0.76);
                 return capturePass(c, 2200, 3, 0.8, .04, .85, 333, {});
             };
             const pA = await mkDamaged(0.12, 0.52);
@@ -162,6 +231,45 @@ window.addEventListener('load', async () => {
             const rec = await col.recover();
             if (!same(r16k, rec.file)) throw Error('fusion wrong bytes');
             ++done;
+        }
+
+        // 4b. Mirror / Selfie + 90-deg Rotation on Golden-Ratio MACRO (full Dihedral D4!)
+        stage = 'S13 Macro Golden-Ratio Mirror/Selfie + 90deg D4';
+        {
+            const m = optical(pSmall, layout(pSmall, null, 'c4'));
+            const w = 1600, h = Math.round(w * m.h / m.w), srcC = canvasOf(w, h), flipC = canvasOf(w, h);
+            m.paint(srcC);
+            const fctx = flipC.getContext('2d');
+            fctx.translate(w, 0); fctx.scale(-1, 1); fctx.drawImage(srcC, 0, 0);
+            const shot = await capturePass(flipC, 1600, 90, 1.4, .04, .84, 808, {});
+            await verify(shot, demo);
+        }
+
+        // 4c. S14: 30% Contiguous Horizontal Band Occlusion on multi-stripe +60% Cauchy board (tests genuine 2D Golden-Stride!)
+        stage = 'S14 30% horizontal band burst occlusion (2D Golden-Stride)';
+        {
+            const m = optical(p40k, layout(p40k, .60, 'c8'));
+            const w = 3200, h = Math.round(w * m.h / m.w), c = canvasOf(w, h);
+            m.paint(c);
+            const ctx = c.getContext('2d');
+            // Obliterate a solid horizontal band covering 30% of the data field (keeping left/right border frame intact)
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(w * 0.05, h * 0.14, w * 0.90, h * 0.28);
+            await verify(await capturePass(c, 3200, 2, 0.5, .02, .88, 914, {}), r40k);
+        }
+
+        // 4d. S15: 30% Compact Circular Stain/Hole Occlusion on multi-stripe +60% Cauchy board!
+        stage = 'S15 30% compact circular stain occlusion (2D Golden-Stride)';
+        {
+            const m = optical(p40k, layout(p40k, .60, 'c8'));
+            const w = 3200, h = Math.round(w * m.h / m.w), c = canvasOf(w, h);
+            m.paint(c);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#3b2b1e';
+            ctx.beginPath();
+            ctx.arc(w * 0.52, h * 0.48, Math.sqrt(0.28 * w * h / Math.PI), 0, Math.PI * 2);
+            ctx.fill();
+            await verify(await capturePass(c, 3200, -3, 0.5, .02, .88, 915, {}), r40k);
         }
 
         // 5. Dense PNG round trips (160 KiB & 1 MiB incompressible)
@@ -201,7 +309,7 @@ def main():
     parser.add_argument("--full", action="store_true", help="Run all 12 bad-photo/photo-of-photo torture tests.")
     args = parser.parse_args()
     count = 10 if args.full else 4
-    expected = 9 + 3 + count + 2 + 2
+    expected = 14 + 3 + count + 5 + 2
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
         root = Path(scratch)
         test = root / "roundtrip.html"

@@ -62,8 +62,8 @@ let pkg, edition=rnd(), model, page='make', busy=false, collector=new Collector(
 let companion=null, sliderTimer, labFile=null, labModel=null;
 const out=$('output');
 const meta=[
- ['Qlyph · Il codice ottico universale.','Auto-scaling 33×13 / 21×21 → 772×772 · Polar 5G CA-SCL List-8, QC-LDPC, piloti Fibonacci e Turbo-Wiener foto-di-foto.'],
- ['Ripristina da PNG o foto Qlyph.','Carica il PNG originale oppure una o più foto (supporta fusione coerente Soft-LLR e foto-di-foto).'],
+ ['Qlyph · Il codice ottico universale.','Auto-scaling 27×11 / 17×17 → 748×748 · Cornice Ottagonale Chirale D4, Polar CA-SCL L=8, QC-LDPC & Anti-Quishing ECDSA P-256.'],
+ ['Ripristina da PNG o foto Qlyph.','Carica il PNG originale oppure una o più foto (supporta riflessi vetro/selfie, rotazione 360° e fusione coerente Soft-LLR).'],
  ['Laboratorio Foto-di-Foto Qlyph.','Simula doppia cattura JPEG 4:2:0, prospettiva 40°, blur, ombre e angoli tagliati.']
 ];
 const msg=t=>{$('feedback').textContent=t;$('feedback').hidden=!t};
@@ -88,6 +88,7 @@ $('help').onclick=()=>$('guide').showModal();$('close').onclick=()=>$('guide').c
 function redundancy(){const v=$('rate').value;return v==='auto'?null:+v}
 function profilePref(){return $('profile').value}
 function shapePref(){return $('shape')?.value||'auto'}
+function authPref(){return $('authMode')?.value||'none'}
 const canReduce=p=>!p.quick&&layout(p,null,'auto').dense&&/\.nyabk$/i.test(p.name)&&!isPartialName(p.name);
 function redraw(){
  const l=model=dualImage(pkg,redundancy(),companion,profilePref(),shapePref());
@@ -147,6 +148,7 @@ out.onpointerup=out.onpointercancel=out.onlostpointercapture=()=>drag=null;
  $('rate').onchange=()=>redraw();
 $('profile').onchange=()=>redraw();
 $('shape').onchange=()=>redraw();
+$('authMode').onchange=()=>{const v=$('quickText').value.trim();if(v&&!busy)task(()=>loadQuickText(v));};
 $('photoMode').onchange=()=>task(async()=>{
  const budget=+$('photoMode').value;
  try{
@@ -172,7 +174,7 @@ async function loadPayload(file,example=false){
  redraw();
 }
 async function loadQuickText(txt){
- const p=await packQuickText(txt);
+ const p=await packQuickText(txt,authPref());
  pkg=p;edition=rnd();companion=null;$('photoMode').value='0';
  $('name').textContent=p.quick?p.label:p.name;$('size').textContent=p.size+' B · Auto-scaled';
  redraw();
@@ -213,7 +215,28 @@ function state(){
   const showTxt=typeof answer.text==='string'&&answer.text.length>0;
   $('decodedTextWrap').hidden=!showTxt;
   if(showTxt)$('decodedText').textContent=answer.text;
- }else{$('decodedTextWrap').hidden=true}
+  const tb=$('trustBadge');
+  if(answer.auth){
+   tb.hidden=false;
+   const dom=answer.auth.domain?(' · Dominio: '+answer.auth.domain):'';
+   if(answer.auth.status==='verified'){
+    tb.className='trustBadge ok';
+    tb.textContent='✓ FIRMA VERIFICATA ('+answer.auth.scheme+' · '+answer.auth.issuer+' · ID '+answer.auth.keyId+dom+')';
+   }else if(answer.auth.status==='expired'){
+    tb.className='trustBadge bad';
+    tb.textContent='⚠ FIRMA SCADUTA — POSSIBILE REPLAY ('+answer.auth.scheme+' · ID '+answer.auth.keyId+dom+')';
+   }else if(answer.auth.status==='invalid'){
+    tb.className='trustBadge bad';
+    tb.textContent='⚠ FIRMA NON VALIDA — POSSIBILE QUISHING / MANOMISSIONE ('+answer.auth.scheme+' · ID '+answer.auth.keyId+dom+')';
+   }else{
+    tb.className='trustBadge warn';
+    tb.textContent='ℹ Firmato con chiave non in trust store ('+answer.auth.scheme+' · ID '+answer.auth.keyId+dom+')';
+   }
+  }else if(answer.domain){
+   tb.hidden=false;tb.className='trustBadge warn';
+   tb.textContent='⚠ Link non firmato · Verifica dominio prima di aprire: '+answer.domain;
+  }else{tb.hidden=true;}
+ }else{$('decodedTextWrap').hidden=true;$('trustBadge').hidden=true;}
 }
 $('copyText').onclick=async()=>{if(answer?.text)try{await navigator.clipboard.writeText(answer.text);$('copyText').textContent='Copiato!';setTimeout(()=>$('copyText').textContent='Copia testo recuperato',1400)}catch{}};
 $('convert').onclick=()=>{if(!answer)return;const f=new File([answer.file],answer.name);switchPage('make');task(()=>loadPayload(f))};

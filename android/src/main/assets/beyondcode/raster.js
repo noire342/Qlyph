@@ -1,20 +1,21 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-// Qlyph v4: Fibonacci Golden-Ratio Rectangular Architecture (BORDER=6, 100% solid integer pixels, 203 dpi ready!)
+// Qlyph v4: Fibonacci Golden-Ratio Rectangular Architecture (BORDER=7, 100% solid integer pixels, 203 dpi ready!)
 // + Mix A+B Visible Grand Fibonacci Golden Spiral & Tile Micro-Spirals carved at 0.00% extra overhead out of the 136 pilots/tile
 // + Quantum-Gold Palette B (Gray-coded 3D Simplex [0, 1, 6, 3]) + Chiral D4 Orthogonal Frame + 2x2 Saddle Crossings.
 const BC03_BORDER=BOARD_BORDER;
 const TILE_PILOTS=136;
-// Quantum-Gold Studio Palette (0..7 = 8 RGB cube corners; C4 = [0 Obsidian, 1 Quantum Indigo, 6 Solar Gold, 3 Electric Cyan]!):
-// Indigo [92,46,255] is tuned for CMYK printability (clearly brighter than black on matte paper) while preserving det=-1 3D simplex.
+// CMYK Print-Calibrated Palette (0..7 = JAB/Offset RGB cube corners; C4 = Regular Tetrahedron [0 K, 5 M, 6 Y, 3 C]):
+// C4 uses ONLY the 4 native CMYK printing inks [Obsidian K, Magenta M, Yellow Y, Cyan C] with +3 dB min distance!
 const RGB8=[
- [8,12,22],[92,46,255],[0,224,96],[0,232,252],
- [246,30,56],[236,20,212],[255,208,16],[248,250,254],
+ [8,12,22],[28,72,248],[0,208,88],[0,218,248],
+ [244,32,48],[234,16,204],[255,214,10],[248,250,254],
  [8,12,22],[255,255,255]
 ];
-// C4 Quantum-Gold Gray-coded 3D Simplex:
-// 00 -> 0 (000 Obsidian), 01 -> 1 (001 Quantum Indigo), 10 -> 6 (110 Solar Gold), 11 -> 3 (011 Electric Cyan).
-// Exact bit extraction: b0 = (c>>1)&1 (G), b1 = c&1 (B)!
-const C4_COLORS=[0,1,6,3];
+// C4 CMYK Regular-Tetrahedron Constellation (Gray-coded bits b0, b1):
+// 00 -> 0 (000 Obsidian K), 01 -> 5 (101 Process Magenta), 10 -> 6 (110 Process Yellow), 11 -> 3 (011 Process Cyan).
+// All 4 inks sit on the maximal equilateral tetrahedron inside RGB (d_min^2 = 8 vs 4: pure +3.0 dB gain!)
+// while leaving Pure White (7 = #F8FAFE) 100% exclusive for the Fibonacci Golden Spiral & Section dividers!
+const C4_COLORS=[0,5,6,3];
 const C2_COLORS=[0,7];
 // Eight 2x2 calibration swatches per 46x46 tile (8 * 4 = 32 modules/tile -> full-rank 3x4 affine color unmixing!).
 const TILE_SWATCHES=[
@@ -22,6 +23,10 @@ const TILE_SWATCHES=[
  [0,40,2],[4,44,5],[44,40,3],[40,44,4]
 ];
 function pilotColor(seedVal,colorMode){
+ const role=(seedVal>>4)&3;
+ if(role===1)return 7;                     // Pure Ceramic Pearl (#F8FAFE): zero collision in C4, razor-sharp lumen!
+ if(role===2)return 0;                     // Pure Obsidian (#080C16): high-contrast edge framing around spiral & dividers!
+ if(role===3)return colorMode===0?0:6;     // Solar Gold accent (#FFD010) in C4/C8 (Obsidian in B&W)
  if(colorMode===0)return (seedVal&1)?7:0;
  if(colorMode===1)return C4_COLORS[seedVal&3];
  return seedVal&7;
@@ -30,34 +35,81 @@ function swatchColor(rgbIdx,colorMode){
  if(colorMode===0)return (rgbIdx===0||rgbIdx===1||rgbIdx===2||rgbIdx===4)?0:7;
  return rgbIdx;
 }
-// Deterministic board-aware Mix A+B Tile Map Generator (cached per gridIdx 0..15):
-// Carves the sweeping Grand Fibonacci Golden Spiral + Golden-Section dividers (A) AND crisp paired tile micro-spirals (B)
-// exclusively from each tile's 136 pilot slots -> ZERO extra overhead (always 1944 LDPC data modules/tile!).
+// Deterministic board-aware Visible Golden Spiral + Golden-Section Divider Generator (cached per gridIdx 0..15):
+// Carves the sweeping Grand Fibonacci Golden Spiral + nested Golden-Section rectangles exclusively
+// from each tile's 136 pilot slots using role-encoded Pure White (#F8FAFE) + Obsidian (#080C16) ribbon
+// -> ZERO extra overhead (always exact 1944 LDPC data modules/tile!), unmissable at every density!
 const BOARD_TILE_CACHE=new Map();
 function getBoardTileMaps(gridIdx){
  if(BOARD_TILE_CACHE.has(gridIdx))return BOARD_TILE_CACHE.get(gridIdx);
  const [cols,rows]=MACRO_GRIDS[gridIdx], P=TILE_PITCH, dw=cols*P, dh=rows*P;
- // curveType: 0=none, 1=Obsidian(0), 2=SolarGold(6, C4 idx 2), 3=ElectricCyan(3, C4 idx 3)
- const curve=new Uint8Array(dw*dh);
- const plot=(x,y,t)=>{
-  if(x>=1&&x<dw-1&&y>=1&&y<dh-1&&(!curve[y*dw+x]||t>curve[y*dw+x]))curve[y*dw+x]=t;
+ // curveRole[idx] = 0:none, 1:White Core (p4/p5), 2:Obsidian Flank, 3:Gold Accent
+ // curvePrio[idx] = higher wins per-tile truncation (ensures core & golden sections NEVER get broken!)
+ const curveRole=new Uint8Array(dw*dh);
+ const curvePrio=new Uint8Array(dw*dh);
+ const plot=(x,y,role,prio)=>{
+  const xi=Math.round(x), yi=Math.round(y);
+  if(xi<1||xi>=dw-1||yi<1||yi>=dh-1)return;
+  const k=yi*dw+xi;
+  if(prio>curvePrio[k]){curvePrio[k]=prio;curveRole[k]=role;}
  };
+ let eyeX=(dw-1)*0.5, eyeY=(dh-1)*0.5;
  if(cols>=2){
-  // A-layer: Grand Golden-Section Rectangles + Sweeping Logarithmic Fibonacci Spiral across the whole board!
-  const x1=Math.round(dw/PHI), y1=Math.round(dh/PHI);
-  const x2=x1+Math.round((dw-x1)/PHI), y2=Math.round(y1/PHI);
-  for(let y=2;y<dh-2;y++){plot(x1,y,1);if((y&1)===0)plot(x1+1,y,2);}
-  for(let x=x1;x<dw-2;x++){plot(x,y1,1);if((x&1)===0)plot(x,y1+1,2);}
-  for(let y=2;y<y1;y++)plot(x2,y,1);
-  for(let x=x1;x<x2;x++)plot(x,y2,1);
-  const ex=x1+(x2-x1)*0.62, ey=y2+(y1-y2)*0.42;
-  const maxR=Math.hypot(dw,dh)*0.95;
-  for(let i=0;i<720;i++){
-   const th=i*0.020, r=1.5*Math.pow(PHI,th/(Math.PI*0.5));
+  // 1. Exact Fibonacci Golden-Section Rectangles (high-luminance Pure White double-core + Obsidian bank):
+  const x1=Math.round(dw*0.618034), y1=Math.round(dh*0.618034);
+  const x2=Math.round(dw*0.854102), y2=Math.round(dh*0.381966);
+  const x3=Math.round(x1+(x2-x1)*0.381966), y3=Math.round(y2+(y1-y2)*0.618034);
+  const thickLine=cols>=5;
+  const drawVLine=(x,ya,yb,major=true)=>{
+   for(let y=ya;y<=yb;y++){
+    plot(x,y,1,major?7:6);
+    if(thickLine&&major)plot(x+1,y,1,5);
+    plot(x-1,y,2,3);
+   }
+  };
+  const drawHLine=(y,xa,xb,major=true)=>{
+   for(let x=xa;x<=xb;x++){
+    plot(x,y,1,major?7:6);
+    if(thickLine&&major)plot(x,y+1,1,5);
+    plot(x,y-1,2,3);
+   }
+  };
+  drawVLine(x1,1,dh-2,true);
+  drawHLine(y1,x1,dw-2,true);
+  drawVLine(x2,1,y1,false);
+  drawHLine(y2,x1,x2,false);
+  if(cols>=5){drawVLine(x3,y2,y1,false);drawHLine(y3,x3,x2,false);}
+
+  // 2. Sweeping Continuous Logarithmic Fibonacci Golden Spiral radiating from the Golden Eye (ex, ey):
+  // Doubles as visual signature, channel pilot ribbon, internal super-bullseye & spiral bit-order origin!
+  eyeX=x1+(x2-x1)*0.62; eyeY=y2+(y1-y2)*0.42;
+  const maxR=Math.hypot(dw,dh)*0.98;
+  plot(eyeX,eyeY,3,9);plot(eyeX+1,eyeY,3,8);
+  let prevX=eyeX, prevY=eyeY, stepN=0;
+  for(let i=1;i<6000;i++){
+   const th=i*0.0045, r=1.35*Math.pow(PHI,th/(Math.PI*0.5));
    if(r>maxR)break;
-   const ux=Math.round(ex-r*Math.cos(th+0.5)), vy=Math.round(ey-r*Math.sin(th+0.5));
-   plot(ux,vy,1);
-   plot(ux+1,vy,2);
+   const cx=eyeX-r*Math.cos(th+0.5), cy=eyeY-r*Math.sin(th+0.5);
+   if(Math.hypot(cx-prevX,cy-prevY)<0.35&&i>10)continue;
+   prevX=cx; prevY=cy; stepN++;
+   const drdth=r*Math.log(PHI)/(Math.PI*0.5);
+   const tx=-(drdth*Math.cos(th+0.5)-r*Math.sin(th+0.5));
+   const ty=-(drdth*Math.sin(th+0.5)+r*Math.cos(th+0.5));
+   const tl=Math.hypot(tx,ty)||1, nx=-ty/tl, ny=tx/tl;
+   plot(cx,cy,stepN<8?3:1,9);
+   plot(cx+nx*0.92,cy+ny*0.92,1,8);
+   plot(cx-nx*0.95,cy-ny*0.95,2,4);
+   if(cols>=8)plot(cx+nx*1.85,cy+ny*1.85,1,7);
+   else if(cols>=5)plot(cx+nx*1.85,cy+ny*1.85,2,3);
+  }
+ }else{
+  // Single-tile 1x1 board: centered high-contrast Golden Spiral in Pure White + Obsidian
+  for(let i=0;i<900;i++){
+   const th=i*0.02, r=0.9*Math.pow(PHI,th/(Math.PI*0.5));
+   if(r>P*0.44)break;
+   const cx=eyeX-r*Math.cos(th+0.5), cy=eyeY-r*Math.sin(th+0.5);
+   plot(cx,cy,1,9);
+   plot(cx+1,cy,2,4);
   }
  }
  // Build exact per-tile maps (every tile has 4 anchors + 32 swatches + 136 pilots + 1944 data = 2116!).
@@ -73,33 +125,30 @@ function getBoardTileMaps(gridIdx){
    const [u0,v0,ci]=TILE_SWATCHES[s];
    for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const k=(v0+dy)*P+(u0+dx);kind[k]=1;val[k]=ci;}
   }
-  const pilots=[]; // [u, v, seedColor] where seedColor is C4 index 0..3 (or 0..7)
+  const pilots=[]; // [u, v, seedColor] where seedColor bits 4-5 encode Golden-Spiral role!
   const addPilot=(u,v,seed)=>{
    if(u<0||u>=P||v<0||v>=P||kind[v*P+u]!==3||pilots.length>=TILE_PILOTS)return false;
    kind[v*P+u]=2; pilots.push([u,v,seed]); return true;
   };
-  // 3a. Carve 100% unbroken board-wide Grand Golden Spiral + Golden-Section dividers right across tile seams (0.00% extra overhead!).
+  // 3a. Carve unbroken board-wide Grand Golden Spiral + Golden-Section dividers!
+  // Take highest priority layers in full; if the lowest included priority layer exceeds remaining budget,
+  // spread its samples evenly along the tile instead of chopping half the tile off!
   const ox=tx*P, oy=ty*P;
-  const curveCand=[];
+  const buckets=Array.from({length:10},()=>[]);
   for(let v=0;v<P;v++)for(let u=0;u<P;u++){
-   const ct=curve[(oy+v)*dw+(ox+u)];
-   if(ct>0&&kind[v*P+u]===3)curveCand.push([u,v,ct]);
+   const gk=(oy+v)*dw+(ox+u), rl=curveRole[gk];
+   if(rl>0&&kind[v*P+u]===3)buckets[curvePrio[gk]].push([u,v,rl]);
   }
-  const maxCurve=104;
-  if(curveCand.length<=maxCurve){
-   for(const [u,v,ct] of curveCand)addPilot(u,v,ct===2?2:0); // 2->Solar Gold(6), 0->Obsidian(0)
-  }else{
-   const step=curveCand.length/maxCurve;
-   for(let i=0;i<maxCurve;i++){const [u,v,ct]=curveCand[Math.floor(i*step)];addPilot(u,v,ct===2?2:0);}
-  }
-  // 3b. B-layer: Crisp paired Obsidian + Electric Cyan micro-spiral inside tiles with room (<36 curve pixels)!
-  if(pilots.length<36){
-   const nArms=cols===1?44:34;
-   for(let s=0;s<nArms&&pilots.length<92;s++){
-    const t=s/(nArms-1), ang=t*2.7*Math.PI, rad=2.2+(cols===1?17.5:14.5)*t;
-    const u=Math.round(mid+rad*Math.cos(ang)), v=Math.round(mid+rad*Math.sin(ang));
-    addPilot(u,v,0); // Obsidian backing pixel makes the Cyan spiral pop crisply!
-    addPilot(u+1,v,cols===1?2:3); // Electric Cyan (3) on multi-tile, Solar Gold (2) on 1x1!
+  let rem=120;
+  for(let pr=9;pr>=1&&rem>0;pr--){
+   const b=buckets[pr]; if(!b.length)continue;
+   if(b.length<=rem){
+    for(const [u,v,rl] of b)addPilot(u,v,(rl<<4)|(rl===1?7:rl===3?6:0));
+    rem-=b.length;
+   }else{
+    const step=b.length/rem;
+    for(let i=0;i<rem;i++){const [u,v,rl]=b[Math.floor(i*step)];addPilot(u,v,(rl<<4)|(rl===1?7:rl===3?6:0));}
+    rem=0;
    }
   }
   // 3c. Fill remaining pilots up to exact TILE_PILOTS=136 via Golden-Angle Phyllotaxis, balancing all colors (esp. Indigo=1 & Cyan=3)!
@@ -133,13 +182,24 @@ function getBoardTileMaps(gridIdx){
    pilotU[i]=pilots[i][0]; pilotV[i]=pilots[i][1]; pilotSeed[i]=pilots[i][2];
    val[pilotV[i]*P+pilotU[i]]=i;
   }
-  // 4. Remaining exact 1944 modules are LDPC data positions!
-  const dataU=new Uint8Array(LDPC_N), dataV=new Uint8Array(LDPC_N);
-  let di=0;
+  // 4. Remaining exact 1944 modules are ordered along the Fibonacci Golden Spiral outward from the Golden Eye!
+  // This naturally disperses linear thermal/optical bursts AND radiates LDPC info bits outward along the spiral!
+  const freePts=[];
+  const invLogPhi=1/Math.log(PHI), invHalfPi=1/(Math.PI*0.5);
   for(let v=0;v<P;v++)for(let u=0;u<P;u++){
-   if(kind[v*P+u]===3){val[v*P+u]=di;dataU[di]=u;dataV[di]=v;di++;}
+   if(kind[v*P+u]!==3)continue;
+   const gx=ox+u-eyeX, gy=oy+v-eyeY, rr=Math.hypot(gx,gy);
+   const turn=(((Math.atan2(gy,gx)+0.5)*invHalfPi)-Math.log(Math.max(0.75,rr))*invLogPhi)%4;
+   const sp=((turn%4)+4)%4;
+   freePts.push({u,v,key:Math.floor(rr/2.2)*8+sp*2});
   }
-  requireOk(di===LDPC_N,'Mappa tile Qlyph non valida');
+  freePts.sort((a,b)=>a.key-b.key||(a.v-b.v)||(a.u-b.u));
+  requireOk(freePts.length===LDPC_N,'Mappa tile Qlyph non valida');
+  const dataU=new Uint8Array(LDPC_N), dataV=new Uint8Array(LDPC_N);
+  for(let di=0;di<LDPC_N;di++){
+   const {u,v}=freePts[di];
+   val[v*P+u]=di;dataU[di]=u;dataV[di]=v;
+  }
   // Precompute known-module lists per colorMode (for fast Wiener & Turbo ISI!).
   const knownByCm=[null,null,null];
   const getKnown=(cm)=>{

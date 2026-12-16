@@ -139,6 +139,13 @@ window.addEventListener('load', async () => {
                 if (rMac.text !== ean || !rMac.auth || rMac.auth.status !== 'verified' || rMac.auth.scheme !== 'HMAC-SHA256') {
                     throw Error('HMAC verify failed');
                 }
+                // Unknown-key rejection: a cryptographically valid signature whose keyId is absent
+                // from the trust store must surface 'untrusted_key' (never silently trusted).
+                const foreign = await QlyphAuth.generateKeyPair('Foreign Untrusted CA');
+                const foreignWrapped = await QlyphAuth.wrap(enc.encode(gs1), foreign);
+                QlyphAuth.trustStore.delete(foreign.keyIdHex);
+                const rForeign = await QlyphAuth.verify(foreignWrapped[0], foreignWrapped);
+                if (!rForeign.auth || rForeign.auth.status !== 'untrusted_key') throw Error('Unknown key was not flagged untrusted!');
                 ++done;
             }
             // N11 Vertical 90-deg Strip Barcode (D4 rotation on slim 27x11 strip!)
@@ -158,6 +165,12 @@ window.addEventListener('load', async () => {
                 const fctx = f12.getContext('2d');
                 fctx.translate(252, 0); fctx.scale(-1, 1); fctx.drawImage(c12, 0, 0);
                 await verify(await capturePass(f12, 252, 90, 0.4, .02, .88, 912, {}), enc.encode(url));
+            }
+            // N13 Remaining D4 rotations (180 & 270 deg) on NANO C4 — completes the 0/90/180/270 set!
+            stage = 'N13 Nano 21x21 C4 180deg & 270deg D4 rotation';
+            {
+                await verify(await captureSeries(mUrl, 1080, 180, 1.4, true, {}, 100, 0, 0), enc.encode(url));
+                await verify(await captureSeries(mUrl, 1080, 270, 1.4, true, {}, 100, 0, 0), enc.encode(url));
             }
         }
 
@@ -306,10 +319,10 @@ def browser():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", type=Path)
-    parser.add_argument("--full", action="store_true", help="Run all 12 bad-photo/photo-of-photo torture tests.")
+    parser.add_argument("--full", action="store_true", help="Run all 10 switchable bad-photo/photo-of-photo torture tests (S1-S10).")
     args = parser.parse_args()
     count = 10 if args.full else 4
-    expected = 14 + 3 + count + 5 + 2
+    expected = 16 + 3 + count + 5 + 2
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
         root = Path(scratch)
         test = root / "roundtrip.html"

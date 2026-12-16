@@ -194,12 +194,13 @@ function refineEdgeLine(Y,W,H,pA,pB,cx,cy,minSide=0){
  const vx=pB.x-pA.x, vy=pB.y-pA.y, L=Math.hypot(vx,vy);
  if(L<16)return null;
  const span=minSide>0?minSide:L;
- let nx=-vy/L, ny=vx/L;
+ let nx=-vy/L, ny=vx/L, tx=vx/L, ty=vy/L;
+ const tang=Math.min(1.6,Math.max(0.5,span*0.02));
  const midX=(pA.x+pB.x)*0.5, midY=(pA.y+pB.y)*0.5;
  if(nx*(midX-cx)+ny*(midY-cy)<0){nx=-nx;ny=-ny;} // ensure (nx,ny) points OUTWARD
  // Bound normal search tightly to minSide so slim Strips (47x11) NEVER jump past the white moat into interior data!
  const maxS=Math.max(10,Math.min(120,span*0.24));
- const steps=Math.round(maxS*2), M=steps*2+1, prof=new Float32Array(M);
+ const steps=Math.round(maxS*2), M=steps*2+1, prof=new Float32Array(M), sm=new Float32Array(M);
  const peakSpan=Math.max(8,Math.min(steps-2,Math.round(maxS*1.65)));
  const pts=[], thicks=[];
  const NSAMP=23;
@@ -208,29 +209,32 @@ function refineEdgeLine(Y,W,H,pA,pB,cx,cy,minSide=0){
   const bx=pA.x+vx*t, by=pA.y+vy*t;
   if(bx<2||by<2||bx>=W-3||by>=H-3)continue;
   for(let k=0;k<M;k++){
-   const d=(k-steps)*0.5;
-   prof[k]=sampleLum(Y,W,H,bx+nx*d,by+ny*d);
+   const d=(k-steps)*0.5, px=bx+nx*d, py=by+ny*d;
+   // 3-tap tangential smoothing along the Frame rail: cuts Gaussian noise with zero orthogonal edge blur!
+   prof[k]=(sampleLum(Y,W,H,px-tx*tang,py-ty*tang)+sampleLum(Y,W,H,px,py)+sampleLum(Y,W,H,px+tx*tang,py+ty*tang))/3;
   }
+  sm[0]=prof[0]; sm[M-1]=prof[M-1];
+  for(let k=1;k<M-1;k++)sm[k]=0.25*prof[k-1]+0.5*prof[k]+0.25*prof[k+1];
   // Find the dark valley with MAXIMUM prominence (min(vOut, vIn) - vMin) so a pitch-dark tabletop outside
   // faded/aged sepia paper (where vOut=tabletop -> prominence 0!) NEVER hijacks the Frame rail!
   const limOut=Math.floor(steps*0.64), limIn=Math.max(6,Math.min(Math.floor(steps*0.36),Math.round(span*0.09)));
   let bestProm=9, iMin=-1, vMin=0, iOut=0, vOut=0, iIn=0, vIn=0;
   for(let k=steps-limIn;k<=steps+limOut;k++){
-   const vk=prof[k];
-   if(k>0&&prof[k-1]<vk)continue;
-   if(k<M-1&&prof[k+1]<=vk)continue;
+   const vk=sm[k];
+   if(k>0&&sm[k-1]<vk)continue;
+   if(k<M-1&&sm[k+1]<=vk)continue;
    let vo=vk, io=k;
    for(let j=k+1;j<=Math.min(M-1,k+peakSpan);j++){
-    if(prof[j]>vo){vo=prof[j];io=j;}
-    else if(vo-vk>10&&prof[j]<vo-5)break;
+    if(sm[j]>vo){vo=sm[j];io=j;}
+    else if(vo-vk>12&&sm[j]<vo-9)break;
    }
    let vi=vk, ii=k;
    for(let j=k-1;j>=Math.max(0,k-peakSpan);j--){
-    if(prof[j]>vi){vi=prof[j];ii=j;}
-    else if(vi-vk>10&&prof[j]<vi-5)break;
+    if(sm[j]>vi){vi=sm[j];ii=j;}
+    else if(vi-vk>12&&sm[j]<vi-9)break;
    }
    const prom=Math.min(vo,vi)-vk;
-   if(prom>bestProm){bestProm=prom;iMin=k;vMin=vk;iOut=io;vOut=vo;iIn=ii;vIn=vi;}
+   if(prom>bestProm){bestProm=prom;iMin=k;vMin=prof[k];iOut=io;vOut=vo;iIn=ii;vIn=vi;}
   }
   if(iMin<0)continue;
   const thrOut=(vOut+vMin)*0.5, thrIn=(vIn+vMin)*0.5;
@@ -385,8 +389,8 @@ function mergeFrameQuads(list){
  for(const q of list){
   let dup=false;
   for(const o of out){
-   const tol=Math.sqrt(o.area)*0.035;
-   // Two quads are duplicates ONLY if ALL 4 corners match within 3.5% (preserves exact 5-gon torn-corner quads alongside clipped 4-gons!).
+   const tol=Math.max(4,Math.min(12,Math.sqrt(o.area)*0.008));
+   // Two quads are duplicates ONLY if ALL 4 corners match within 0.8% / <=12px (never merge outer Frame with inner Moat/Data quads!).
    let allClose=true;
    for(let i=0;i<4;i++){
     let bestD=Infinity;
@@ -539,6 +543,63 @@ function snapAnchor(Y,W,H,proj,mx,my,Dw,Dh,searchRad=0.85){
  }
  return {x:center.x+fu*jxx+fv*jyx,y:center.y+fu*jxy+fv*jyy,score:fS};
 }
+// Golden-Spiral Super-Bullseye: scores D4 orientation & sub-pixel locks the Golden Eye + Golden-Section dividers!
+function measureGoldenSpiralScore(Y,W,H,proj,hit){
+ const {cols,rows,Dw,Dh}=hit, b=BC03_BORDER, dw=cols*TILE_PITCH, dh=rows*TILE_PITCH, FC=1.85;
+ if(cols<2)return 0.5;
+ const x1=Math.round(dw*0.618034), y1=Math.round(dh*0.618034);
+ const x2=Math.round(dw*0.854102), y2=Math.round(dh*0.381966);
+ const pairs=[];
+ for(let k=1;k<=7;k++){
+  const yy=Math.round((dh*k)/8);
+  pairs.push([x1,yy,x1-1,yy]);
+ }
+ for(let k=1;k<=5;k++){
+  const xx=Math.round(x1+((dw-x1)*k)/6);
+  pairs.push([xx,y1,xx,y1-1]);
+ }
+ const ex=x1+(x2-x1)*0.62, ey=y2+(y1-y2)*0.42;
+ for(let k=4;k<=11;k++){
+  const th=k*0.68, r=1.35*Math.pow(PHI,th/(Math.PI*0.5));
+  if(r>Math.min(dw,dh)*0.55)break;
+  const cx=ex-r*Math.cos(th+0.5), cy=ey-r*Math.sin(th+0.5);
+  const tx=Math.sin(th+0.5), ty=-Math.cos(th+0.5), nx=-ty, ny=tx;
+  pairs.push([cx,cy,cx-nx*1.1,cy-ny*1.1]);
+ }
+ let good=0, tot=0;
+ for(const [wx,wy,kx,ky] of pairs){
+  const pW=proj((b+wx+0.5-FC)/Dw,(b+wy+0.5-FC)/Dh), pK=proj((b+kx+0.5-FC)/Dw,(b+ky+0.5-FC)/Dh);
+  if(pW.x<1||pW.y<1||pW.x>=W-2||pW.y>=H-2||pK.x<1||pK.y<1||pK.x>=W-2||pK.y>=H-2)continue;
+  tot++;
+  if(sampleLum(Y,W,H,pW.x,pW.y)-sampleLum(Y,W,H,pK.x,pK.y)>=16)good++;
+ }
+ return tot?good/tot:0;
+}
+function snapGoldenSpiralGuides(Y,W,H,proj,board,snapped){
+ const {cols,rows,Dw,Dh}=board, b=BC03_BORDER, dw=cols*TILE_PITCH, dh=rows*TILE_PITCH, FC=1.85;
+ if(cols<2)return;
+ const x1=Math.round(dw*0.618034), y1=Math.round(dh*0.618034);
+ const snap1D=(gx,gy,dirX,dirY)=>{
+  const p0=proj((b+gx+0.5-FC)/Dw,(b+gy+0.5-FC)/Dh);
+  if(p0.x<3||p0.y<3||p0.x>=W-3||p0.y>=H-3)return;
+  let bestS=-1e9, bestD=0, mn=255, mx=0;
+  for(let d=-0.9;d<=0.91;d+=0.22){
+   const pw=proj((b+gx+dirX*d+0.5-FC)/Dw,(b+gy+dirY*d+0.5-FC)/Dh);
+   const pk=proj((b+gx+dirX*(d-0.95)+0.5-FC)/Dw,(b+gy+dirY*(d-0.95)+0.5-FC)/Dh);
+   if(pw.x<2||pk.x<2||pw.y<2||pk.y<2||pw.x>=W-2||pk.x>=W-2||pw.y>=H-2||pk.y>=H-2)continue;
+   const vw=sampleLum(Y,W,H,pw.x,pw.y), vk=sampleLum(Y,W,H,pk.x,pk.y);
+   if(vw>mx)mx=vw; if(vk<mn)mn=vk;
+   const s=vw-vk; if(s>bestS){bestS=s;bestD=d;}
+  }
+  if(bestS>=28&&mx-mn>=28){
+   const mx1=b+gx+dirX*bestD+0.5, my1=b+gy+dirY*bestD+0.5;
+   const pt=proj((mx1-FC)/Dw,(my1-FC)/Dh);
+   snapped.push({u:(b+gx+0.5-FC)/Dw,v:(b+gy+0.5-FC)/Dh,x:pt.x,y:pt.y,w:1.3});
+  }
+ };
+ for(let k=1;k<=6;k++)snap1D(x1,(dh*k)/7,1,0);
+ for(let k=1;k<=5;k++)snap1D(x1+((dw-x1)*k)/6,y1,0,1);
+}
 function findMacroBoards(Y,W,H,frameQuads){
  const anchorCheck=(hit)=>{
   const {gw,gh,Dw,Dh,cols,rows}=hit, b=BC03_BORDER;
@@ -553,7 +614,7 @@ function findMacroBoards(Y,W,H,frameQuads){
   return ok/pts.length;
  };
  const out=[];
- for(let qi=0;qi<Math.min(frameQuads.length,14);qi++){
+ for(let qi=0;qi<Math.min(frameQuads.length,32);qi++){
   const q=frameQuads[qi];
   const eW=0.5*(Math.hypot(q.ord[1].x-q.ord[0].x,q.ord[1].y-q.ord[0].y)+Math.hypot(q.ord[2].x-q.ord[3].x,q.ord[2].y-q.ord[3].y));
   const eH=0.5*(Math.hypot(q.ord[3].x-q.ord[0].x,q.ord[3].y-q.ord[0].y)+Math.hypot(q.ord[2].x-q.ord[1].x,q.ord[2].y-q.ord[1].y));
@@ -574,8 +635,9 @@ function findMacroBoards(Y,W,H,frameQuads){
    if(!hit)continue;
    if(gi===0&&hit.ratio<0.60)continue;
    const ancFrac=anchorCheck(hit);
-   if(ancFrac<0.18)continue;
-   const totalScore=hit.score*(0.3+1.5*ancFrac);
+   const spScore=measureGoldenSpiralScore(Y,W,H,hit.proj,hit);
+   if(ancFrac<0.18&&!(ancFrac>=0.08&&spScore>=0.48))continue;
+   const totalScore=hit.score*(0.3+1.3*ancFrac+0.4*spScore);
    if(!best||totalScore>best.totalScore)best={...hit,ancFrac,totalScore};
    if(best.ancFrac>=0.80&&best.ratio>0.72)break;
   }
@@ -600,6 +662,7 @@ function buildAnchorMesh(Y,W,H,board){
     snapped.push({u:(mx-FC)/Dw,v:(my-FC)/Dh,x:hit.x,y:hit.y,w:1});
    }
   }
+  snapGoldenSpiralGuides(Y,W,H,proj,board,snapped);
   if(snapped.length>=6){
    const h1=fitHomography(snapped,W,H);
    if(h1){
@@ -761,8 +824,8 @@ function demapTileLlrs(planes,stats,colorMode,N,PAD,tmap){
   for(let m=0;m<LDPC_N;m++){
    const k=(dataV[m]+PAD)*N+(dataU[m]+PAD);
    const r=uR[k]*sR*0.5, g=uG[k]*sG*0.5, b=uB[k]*sB*0.5;
-   // Quantum-Gold Gray-coded 3D Simplex [0(000), 1(001), 6(110), 3(011)]!
-   const s00=r+g+b, s01=r+g-b, s10=-r-g+b, s11=r-g-b;
+   // CMYK Regular Tetrahedron [0(000 K), 5(101 M), 6(110 Y), 3(011 C)] (+3 dB min Euclidean distance!)
+   const s00=r+g+b, s01=-r+g-b, s10=-r-g+b, s11=r-g-b;
    const b0=logAdd(s00,s01)-logAdd(s10,s11);
    const b1=logAdd(s00,s10)-logAdd(s01,s11);
    if(m&1){l1[m]=b0;l0[m]=b1;}else{l0[m]=b0;l1[m]=b1;}

@@ -244,7 +244,10 @@ function polarDecodeFast(channelLlrs,N,K,L=8){
  return rL?{...rL,list:L}:null;
 }
 
-// First-Order Reed-Muller RM(16,5) (d_min = 8, 32 Walsh-Hadamard codewords) for Nano format metadata!
+// First-Order Reed-Muller RM(16,5) coset (d_min = 8, 32 codewords) XOR D4-chiral mask RM16_MASK = 0x0b24!
+// Breaking RM(16,5)'s dihedral invariance guarantees >= 6 bit flips (corr <= 0.25) across ALL
+// wrong D4 / Strip orientations within a tier (>= 2 across different tiers) while keeping weight [5..11]!
+const RM16_MASK=0x0b24;
 const RM16_CW=new Uint16Array(32);
 for(let v=0;v<32;v++){
  let cw=0;
@@ -255,14 +258,18 @@ for(let v=0;v<32;v++){
  }
  RM16_CW[v]=cw;
 }
-function rm16Encode(v5){return RM16_CW[v5&31]}
+function rm16Encode(v5){return (RM16_CW[v5&31]^RM16_MASK)&0xffff}
 function rm16DecodeSoft(llrs16){
  let bestV=0, bestS=-1e9, secS=-1e9, maxS=0;
- for(let i=0;i<16;i++)maxS+=Math.abs(llrs16[i]);
+ const u=new Float32Array(16);
+ for(let i=0;i<16;i++){
+  u[i]=((RM16_MASK>>>(15-i))&1)?-llrs16[i]:llrs16[i];
+  maxS+=Math.abs(llrs16[i]);
+ }
  for(let v=0;v<32;v++){
   const cw=RM16_CW[v];
   let s=0;
-  for(let i=0;i<16;i++)s+=((cw>>>(15-i))&1)?-llrs16[i]:llrs16[i];
+  for(let i=0;i<16;i++)s+=((cw>>>(15-i))&1)?-u[i]:u[i];
   if(s>bestS){secS=bestS;bestS=s;bestV=v;}
   else if(s>secS)secS=s;
  }

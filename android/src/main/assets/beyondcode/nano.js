@@ -1,9 +1,9 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-// Qlyph NANO & STRIP (FRAME + Chevron Architecture — ZERO QR circles!):
-// Self-adapting 2D micro-glyphs (19x19, 23x23, 31x31, 39x39) & ultra-slim barcode ribbons (29x13, 49x13)
-// enclosed in a topologically isolated obsidian Frame + holographic Corner Chevrons,
-// powered by 5G NR CA-SCL List-8 Polar Codes, balanced Walsh-Hadamard RM(16,5),
-// local 3x4 RGB unmixing, Fibonacci pilots & Quantum-inspired Coherent Soft-LLR Multi-Shot Fusion.
+// Qlyph NANO & STRIP (Chiral D4 Orthogonal Frame — ZERO QR circles, ZERO JAB gaps!):
+// Self-adapting 2D micro-glyphs (17x17, 21x21, 29x29, 37x37) & ultra-slim barcode ribbons (27x11, 47x11)
+// enclosed in a topologically isolated obsidian Frame + Solar Gold Chiral D4 corner brackets,
+// powered by L=1->L=8 CA-SCL Polar Codes, D4-chiral coset RM(16,5) (0x0b24), visible Golden-Spiral pilots,
+// local 3x4 RGB unmixing & Variance-Weighted Soft-LLR Multi-Shot Combining.
 
 // 6 self-adapting ultra-compact integer-pixel micro-geometries (100% solid fill, ZERO thermal-printer aliasing!):
 // Gw = Sw + 4, Gh = Sh + 4: outer quiet [0..0.76], Chiral D4 Frame [0.76..1.48] (FC=1.12), white moat [1.48..2.0], data [2..G-2]!
@@ -24,6 +24,18 @@ function nanoPolarParams(tierIdx,colorMode){
 function nanoTotalPayloadBytes(tierIdx,colorMode){
  const p=nanoPolarParams(tierIdx,colorMode);
  return p.nCw*p.cwBytes;
+}
+// NANO pilot colour: low 3 bits = palette seed, bits 4-5 = Golden-Spiral role
+// (1 = spiral core with halo, 2 = halo, 3 = lone spiral core, 0 = plain phyllotaxis pilot).
+// The stroke deliberately borrows a hue the payload constellation never emits (pure white in C4),
+// so the Fibonacci spiral reads instantly instead of camouflaging into random data modules.
+// Every consumer (encoder, soft scanner, IRLS unmixing, Wiener equalizer) MUST use this helper.
+function nanoPilotColor(seedVal,colorMode){
+ const role=(seedVal>>4)&3;
+ if(!role)return pilotColor(seedVal&7,colorMode);
+ if(role===2)return colorMode===2?0:7;   // halo: white on B&W/C4, obsidian on C8
+ if(role===3)return colorMode===0?0:7;   // lone stroke: obsidian on B&W, white on C4/C8
+ return colorMode===0?0:6;               // paired stroke: obsidian on B&W, Solar Gold on C4/C8
 }
 // Deterministic spatial map for interior Sw x Sh of every Qlyph NANO & STRIP tier:
 // kind: 1 = RM(16,5) format bit, 2 = 8 RGB swatches, 3 = Fibonacci pilot, 4 = Polar data.
@@ -61,32 +73,90 @@ const NANO_MAPS=NANO_TIERS.map(t=>{
  for(let y=0;y<Sh;y++)for(let x=0;x<Sw;x++)if(kind[y*Sw+x]===4)free.push([x,y]);
  const nPilots=free.length-t.dataMods;
  requireOk(nPilots>=8,'Mappa Qlyph Nano/Strip non valida');
+ // Visible Grand Fibonacci Golden Spiral carved out of the pilot budget (0.00% capacity cost!),
+ // using the SAME logarithmic law as the MACRO grand spiral: r = r0 * PHI^(theta/(pi/2)).
+ // Cells are taken CONTIGUOUSLY along the sweep so they form one connected stroke: isolated
+ // same-colour dots would camouflage into the random payload, a connected run reads as a curve.
+ // Roles are stored in pilotSeed bits 4-5 and resolved per colour mode by nanoPilotColor().
  const pilots=[], phiAngle=2*Math.PI/(PHI*PHI), cx=(Sw-1)*0.5, cy=(Sh-1)*0.5;
- for(let k=0;pilots.length<nPilots&&k<nPilots*16;k++){
+ const paired=nPilots>=32;
+ const coreWant=Math.max(4,Math.floor(nPilots*(paired?.42:.80)));
+ const flat=t.strip?Sh/Sw:1, ex=t.strip?(Sw-1)*(1-1/PHI):(Sw-1)*0.58, ey=t.strip?(Sh-1)/PHI:(Sh-1)*0.44, maxR=Math.hypot(Sw,Sh)*.60;
+ const cand=[];
+ for(let i=0;i<4000;i++){
+  const th=i*.05, r=(paired?.85:.68)*Math.pow(PHI,th/(Math.PI*.5));
+  if(r>maxR)break;
+  const x=Math.round(ex-r*Math.cos(th+.5)), y=Math.round(ey-r*Math.sin(th+.5)*flat);
+  if(x<0||y<0||x>=Sw||y>=Sh||kind[y*Sw+x]!==4)continue;
+  const last=cand[cand.length-1];
+  if(last&&last[0]===x&&last[1]===y)continue;
+  cand.push([x,y]);
+ }
+ const NB=[[1,0],[0,1],[1,1],[-1,0],[0,-1],[1,-1],[-1,1],[-1,-1]];
+ // Roomy tiers get a contiguous outlined stroke. Even compact tiers keep a smooth connected arc
+ // around the Golden Eye instead of isolated dots, so the Fibonacci spiral reads cleanly everywhere.
+ const pick=[];
+ if(paired){
+  for(let i=0;i<cand.length&&pick.length<coreWant;i++)pick.push(i);
+ }else{
+  for(let i=0;i<cand.length&&pick.length<coreWant;i++)pick.push(i);
+ }
+ for(const i of pick){
+  const [x,y]=cand[i];
+  if(kind[y*Sw+x]!==4)continue;
+  kind[y*Sw+x]=3; pilots.push([x,y,6|((paired?1:3)<<4)]);
+  if(paired){
+   // Halo on the outward normal of the local tangent -> one continuously outlined stroke.
+   const pv=cand[Math.max(0,i-1)], nv=cand[Math.min(cand.length-1,i+1)];
+   let tx=nv[0]-pv[0], ty=nv[1]-pv[1];
+   const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
+   let nx=-ty, ny=tx;
+   if((x-ex)*nx+(y-ey)*ny<0){nx=-nx;ny=-ny;}
+   for(const [dx,dy] of [[Math.round(nx),Math.round(ny)],...NB]){
+    if(!dx&&!dy)continue;
+    const u=x+dx, v=y+dy;
+    if(u>=0&&v>=0&&u<Sw&&v<Sh&&kind[v*Sw+u]===4){kind[v*Sw+u]=3;pilots.push([u,v,7|(2<<4)]);break;}
+   }
+  }
+ }
+ // Remaining pilots: Golden-Angle Phyllotaxis with balanced colors for Wiener & variance estimation.
+ const counts=new Uint16Array(8);
+ for(const p of pilots)counts[p[2]&7]++;
+ const balanced=k=>{let best=k&7,bc=counts[best];for(let c=0;c<8;c++)if(counts[c]<bc){best=c;bc=counts[c];}counts[best]++;return best;};
+ for(let k=0;pilots.length<nPilots&&k<nPilots*24;k++){
   const r=Math.sqrt((k+0.5)/Math.max(1,nPilots));
   const x=Math.round(cx+r*(Sw*0.52)*Math.cos(k*phiAngle));
   const y=Math.round(cy+r*(Sh*0.52)*Math.sin(k*phiAngle));
   if(x<0||y<0||x>=Sw||y>=Sh||kind[y*Sw+x]!==4)continue;
-  kind[y*Sw+x]=3; pilots.push([x,y]);
+  kind[y*Sw+x]=3; pilots.push([x,y,balanced(k)]);
  }
  for(let i=0;i<free.length&&pilots.length<nPilots;i++){
   const [x,y]=free[i];
-  if(kind[y*Sw+x]===4){kind[y*Sw+x]=3;pilots.push([x,y]);}
+  if(kind[y*Sw+x]===4){kind[y*Sw+x]=3;pilots.push([x,y,balanced(i)]);}
  }
  const pilotU=new Uint8Array(pilots.length), pilotV=new Uint8Array(pilots.length), pilotSeed=new Uint8Array(pilots.length);
- let ps=0x85ebca6b^(Sw*31+Sh);
  for(let i=0;i<pilots.length;i++){
-  const [x,y]=pilots[i];
-  ps=(Math.imul(ps,1664525)+1013904223)>>>0;
-  pilotU[i]=x;pilotV[i]=y;pilotSeed[i]=(ps>>>24)&7;
+  const [x,y,sd]=pilots[i];
+  pilotU[i]=x;pilotV[i]=y;pilotSeed[i]=sd;
   val[y*Sw+x]=i;
  }
- const dataU=new Uint8Array(t.dataMods), dataV=new Uint8Array(t.dataMods);
- let di=0;
+ // 4. Order Polar payload bits along the logarithmic Golden Spiral outward from the Golden Eye!
+ const freePts=[];
+ const invLogPhi=1/Math.log(PHI), invHalfPi=1/(Math.PI*0.5);
  for(let y=0;y<Sh;y++)for(let x=0;x<Sw;x++){
-  if(kind[y*Sw+x]===4){val[y*Sw+x]=di;dataU[di]=x;dataV[di]=y;di++;}
+  if(kind[y*Sw+x]!==4)continue;
+  const gx=x-ex, gy=(y-ey)/(t.strip?flat:1), rr=Math.hypot(gx,gy);
+  const turn=(((Math.atan2(gy,gx)+0.5)*invHalfPi)-Math.log(Math.max(0.6,rr))*invLogPhi)%4;
+  const sp=((turn%4)+4)%4;
+  freePts.push({x,y,key:Math.floor(rr/1.4)*8+sp*2});
  }
- requireOk(di===t.dataMods,'Conteggio dati Qlyph Nano/Strip non valido');
+ freePts.sort((a,b)=>a.key-b.key||(a.y-b.y)||(a.x-b.x));
+ requireOk(freePts.length===t.dataMods,'Conteggio dati Qlyph Nano/Strip non valido');
+ const dataU=new Uint8Array(t.dataMods), dataV=new Uint8Array(t.dataMods);
+ for(let di=0;di<t.dataMods;di++){
+  const {x,y}=freePts[di];
+  val[y*Sw+x]=di;dataU[di]=x;dataV[di]=y;
+ }
  return {Sw,Sh,Gw:t.Gw,Gh:t.Gh,strip:t.strip,kind,val,fmtCoords,swCoords,pilotU,pilotV,pilotSeed,dataU,dataV};
 });
 
@@ -357,7 +427,7 @@ function buildNanoGrid(l){
   let col=9;
   if(k===1)col=((fmt16>>>(15-v))&1)?0:7;
   else if(k===2)col=swatchColor(v,colorMode);
-  else if(k===3)col=pilotColor(pilotSeed[v],colorMode);
+  else if(k===3)col=nanoPilotColor(pilotSeed[v],colorMode);
   else{
    if(colorMode===0)col=cws[0][v]?7:0;
    else if(colorMode===1)col=C4_COLORS[(cws[0][v*2]<<1)|cws[0][v*2+1]];
@@ -425,9 +495,137 @@ function nanoOptical(p,l){
  return {...l,w,h,scale,grid,paint,png};
 }
 // Decode Qlyph NANO & STRIP from candidate frame quads detected by detectFrameQuads()!
+// Uses chiral D4 corner scoring + pilot-MSE ranking + strict L=1 SC cascade BEFORE L=8 List decoding
+// so noisy/misaligned quads cannot yield rare 1/65536 CRC-16 false positives ahead of the true quad!
 async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
  let bestFrameSoft=null;
- for(let qi=0;qi<Math.min(frameQuads.length,20);qi++){
+ const FC=1.12, PAD=1;
+ const sampleFmtLum=(proj,mx,my,Dw,Dh,pxPerMod)=>{
+  if(pxPerMod<3.0){const pt=proj((mx-FC)/Dw,(my-FC)/Dh);return sampleLum(Y,W,H,pt.x,pt.y);}
+  let s=0; const o=0.18;
+  for(const [dx,dy] of [[0,0],[-o,0],[o,0],[0,-o],[0,o]]){
+   const pt=proj((mx+dx-FC)/Dw,(my+dy-FC)/Dh); s+=sampleLum(Y,W,H,pt.x,pt.y);
+  }
+  return s/5;
+ };
+ const makeSampler=(proj,tier,pxPerMod)=>{
+  const map=NANO_MAPS[tier.idx], Sw=tier.Sw, Sh=tier.Sh, Dw=tier.Gw-2*FC, Dh=tier.Gh-2*FC, Nw=Sw+2, Nh=Sh+2;
+  return (cm,du=0,dv=0,avg=true)=>{
+   const rgbBuf=new Float32Array(Nw*Nh*3), swRgb=new Float32Array(8*3), tmp=new Float32Array(3);
+   const useAvg=avg&&pxPerMod>=3.0, d=useAvg?0.20:0;
+   // Sample local top/bottom white isolation moat per column to cancel sharp step shadows (e.g. 0.42x half-shadow on 47x11 Strip)!
+   const moatTop=new Float32Array(Nw*3), moatBot=new Float32Array(Nw*3);
+   for(let x=0;x<Nw;x++){
+    const gx=Math.max(0,Math.min(Sw-1,x-PAD));
+    const pT=proj((gx+du+2.5-FC)/Dw,(1.74-FC)/Dh), pB=proj((gx+du+2.5-FC)/Dw,(tier.Gh-1.74-FC)/Dh);
+    if(pxPerMod>=3.5){
+     let rT=0,gT=0,bT=0,rB=0,gB=0,bB=0;
+     for(const ox of [-0.22,0,0.22]){
+      const qT=proj((gx+du+ox+2.5-FC)/Dw,(1.74-FC)/Dh), qB=proj((gx+du+ox+2.5-FC)/Dw,(tier.Gh-1.74-FC)/Dh);
+      sampleRgb(rgba,W,H,qT.x,qT.y,tmp,0); rT+=tmp[0];gT+=tmp[1];bT+=tmp[2];
+      sampleRgb(rgba,W,H,qB.x,qB.y,tmp,0); rB+=tmp[0];gB+=tmp[1];bB+=tmp[2];
+     }
+     moatTop[x*3]=rT/3;moatTop[x*3+1]=gT/3;moatTop[x*3+2]=bT/3;
+     moatBot[x*3]=rB/3;moatBot[x*3+1]=gB/3;moatBot[x*3+2]=bB/3;
+    }else{
+     sampleRgb(rgba,W,H,pT.x,pT.y,moatTop,x*3);
+     sampleRgb(rgba,W,H,pB.x,pB.y,moatBot,x*3);
+    }
+   }
+   const normCol=(x,yNorm,rgb,o)=>{
+    const i=x*3;
+    const tY=moatTop[i]+moatTop[i+1]+moatTop[i+2], bY=moatBot[i]+moatBot[i+1]+moatBot[i+2];
+    let wR,wG,wB;
+    if(tY>bY*1.85){wR=moatTop[i];wG=moatTop[i+1];wB=moatTop[i+2];}
+    else if(bY>tY*1.85){wR=moatBot[i];wG=moatBot[i+1];wB=moatBot[i+2];}
+    else{wR=moatTop[i]*(1-yNorm)+moatBot[i]*yNorm;wG=moatTop[i+1]*(1-yNorm)+moatBot[i+1]*yNorm;wB=moatTop[i+2]*(1-yNorm)+moatBot[i+2]*yNorm;}
+    const refY=(wR+wG+wB)/3;
+    if(refY>42){
+     const s=235/refY;
+     rgb[o]=Math.min(255,rgb[o]*s);rgb[o+1]=Math.min(255,rgb[o+1]*s);rgb[o+2]=Math.min(255,rgb[o+2]*s);
+    }
+   };
+   for(let y=0;y<Nh;y++){
+    const yNorm=Math.max(0,Math.min(1,(y-PAD+0.5)/Sh));
+    for(let x=0;x<Nw;x++){
+     const off=(y*Nw+x)*3, gx=x-PAD+du, gy=y-PAD+dv;
+     if(!useAvg){
+      const pt=proj((gx+2.5-FC)/Dw,(gy+2.5-FC)/Dh);
+      sampleRgb(rgba,W,H,pt.x,pt.y,rgbBuf,off);
+     }else{
+      let rr=0,gg=0,bb=0;
+      const pts5=[[0,0],[-d,0],[d,0],[0,-d],[0,d]];
+      for(let k=0;k<5;k++){
+       const pt=proj((gx+pts5[k][0]+2.5-FC)/Dw,(gy+pts5[k][1]+2.5-FC)/Dh);
+       sampleRgb(rgba,W,H,pt.x,pt.y,tmp,0);
+       const wt=k===0?2:1; rr+=tmp[0]*wt; gg+=tmp[1]*wt; bb+=tmp[2]*wt;
+      }
+      rgbBuf[off]=rr/6; rgbBuf[off+1]=gg/6; rgbBuf[off+2]=bb/6;
+     }
+     normCol(x,yNorm,rgbBuf,off);
+    }
+   }
+   for(let i=0;i<8;i++){
+    const [sx,sy]=map.swCoords[i];
+    const pt=proj((sx+du+2.5-FC)/Dw,(sy+dv+2.5-FC)/Dh);
+    sampleRgb(rgba,W,H,pt.x,pt.y,swRgb,i*3);
+    normCol(sx+PAD,Math.max(0,Math.min(1,(sy+0.5)/Sh)),swRgb,i*3);
+   }
+   return unmixNano(rgbBuf,swRgb,map,cm,Nw,Nh);
+  };
+ };
+ const extractLlrsFor=(pl,tier,cm)=>{
+  const map=NANO_MAPS[tier.idx], Nw=tier.Sw+2;
+  let eR=0,eG=0,eB=0;
+  const np=map.pilotU.length;
+  for(let i=0;i<np;i++){
+   const k=(map.pilotV[i]+PAD)*Nw+(map.pilotU[i]+PAD);
+   const c=nanoPilotColor(map.pilotSeed[i],cm);
+   const dR=pl.uR[k]-(((c>>2)&1)?-1:1), dG=pl.uG[k]-(((c>>1)&1)?-1:1), dB=pl.uB[k]-((c&1)?-1:1);
+   eR+=dR*dR;eG+=dG*dG;eB+=dB*dB;
+  }
+  const vR=Math.max(0.06,Math.min(4,eR/np)), vG=Math.max(0.06,Math.min(4,eG/np)), vB=Math.max(0.06,Math.min(4,eB/np));
+  const sR=2/vR, sG=2/vG, sB=2/vB;
+  const p=nanoPolarParams(tier.idx,cm);
+  if(cm===0){
+   const llr=new Float32Array(p.cwN);
+   for(let m=0;m<tier.dataMods;m++)llr[m]=pl.uG[(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD)]*sG;
+   return {llrs:[llr],err:vG};
+  }
+  if(cm===1){
+   const llr=new Float32Array(p.cwN);
+   for(let m=0;m<tier.dataMods;m++){
+    const k=(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD);
+    const r=pl.uR[k]*sR*0.5, g=pl.uG[k]*sG*0.5, b=pl.uB[k]*sB*0.5;
+    // CMYK Regular Tetrahedron [0(000 K), 5(101 M), 6(110 Y), 3(011 C)] (+3 dB min Euclidean distance!)
+    const s00=r+g+b, s01=-r+g-b, s10=-r-g+b, s11=r-g-b;
+    llr[m*2]=logAdd(s00,s01)-logAdd(s10,s11);
+    llr[m*2+1]=logAdd(s00,s10)-logAdd(s01,s11);
+   }
+   return {llrs:[llr],err:(vR+vG+vB)/3};
+  }
+  const llrs=[new Float32Array(p.cwN),new Float32Array(p.cwN),new Float32Array(p.cwN)];
+  for(let m=0;m<tier.dataMods;m++){
+   const k=(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD);
+   const r=pl.uR[k]*sR, g=pl.uG[k]*sG, b=pl.uB[k]*sB, r0=m%3;
+   llrs[r0][m]=r; llrs[(r0+1)%3][m]=g; llrs[(r0+2)%3][m]=b;
+  }
+  return {llrs,err:(vR+vG+vB)/3};
+ };
+ const decodeWithList=(llrs,tierIdx,cm,listSize)=>{
+  const p=nanoPolarParams(tierIdx,cm);
+  const outBytes=new B(p.nCw*p.cwBytes);
+  let maxList=1;
+  for(let w=0;w<p.nCw;w++){
+   const d=polarDecodeFast(llrs[w],p.cwN,p.cwK,listSize); if(!d)return null;
+   outBytes.set(d.bytes,w*p.cwBytes); if((d.list||1)>maxList)maxList=d.list||1;
+  }
+  return {bytes:outBytes,polarList:maxList};
+ };
+
+ // Step 1: Collect & rank ALL RM(16,5)-valid (quad, orient, tier) hypotheses by Pilot MSE + RM ratio + Chiral D4 corner geometry!
+ const cands=[];
+ for(let qi=0;qi<Math.min(frameQuads.length,24);qi++){
   const {ord:baseQ,thickness}=frameQuads[qi];
   for(let orient=0;orient<8;orient++){
    const q=baseQ.slice(); if(orient&4)[q[1],q[3]]=[q[3],q[1]];
@@ -435,176 +633,87 @@ async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
    const eW=0.5*(Math.hypot(ord[1].x-ord[0].x,ord[1].y-ord[0].y)+Math.hypot(ord[2].x-ord[3].x,ord[2].y-ord[3].y));
    const eH=0.5*(Math.hypot(ord[3].x-ord[0].x,ord[3].y-ord[0].y)+Math.hypot(ord[2].x-ord[1].x,ord[2].y-ord[1].y));
    const asp=eW/Math.max(1,eH);
+   // Keep thickness as a generous soft prior rather than a narrow 3x hard drop (Gaussian sensor noise can halve measured rail thickness!).
    const tierOrder=NANO_TIERS.filter(t=>{
     const tAsp=(t.Gw-2.24)/(t.Gh-2.24);
     if(Math.max(asp/tAsp,tAsp/asp)>2.25)return false;
     if(thickness>0){
      const estGw=eW/(thickness/0.72)+2.24;
-     if(estGw<t.Gw*0.32||estGw>t.Gw*3.0)return false;
+     if(estGw<t.Gw*0.18||estGw>t.Gw*7.0)return false;
     }
     return true;
    }).sort((a,b)=>{
-    const ea=Math.abs(asp-(a.Gw-2.24)/(a.Gh-2.24))+(thickness>0?Math.abs((eW/(thickness/0.72)+2.24)-a.Gw)/a.Gw:0);
-    const eb=Math.abs(asp-(b.Gw-2.24)/(b.Gh-2.24))+(thickness>0?Math.abs((eW/(thickness/0.72)+2.24)-b.Gw)/b.Gw:0);
+    const ea=Math.abs(asp-(a.Gw-2.24)/(a.Gh-2.24))+(thickness>0?Math.abs((eW/(thickness/0.72)+2.24)-a.Gw)/a.Gw*0.3:0);
+    const eb=Math.abs(asp-(b.Gw-2.24)/(b.Gh-2.24))+(thickness>0?Math.abs((eW/(thickness/0.72)+2.24)-b.Gw)/b.Gw*0.3:0);
     return ea-eb;
    });
    if(!tierOrder.length)continue;
    const proj=quadHomography(ord); if(!proj)continue;
    for(const tier of tierOrder){
-    const map=NANO_MAPS[tier.idx], Sw=tier.Sw, Sh=tier.Sh, FC=1.12, Dw=tier.Gw-2*FC, Dh=tier.Gh-2*FC;
+    const map=NANO_MAPS[tier.idx], Dw=tier.Gw-2*FC, Dh=tier.Gh-2*FC;
+    const pxPerMod=Math.min(eW/Dw,eH/Dh);
     const fLlr=new Float32Array(16);
     let contrastOk=0;
     for(let i=0;i<16;i++){
      const [mx,my,ox,oy]=map.fmtCoords[i];
-     const pt=proj((mx+2.5-FC)/Dw,(my+2.5-FC)/Dh);
-     const wPt=proj((mx+2.5+ox*0.76-FC)/Dw,(my+2.5+oy*0.76-FC)/Dh);
-     const v=sampleLum(Y,W,H,pt.x,pt.y);
-     const wRef=Math.max(45,sampleLum(Y,W,H,wPt.x,wPt.y));
+     const v=sampleFmtLum(proj,mx+2.5,my+2.5,Dw,Dh,pxPerMod);
+     const wRef=Math.max(45,sampleFmtLum(proj,mx+2.5+ox*0.76,my+2.5+oy*0.76,Dw,Dh,pxPerMod));
      const mid=wRef*0.60, half=Math.max(12,wRef*0.24);
      const lv=Math.max(-5,Math.min(5,(v-mid)/half));
      fLlr[i]=lv;
-     if(Math.abs(lv)>0.42)contrastOk++;
+     if(Math.abs(lv)>0.40)contrastOk++;
     }
     if(contrastOk<10)continue;
     const decF=rm16DecodeSoft(fLlr);
     const fmt=parseNanoFormat5(decF.val);
-    if(!fmt||fmt.tierIdx!==tier.idx||decF.ratio<0.46)continue;
-    const cm=fmt.colorMode, PAD=1, Nw=Sw+2, Nh=Sh+2;
-    const pxPerMod=Math.min(eW/Dw,eH/Dh);
-    const sampleGrid=(du=0,dv=0,avg=true)=>{
-     const rgbBuf=new Float32Array(Nw*Nh*3), swRgb=new Float32Array(8*3), tmp=new Float32Array(3);
-     const useAvg=avg&&pxPerMod>=3.0, d=useAvg?0.20:0;
-     // Sample local top/bottom white isolation moat per column to cancel sharp step shadows (e.g. 0.42x half-shadow on 47x11 Strip)!
-     const moatTop=new Float32Array(Nw*3), moatBot=new Float32Array(Nw*3);
-     for(let x=0;x<Nw;x++){
-      const gx=Math.max(0,Math.min(Sw-1,x-PAD));
-      const pT=proj((gx+du+2.5-FC)/Dw,(1.74-FC)/Dh), pB=proj((gx+du+2.5-FC)/Dw,(tier.Gh-1.74-FC)/Dh);
-      sampleRgb(rgba,W,H,pT.x,pT.y,moatTop,x*3);
-      sampleRgb(rgba,W,H,pB.x,pB.y,moatBot,x*3);
-     }
-     const normCol=(x,yNorm,rgb,o)=>{
-      const i=x*3;
-      const tY=moatTop[i]+moatTop[i+1]+moatTop[i+2], bY=moatBot[i]+moatBot[i+1]+moatBot[i+2];
-      // Reject darkened torn-corner moat side while preserving real shadows across both top & bottom!
-      let wR,wG,wB;
-      if(tY>bY*1.85){wR=moatTop[i];wG=moatTop[i+1];wB=moatTop[i+2];}
-      else if(bY>tY*1.85){wR=moatBot[i];wG=moatBot[i+1];wB=moatBot[i+2];}
-      else{wR=moatTop[i]*(1-yNorm)+moatBot[i]*yNorm;wG=moatTop[i+1]*(1-yNorm)+moatBot[i+1]*yNorm;wB=moatTop[i+2]*(1-yNorm)+moatBot[i+2]*yNorm;}
-      const refY=(wR+wG+wB)/3;
-      if(refY>42){
-       const s=235/refY;
-       rgb[o]=Math.min(255,rgb[o]*s);rgb[o+1]=Math.min(255,rgb[o+1]*s);rgb[o+2]=Math.min(255,rgb[o+2]*s);
-      }
-     };
-     for(let y=0;y<Nh;y++){
-      const yNorm=Math.max(0,Math.min(1,(y-PAD+0.5)/Sh));
-      for(let x=0;x<Nw;x++){
-       const off=(y*Nw+x)*3, gx=x-PAD+du, gy=y-PAD+dv;
-       if(!useAvg){
-        const pt=proj((gx+2.5-FC)/Dw,(gy+2.5-FC)/Dh);
-        sampleRgb(rgba,W,H,pt.x,pt.y,rgbBuf,off);
-       }else{
-        let rr=0,gg=0,bb=0;
-        const pts5=[[0,0],[-d,0],[d,0],[0,-d],[0,d]];
-        for(let k=0;k<5;k++){
-         const pt=proj((gx+pts5[k][0]+2.5-FC)/Dw,(gy+pts5[k][1]+2.5-FC)/Dh);
-         sampleRgb(rgba,W,H,pt.x,pt.y,tmp,0);
-         const wt=k===0?2:1; rr+=tmp[0]*wt; gg+=tmp[1]*wt; bb+=tmp[2]*wt;
-        }
-        rgbBuf[off]=rr/6; rgbBuf[off+1]=gg/6; rgbBuf[off+2]=bb/6;
-       }
-       normCol(x,yNorm,rgbBuf,off);
-      }
-     }
-     for(let i=0;i<8;i++){
-      const [sx,sy]=map.swCoords[i];
-      const pt=proj((sx+du+2.5-FC)/Dw,(sy+dv+2.5-FC)/Dh);
-      sampleRgb(rgba,W,H,pt.x,pt.y,swRgb,i*3);
-      normCol(sx+PAD,Math.max(0,Math.min(1,(sy+0.5)/Sh)),swRgb,i*3);
-     }
-     return unmixNano(rgbBuf,swRgb,map,cm,Nw,Nh);
-    };
-    let bestSoft=null;
-    const extractLlrs=(pl)=>{
-     let eR=0,eG=0,eB=0;
-     const np=map.pilotU.length;
-     for(let i=0;i<np;i++){
-      const k=(map.pilotV[i]+PAD)*Nw+(map.pilotU[i]+PAD);
-      const c=pilotColor(map.pilotSeed[i],cm);
-      const dR=pl.uR[k]-(((c>>2)&1)?-1:1), dG=pl.uG[k]-(((c>>1)&1)?-1:1), dB=pl.uB[k]-((c&1)?-1:1);
-      eR+=dR*dR;eG+=dG*dG;eB+=dB*dB;
-     }
-     const vR=Math.max(0.06,Math.min(4,eR/np)), vG=Math.max(0.06,Math.min(4,eG/np)), vB=Math.max(0.06,Math.min(4,eB/np));
-     const sR=2/vR, sG=2/vG, sB=2/vB;
-     const p=nanoPolarParams(tier.idx,cm);
-     if(cm===0){
-      const llr=new Float32Array(p.cwN);
-      for(let m=0;m<tier.dataMods;m++)llr[m]=pl.uG[(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD)]*sG;
-      return {llrs:[llr],err:vG};
-     }
-     if(cm===1){
-      const llr=new Float32Array(p.cwN);
-      for(let m=0;m<tier.dataMods;m++){
-       const k=(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD);
-       const r=pl.uR[k]*sR*0.5, g=pl.uG[k]*sG*0.5, b=pl.uB[k]*sB*0.5;
-       // Quantum-Gold Gray-coded 3D Simplex [0(000), 1(001), 6(110), 3(011)]!
-       const s00=r+g+b, s01=r+g-b, s10=-r-g+b, s11=r-g-b;
-       llr[m*2]=logAdd(s00,s01)-logAdd(s10,s11);
-       llr[m*2+1]=logAdd(s00,s10)-logAdd(s01,s11);
-      }
-      return {llrs:[llr],err:(vR+vG+vB)/3};
-     }
-     const llrs=[new Float32Array(p.cwN),new Float32Array(p.cwN),new Float32Array(p.cwN)];
-     for(let m=0;m<tier.dataMods;m++){
-      const k=(map.dataV[m]+PAD)*Nw+(map.dataU[m]+PAD);
-      const r=pl.uR[k]*sR, g=pl.uG[k]*sG, b=pl.uB[k]*sB, r0=m%3;
-      llrs[r0][m]=r; llrs[(r0+1)%3][m]=g; llrs[(r0+2)%3][m]=b;
-     }
-     return {llrs,err:(vR+vG+vB)/3};
-    };
-    const decodeFromLlrs=(llrs)=>{
-     const p=nanoPolarParams(tier.idx,cm);
-     const outBytes=new B(p.nCw*p.cwBytes);
-     let maxList=1;
-     for(let w=0;w<p.nCw;w++){
-      const d=polarDecodeFast(llrs[w],p.cwN,p.cwK,8); if(!d)return null;
-      outBytes.set(d.bytes,w*p.cwBytes); if((d.list||1)>maxList)maxList=d.list||1;
-     }
-     return {bytes:outBytes,polarList:maxList};
-    };
-    const tryDecodePlanes=(pl)=>{
-     const ex=extractLlrs(pl);
-     if(!bestSoft||ex.err<bestSoft.err)bestSoft=ex;
-     return decodeFromLlrs(ex.llrs);
-    };
-    const unmixed=sampleGrid(0,0,true);
-    let decObj=tryDecodePlanes(unmixed), usedDeblur=false;
-    if(!decObj){
-     const sharp=sampleGrid(0,0,false);
-     decObj=tryDecodePlanes(wienerNano(sharp,map,cm,Nw,Nh,PAD));
-     usedDeblur=!!decObj;
+    if(!fmt||fmt.tierIdx!==tier.idx||decF.ratio<0.44)continue;
+    // Quick Chiral D4 corner score: breaks all 8 symmetries visually using TL bracket & BR pip vs BL flush!
+    const lLum=(fx,fy)=>sampleLum(Y,W,H,proj((fx-FC)/Dw,(fy-FC)/Dh).x,proj((fx-FC)/Dw,(fy-FC)/Dh).y);
+    const chTL=0.5*(lLum(0.45,2.2)+lLum(2.2,0.45)), chBL=0.5*(lLum(0.45,tier.Gh-2.2)+lLum(2.2,tier.Gh-0.45));
+    const chBR=lLum(tier.Gw-0.7,tier.Gh-0.7);
+    const chiralScore=Math.max(-1,Math.min(1,((chBL-chTL)+(chBL-chBR)*0.5)/80));
+    const cm=fmt.colorMode, sampleGrid=makeSampler(proj,tier,pxPerMod);
+    const ex0=extractLlrsFor(sampleGrid(cm,0,0,true),tier,cm);
+    if(collector&&(!bestFrameSoft||ex0.err<bestFrameSoft.err)){
+     bestFrameSoft={tierIdx:tier.idx,cm,grid:tier.Gw+'×'+tier.Gh,strip:tier.strip,llrs:ex0.llrs,err:ex0.err};
     }
-    if(!decObj){
-     for(const [du,dv] of [[-0.22,0],[0.22,0],[0,-0.22],[0,0.22]]){
-      const sh=sampleGrid(du,dv,false);
-      decObj=tryDecodePlanes(wienerNano(sh,map,cm,Nw,Nh,PAD));
-      if(decObj){usedDeblur=true;break;}
-     }
-    }
-    if(!decObj&&collector&&bestSoft){
-     if(!bestFrameSoft||bestSoft.err<bestFrameSoft.err){
-      bestFrameSoft={tierIdx:tier.idx,cm,grid:tier.Gw+'×'+tier.Gh,strip:tier.strip,llrs:bestSoft.llrs,err:bestSoft.err};
-     }
-    }
-    if(decObj){
-     try{
-      const res=await unpackQuickPayload(decObj.bytes);
-      return {...res,nano:true,strip:tier.strip,tierIdx:tier.idx,colorMode:cm,grid:tier.Gw+'×'+tier.Gh,deblur:usedDeblur,polarList:decObj.polarList,fusedShots:0};
-     }catch{}
-    }
+    const score=ex0.err-0.15*decF.ratio-0.06*chiralScore;
+    cands.push({tier,map,cm,pxPerMod,sampleGrid,ex0,score,decF});
    }
   }
  }
+ cands.sort((a,b)=>a.score-b.score);
+
+ // Pass A: Fast Successive Cancellation (L=1) first across best-ranked hypotheses (eliminates List-8 random CRC-16 false hits!).
+ const tryCand=async(c,listSize,doWiener)=>{
+  const {tier,map,cm,sampleGrid,ex0}=c, Nw=tier.Sw+2, Nh=tier.Sh+2;
+  let decObj=decodeWithList(ex0.llrs,tier.idx,cm,listSize), usedDeblur=false;
+  if(!decObj&&doWiener){
+   const exW=extractLlrsFor(wienerNano(sampleGrid(cm,0,0,false),map,cm,Nw,Nh,PAD),tier,cm);
+   if(collector&&(!bestFrameSoft||exW.err<bestFrameSoft.err)){
+    bestFrameSoft={tierIdx:tier.idx,cm,grid:tier.Gw+'×'+tier.Gh,strip:tier.strip,llrs:exW.llrs,err:exW.err};
+   }
+   decObj=decodeWithList(exW.llrs,tier.idx,cm,listSize);
+   usedDeblur=!!decObj;
+  }
+  if(!decObj&&doWiener&&listSize>1){
+   for(const [du,dv] of [[-0.22,0],[0.22,0],[0,-0.22],[0,0.22]]){
+    const exS=extractLlrsFor(wienerNano(sampleGrid(cm,du,dv,false),map,cm,Nw,Nh,PAD),tier,cm);
+    decObj=decodeWithList(exS.llrs,tier.idx,cm,listSize);
+    if(decObj){usedDeblur=true;break;}
+   }
+  }
+  if(decObj){
+   try{
+    const res=await unpackQuickPayload(decObj.bytes);
+    return {...res,nano:true,strip:tier.strip,tierIdx:tier.idx,colorMode:cm,grid:tier.Gw+'×'+tier.Gh,deblur:usedDeblur,polarList:decObj.polarList,fusedShots:0};
+   }catch{}
+  }
+  return null;
+ };
+ for(let i=0;i<Math.min(cands.length,16);i++){const hit=await tryCand(cands[i],1,true);if(hit)return hit;}
+ // Pass B: Full CA-SCL (L=8) fallback ONLY if SC (L=1) found nothing, in strict pilot-MSE rank order!
+ for(let i=0;i<Math.min(cands.length,10);i++){const hit=await tryCand(cands[i],8,true);if(hit)return hit;}
  // Quantum-inspired Coherent Soft-LLR Multi-Shot Fusion (MRC) across individually unreadable Nano/Strip shots!
  if(collector&&bestFrameSoft){
   const comb=collector.addNanoSoft(bestFrameSoft.tierIdx,bestFrameSoft.cm,bestFrameSoft.llrs);
@@ -649,7 +758,7 @@ function unmixNano(buf,swRgb,map,cm,Nw,Nh){
   obs.push({r:swRgb[i*3]/255,g:swRgb[i*3+1]/255,b:swRgb[i*3+2]/255,tR:((ci>>2)&1)?-1:1,tG:((ci>>1)&1)?-1:1,tB:(ci&1)?-1:1,w:2.0});
  }
  for(let i=0;i<map.pilotU.length;i++){
-  const k=((map.pilotV[i]+1)*Nw+(map.pilotU[i]+1))*3, ci=pilotColor(map.pilotSeed[i],cm);
+  const k=((map.pilotV[i]+1)*Nw+(map.pilotU[i]+1))*3, ci=nanoPilotColor(map.pilotSeed[i],cm);
   obs.push({r:buf[k]/255,g:buf[k+1]/255,b:buf[k+2]/255,tR:((ci>>2)&1)?-1:1,tG:((ci>>1)&1)?-1:1,tB:(ci&1)?-1:1,w:1.0});
  }
  const fitW=(wts)=>{
@@ -694,7 +803,7 @@ function wienerNano(pl,map,cm,Nw,Nh,PAD){
  for(let y=0;y<Sh;y++)for(let x=0;x<Sw;x++){
   const k=map.kind[y*Sw+x], v=map.val[y*Sw+x];
   if(k===4||k===1)continue;
-  const c=k===2?swatchColor(v,cm):pilotColor(map.pilotSeed[v],cm);
+  const c=k===2?swatchColor(v,cm):nanoPilotColor(map.pilotSeed[v],cm);
   known.push({x,y,tR:((c>>2)&1)?-1:1,tG:((c>>1)&1)?-1:1,tB:(c&1)?-1:1});
  }
  for(let x=0;x<Sw;x++){known.push({x,y:-1,tR:-1,tG:-1,tB:-1},{x,y:Sh,tR:-1,tG:-1,tB:-1});}

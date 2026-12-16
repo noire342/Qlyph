@@ -27,15 +27,22 @@ async function packInBrowser(file,report){
  if(!text||!defs)return direct();
  const runner="self.onmessage=async e=>{try{let f=e.data,r=await pack(new Uint8Array(await f.arrayBuffer()),f.name,progress=>postMessage({progress}));postMessage({result:r},[r.body.buffer,r.stream.buffer])}catch(e){postMessage({error:e.message})}}";
  const url=URL.createObjectURL(new Blob([text,'\n;',defs,'\n;',runner],{type:'text/javascript'}));
- let worker;
+ let worker,watchdog;
  try{
   worker=new Worker(url);
-  return await new Promise((ok,fail)=>{
-   worker.onmessage=({data})=>{if(data.progress)report(data.progress);else if(data.error)fail(Error(data.error));else ok(data.result)};
+  const result=await new Promise((ok,fail)=>{
+   // Inactivity watchdog: some runtimes (headless virtual-time, hardened WebViews) freeze
+   // dedicated Workers. Fall back to main-thread packing rather than hanging on a silent
+   // worker. Reset on every progress message so a slow-but-alive worker is never interrupted.
+   const arm=()=>{clearTimeout(watchdog);watchdog=setTimeout(()=>fail(Error('Worker timeout')),Math.max(15000,Math.ceil(file.size/1024)*2))};
+   arm();
+   worker.onmessage=({data})=>{if(data.progress){arm();report(data.progress)}else if(data.error)fail(Error(data.error));else ok(data.result)};
    worker.onerror=e=>{e.preventDefault();fail(Error('Worker'))};
    worker.postMessage(file);
   });
- }catch{report('Analisi locale…');return direct()}
+  clearTimeout(watchdog);
+  return result;
+ }catch{clearTimeout(watchdog);report('Analisi locale…');return direct()}
  finally{worker?.terminate();URL.revokeObjectURL(url)}
 }
 async function looksLikeCode(file){
@@ -62,7 +69,7 @@ let pkg, edition=rnd(), model, page='make', busy=false, collector=new Collector(
 let companion=null, sliderTimer, labFile=null, labModel=null;
 const out=$('output');
 const meta=[
- ['Qlyph · Il codice ottico universale.','Auto-scaling 27×11 / 17×17 → 748×748 · Cornice Ottagonale Chirale D4, Polar CA-SCL L=8, QC-LDPC & Anti-Quishing ECDSA P-256.'],
+ ['Qlyph · Il codice ottico universale.','Auto-scaling 27×11 / 17×17 → 748×748 · Cornice Ortogonale Chirale D4, Polar CA-SCL L=8, QC-LDPC & Anti-Quishing ECDSA P-256.'],
  ['Ripristina da PNG o foto Qlyph.','Carica il PNG originale oppure una o più foto (supporta riflessi vetro/selfie, rotazione 360° e fusione coerente Soft-LLR).'],
  ['Laboratorio Foto-di-Foto Qlyph.','Simula doppia cattura JPEG 4:2:0, prospettiva 40°, blur, ombre e angoli tagliati.']
 ];

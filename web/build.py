@@ -39,7 +39,7 @@ def build():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=ROOT / 'dist/Beyond-Code.html')
+    parser.add_argument('--output', type=Path, default=ROOT / 'dist/Qlyph.html')
     dest = parser.parse_args().output
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(build(), encoding="utf-8", newline="\n")

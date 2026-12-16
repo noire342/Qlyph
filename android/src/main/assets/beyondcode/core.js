@@ -42,7 +42,7 @@ function solve(m,n){
  }return true
 }
 const PHI=(1+Math.sqrt(5))/2;
-const COLOR_NAMES=['B&W · 203 dpi (1 b/m)','Quantum-Gold 4 colori (2 b/m)','RGB 8 colori (3 b/m)'];
+const COLOR_NAMES=['B&W · 203 dpi (1 b/m)','CMYK 4 colori · Stampa (2 b/m)','CMYK+RGB 8 colori · Stampa/JAB (3 b/m)'];
 const LDPC_RATE_NAMES=['1/2','2/3','3/4','5/6'];
 // BC03 tile byte capacity per (colorMode 0..2, ldpcRate 0..3).
 function tileInfoBytes(colorMode,ldpcRate){return (colorMode+1)*LDPC_INFO_BYTES[ldpcRate]}

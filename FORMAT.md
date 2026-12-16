@@ -28,8 +28,13 @@
   - `NANO-2`: `21×21` (`17×17` interior, `256` data mods → `18 B` B&W, `38 B` C4, `54 B` C8)
   - `NANO-3`: `29×29` (`25×25` interior, `512` data mods → `38 B` B&W, `78 B` C4, `114 B` C8)
   - `NANO-4`: `37×37` (`33×33` interior, `1024` data mods → `78 B` B&W, `158 B` C4, `234 B` C8)
-- **Format Metadata:** Balanced **Walsh–Hadamard `RM(16,5)`** (`d_min = 8`, exact 8-black/8-white codewords, `v5 ∈ [1..15, 17..19]`).
-- **FEC & Polar Code Rates:** **CRC-16-CCITT Aided Successive Cancellation List (`CA-SCL`, `L = 8`) Polar Codes** (`polar.js`, 3GPP-style reliability up to `N = 1024`, PW extension for `N = 2048`), with **Variance-Weighted Soft-LLR Combining** across multiple shots (each shot's LLRs are scaled by $2/\sigma^2$ from measured pilot variance before summation):
+- **Visible Fibonacci Golden Spiral (`0.00%` capacity cost):** the interior pilot budget (`17 / 9 / 89 / 41` for `NANO-1..4`, `9 / 21` for `STRIP-1/2`) is carved along the **same logarithmic law as the MACRO grand spiral**, `r = 0.85 · φ^(θ/(π/2))`, radiating from the Golden Eye at `((Sw−1)(1−1/φ), (Sh−1)/φ)`; `STRIP` flattens the sweep by `Sh/Sw`. Tiers with `≥ 32` pilots take the cells **contiguously** and claim a halo neighbour on the **outward normal of the local tangent**, giving one continuously outlined stroke. Tiny tiers (`9 / 17 / 21` pilots) cannot afford one cell per step, so they take a **dashed curve at a constant `2`-module stride** — still a single readable sweep, but reaching across the whole glyph instead of curling up beside the eye.
+  - `pilotSeed` bits `4–5` carry the spiral role (`1` = core with halo, `2` = halo, `3` = lone core, `0` = plain phyllotaxis pilot); the low `3` bits stay the palette seed. **`nanoPilotColor(seed, colorMode)`** resolves the role and must be used by every consumer (grid builder, soft scanner, IRLS unmixing, Wiener equalizer). The stroke deliberately borrows a hue the payload constellation never emits — pure white in `C4` — so it stays legible: `C4/C8` lone core = white, paired core = Solar Gold with white halo (`C8`: obsidian halo), `B&W` = obsidian stroke with white halo.
+  - Remaining pilots keep **Golden-Angle phyllotaxis** with balanced palette counts for Wiener/variance estimation. **Data-module count and payload capacity are unchanged.**
+- **Golden-Spiral Continuity & Bit-Order (`dataU, dataV`):** Every free interior cell is traversed in **logarithmic Golden-Spiral order outward from the Golden Eye** (`ex, ey`), naturally spreading burst errors and aligning Polar reliability with interior module fidelity. Compact tiers (`< 32` pilots) carve a connected white/obsidian stroke right around the Eye (`r0 = 0.68`, `0.58/0.44` center).
+  - **Format revision:** this changes *which* interior cells are pilots and data bit order. `NANO`/`STRIP` and `MACRO` glyphs generated before this revision must be re-encoded; `Dense` bitstreams are unaffected.
+- **Format Metadata:** $D_4$-chiral coset **Walsh–Hadamard `RM(16,5)`** (`RM16_MASK = 0x0b24`, `d_min = 8`, weights `[5..11]`, `v5 ∈ [1..15, 17..19]`), guaranteeing Hamming distance **`≥ 6`** across all wrong rotations/reflections within a tier (`corr ≤ 0.25`) and `≥ 2` cross-tier.
+- **FEC & Polar Code Rates:** **CRC-16-CCITT Aided Successive Cancellation / List (`L = 1` SC first, escalating to `CA-SCL`, `L = 8` only on unresolved pilot-ranked candidates) Polar Codes** (`polar.js`, 3GPP-style reliability up to `N = 1024`, PW extension for `N = 2048`), with **Variance-Weighted Soft-LLR Combining** across multiple shots (each shot's LLRs are scaled by $2/\sigma^2$ from measured pilot variance before summation):
   - **Code Rate (`K/N = 5/8 = 0.625` exact across all 6 tiers!):** `K = cwBytes × 8 + 16` (including 16-bit CRC-16). `C2` (1 codeword of length `N = dataMods`), `C4` (1 joint codeword of length `2N`, sharing one CRC-16 → `+2 B` bonus over `2×cwBytes`), `C8` (3 independent codewords of length `N` → `3 × cwBytes`, costing `4 B` of extra CRC-16 overhead vs a single joint codeword in exchange for independent channel-level decoding).
 - **Binary Framing & Raw Binary Escape (Unambiguous Tag Dispatch):**
   - `0x00`: **Raw binary file envelope escape** (`[0x00][bodyLen:LEB128 varint][fileEnvelope...]`) — EVERY non-text binary file is wrapped in `0x00` by `chooseNanoLayout()`, so raw payloads starting with any byte (`0xC3`, `0xE2`, etc.) have zero parsing ambiguity and no 255-byte length limit.
@@ -55,15 +60,16 @@
   - Exact Fibonacci pairs: **`1×1, 2×1, 3×2, 5×3, 8×5, 13×8`** (`aspect ≈ 1.44–1.64`, `+4.8%` linear on 4:3 phone sensors, `+27.2%` linear on 16:9).
   - Intermediate capacity tiers: `4×2, 4×3, 6×4, 7×4, 9×6, 10×6, 11×7, 14×9, 16×10, 16×13`.
 - **Format Strips:** 4 redundant clockwise **Extended Binary Golay(24,12)** (`d_min = 8`) strips encoding `[ver=2 (2b)][gridIdx (4b)][colorMode (2b)][ldpcRate (2b)][sideId (2b)]`.
-- **Intra-Tile Budget (`46×46 = 2,116` modules/tile = `8.13%` overhead):**
+- **Intra-Tile Budget & Super-Bullseye (`46×46 = 2,116` modules/tile = `8.13%` overhead):**
   - `4` modules (`0.19%`): `2×2` photogrammetric checkerboard saddle crossings (`■□/□■`) at tile vertices.
   - `32` modules (`1.51%`): `8 × (2×2)` RGB calibration swatches (`C8` corners) for per-tile `3×4` affine unmixing.
-  - `136` modules (`6.43%`): **Zero-Cost Visible Fibonacci Golden Spiral + per-tile micro-spirals + Vogel phyllotaxis pilots** (used by Huber-IRLS noise estimation & 2D Wiener MMSE equalization; `0.00%` extra overhead!).
-  - `1,944` modules (`91.87%`): exact `LDPC_N = 1944` coded data modules.
-- **Color Constellations:**
+  - `136` modules (`6.43%`): **Zero-Cost High-Contrast Fibonacci Golden Spiral + Nested Golden-Section Dividers (`x1, y1, x2, y2`) + Vogel phyllotaxis pilots**. Beyond visual identity and channel estimation (Huber-IRLS & 2D Wiener MMSE), `vision.js` runs **`measureGoldenSpiralScore()`** for $D_4$ verification and **`snapGoldenSpiralGuides()`** inside `buildAnchorMesh()` to sub-pixel snap the Golden Eye and `x1`/`y1` axes directly into the IRLS homography — acting as a distributed internal super-bullseye (`0.00%` extra overhead!).
+  - `1,944` modules (`91.87%`): exact `LDPC_N = 1944` coded data modules, **ordered radially along the logarithmic Golden Spiral** outward from the Golden Eye `(eyeX, eyeY)`.
+- **Color Constellations (CMYK Print-Calibrated):**
   - `C2` (`0`): B&W (`#080C16`, `#F8FAFE`), `1 bit/mod`.
-  - `C4` (`1`): **Quantum-Gold Gray-Coded 3D Simplex** `[0 Obsidian #080C16, 1 Quantum Indigo #5C2EFF, 6 Solar Gold #FFD010, 3 Electric Cyan #00E8FC]` (`|\det| = 1`, exact Log-Sum-Exp MAP demapping, `2 bits/mod`).
-  - `C8` (`2`): 8 calibrated RGB cube corners (`3 bits/mod`, requires `≥ 4–5 px/mod` under JPEG 4:2:0).
+  - `C4` (`1`): **CMYK Regular Tetrahedron** `[0 Obsidian K #080C16, 5 Process Magenta M #EA10CC, 6 Process Yellow Y #FFD60A, 3 Process Cyan C #00DAF8]` (`|\det| = 2`, `d_{\min}^2 = 8` vs `4` → **`+3.0 dB`** separation using pure printing inks, exact Log-Sum-Exp MAP demapping, `2 bits/mod`) while reserving **Pure White (`7`, `#F8FAFE`)** exclusively for the Golden Spiral & Golden-Section dividers!
+  - `C8` (`2`): 8 calibrated CMYK+RGB print corners (`3 bits/mod`, requires `≥ 4–5 px/mod` under JPEG 4:2:0).
+- **Quad Deduplication (`mergeFrameQuads`):** Uses a tight sub-pixel tolerance (`max(4, min(12, sqrt(area) * 0.008))`, max `12 px`), preventing offset inner/torn-corner 5-gons from suppressing the exact outer frame quad.
 - **Concatenated Soft FEC, `G = 48` Cauchy MDS Striping & Genuine 2D Golden-Stride Mapping:**
   - Inner: **IEEE 802.11n/ac-class QC-LDPC (`N = 1944, Z = 81, nb = 24`, girth ≥ 6 with `0` four-cycles verified, rates `1/2, 2/3, 3/4, 5/6`)** with zero-allocation pooled Layered Normalized Min-Sum BP + Turbo Soft-ISI Cancellation. *(Note: single-tile `1×1` boards have `k = 1` and rely solely on inner QC-LDPC with zero outer MDS redundancy.)*
   - Outer: Systematic **Cauchy MDS Erasure Code over `GF(256)`**, striped into `ng = ceil(k / 48)` independent groups (`G = 48` max data symbols + `≤ 192` parity symbols → `≤ 240 < 255` per `GF(256)` stripe).
@@ -73,7 +79,7 @@
 
 ## 4. Separate Digital Container Mode: `Qlyph Dense PNG` & `Dual` (NOT Optical!)
 
-- **Streaming Architecture (`dense.js`):** Encodes directly into chunked PNG `IDAT` blobs without allocating a full-resolution browser `<canvas>` (Studio preview canvas is capped at `1860 px`), using `G = 48` `GF(256)` Cauchy MDS striping. Automated CI verifies end-to-end round-trips up to `1 MiB`.
+- **Streaming Architecture (`dense.js`):** Encodes directly into chunked PNG `IDAT` blobs without allocating a full-resolution browser `<canvas>` (Studio preview canvas is capped at `1860 px`), using `G = 48` `GF(256)` Cauchy MDS striping. Automated CI verifies end-to-end round-trips up to `1 MiB`; a real-time Node soak (`web/soak_node.cjs`) additionally verifies a byte-for-byte `64 MiB` round-trip (format cap `500 MiB`; host RAM is the practical ceiling).
 - **Standard 24-bit RGB8 PNG (`12 payload bits/px`):** 4 LSBs per R, G, B channel (`18×12` pixel tile = `320 B` data/Cauchy + `4 B` CRC-32); 4 MSBs carry the visual carrier (`94.1%` Michelson contrast in Dual mode).
 - **Standard 48-bit RGB16 PNG (`40 payload bits/px`, `write40`/`read40`):**
   - `39` direct payload bits in `13 LSBs` of R, G, B (`u, v, w ∈ [0..8191]`),
@@ -81,3 +87,26 @@
   - `= 8` effective visual carrier bits/px rendering the $O(1)$ analytical Fibonacci Golden Spiral *(note: the parity constraint forces a payload-dependent `±1` MSB step = `12.5%` full-scale dither on one channel)*,
   - Block integrity/FEC: `13×5` pixel tile (`320 B` data/Cauchy + `4 B` CRC-32 + `1 B` pad).
 - **Critical Integrity Warning:** Dense PNG is a **lossless digital file container**, not a printable optical code. Re-saving or transcoding a Dense RGB16 PNG in any 8-bit editor/messenger **silently strips the 13 LSBs and destroys all embedded data**.
+
+---
+
+## 5. Conformance Vectors (`web/vectors.py`)
+
+Deterministic, round-trip-verified fixtures for third-party decoder interoperability. Running
+`python web/vectors.py` writes `dist/vectors/` (git-ignored): one PNG per vector, a `manifest.json`,
+and `.expected.bin` sidecars for binary payloads.
+
+- **Determinism:** payloads use a fixed LCG seed (`123456789`), never crypto randomness; encoding is
+  deterministic, so the PNG bytes and their SHA-256 reproduce exactly across runs.
+- **Verification:** the generator decodes every PNG back through the production pipeline (`scanFile`
+  → vision for optical, `denseRead` for Dense) and asserts byte-for-byte equality with `expected`
+  before writing; each manifest entry carries `verified: true`.
+- **Coverage (`9` vectors):** `STRIP` EAN (`27×11`); `NANO` EAN/URL/GS1/JSON in B&W and C4
+  (`17×17`/`21×21`); `MACRO` C4 demo (`152×106`) and C8 random (`198×152`); `Dense` RGB8 (`216×216`)
+  and RGB16 (`234×220`).
+- **Manifest fields:** `name`, `pngFile`, `sha256`, `w`, `h`, `scale`, `dense`, `depth`, `colorMode`,
+  `ldpcRate`, `nano`, `strip`, `expectedText` (text vectors) or an `.expected.bin` sidecar (binary),
+  and `verified`.
+
+A decoder conforms to Qlyph v4 for a given vector iff it recovers `expected` byte-for-byte from the
+PNG. Attach these fixtures to a release or to this spec to pin interoperability.

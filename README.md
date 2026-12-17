@@ -169,7 +169,9 @@ By **Hurwitz's theorem**, $|\varphi - p/q| \ge (\sqrt{5}\,q^2)^{-1}$ is asymptot
 
 In `C4` (`2 bits/mod`), Qlyph avoids suboptimal planar RGB selections and maps symbols $(b_0, b_1) \in \lbrace 0,1 \rbrace^2$ onto the 4 native CMYK printing inks (`0`: Obsidian `K` `#080C16`, `5`: Process Magenta `M` `#EA10CC`, `6`: Process Yellow `Y` `#FFD60A`, `3`: Process Cyan `C` `#00DAF8`). In unmixed bipolar RGB space $t = (t_R, t_G, t_B) \in \lbrace \pm 1 \rbrace^3$, these four colors constitute an **even-parity regular tetrahedron**:
 
-$$S_{C4} = \begin{pmatrix} +1 & +1 & +1 \\ -1 & +1 & -1 \\ -1 & -1 & +1 \\ +1 & -1 & -1 \end{pmatrix}, \qquad |\det| = 2, \qquad d^2_{\min}(S_{C4}) = \min_{u \neq v \in S_{C4}} \|u - v\|_2^2 = 8$$
+```math
+S_{C4} = \begin{pmatrix} +1 & +1 & +1 \\ -1 & +1 & -1 \\ -1 & -1 & +1 \\ +1 & -1 & -1 \end{pmatrix}, \qquad |\det| = 2, \qquad d^2_{\min}(S_{C4}) = \min_{u \neq v \in S_{C4}} \|u - v\|_2^2 = 8
+```
 
 Because every distinct pair differs in **two** normalized color axes, $d^2_{\min} = 8$ doubles the cubic neighbor squared distance $d^2_{\min} = 4$ (**`+3.01 dB`** asymptotic separation gain) while keeping **Pure White (`7`: `#F8FAFE`, `(-1,-1,-1)`)** unemitted by payload data so spiral pilots remain visually distinct.
 
@@ -185,7 +187,9 @@ $$t_R = t_G \cdot t_B \implies x_R = \tanh(0.45\,p_0)\cdot\tanh(0.45\,p_1) = e_G
 
 With fixed printable corner levels (`RGB8`), constellation points cannot be geometrically shaped in 2D alone. Instead, grouping consecutive `C8` pairs into $\mathbb{R}^6$ (`64` cubic pairs, $d^2_{\min} = 4$) and restricting to the **even-parity checkerboard sublattice**:
 
-$$\mathcal{D}_6 = \big\lbrace (a, b) \in \lbrace 0..7 \rbrace^2 : \text{popcount}(a) \equiv \text{popcount}(b) \pmod 2 \big\rbrace, \qquad |\mathcal{D}_6| = 32 \;\; (5\text{ bits / 2 mod})$$
+```math
+\mathcal{D}_6 = \big\lbrace (a, b) \in \lbrace 0..7 \rbrace^2 : \text{popcount}(a) \equiv \text{popcount}(b) \pmod 2 \big\rbrace, \qquad |\mathcal{D}_6| = 32 \quad (5\text{ bits / 2 mod})
+```
 
 doubles minimum squared distance to **$d^2_{\min} = 8$ (`+3.01 dB` asymptotic)** at coding rate `5/6` (`-0.79 dB` rate penalty $\implies$ **`+2.2 dB` theoretical net $E_b/N_0$ gain**). Exact 32-point soft ML demapping (`d4PairDemap`) yields **`~+1.3 dB` real BER reduction** across `BER 10⁻³..10⁻⁵` before outer LDPC:
 

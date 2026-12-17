@@ -1,0 +1,126 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" role="img" aria-label="Qlyph rANS 0x04 Short-Payload Compression Benchmark">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="52%" stop-color="#0C1322"/>
+      <stop offset="100%" stop-color="#101A2E"/>
+    </linearGradient>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#121C31" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#0A101E" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00DAF8" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#EA10CC" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFD60A" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="cmykBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00DAF8"/>
+      <stop offset="50%" stop-color="#EA10CC"/>
+      <stop offset="100%" stop-color="#FFD60A"/>
+    </linearGradient>
+    <filter id="glowSoft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="ransBarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00DAF8"/>
+      <stop offset="100%" stop-color="#0A84FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="916" height="386" rx="22" fill="url(#cardBg)" stroke="url(#rimGrad)" stroke-width="1.5"/>
+  <rect x="26" y="16" width="868" height="2.5" rx="1.25" fill="url(#cmykBar)" opacity="0.88"/>
+  <text x="30" y="44" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="18" font-weight="700" letter-spacing="-0.2">Short-Payload Compression: Raw vs Prefix vs Deflate vs rANS 0x04</text>
+  <text x="30" y="64" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="12">Measured via maxlab/test_rans.cjs · 32-bit Static rANS (0 B table transmitted) · Lower is better (10/10 shortest overall)</text>
+  <rect x="28" y="80" width="864" height="284" rx="16" fill="url(#panelBg)" stroke="#1E293B" stroke-width="1.2"/>
+  <rect x="46" y="92" width="11" height="11" rx="2.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="62" y="101.5" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Raw UTF-8</text>
+  <rect x="132" y="92" width="11" height="11" rx="2.5" fill="#FFD60A"/>
+  <text x="148" y="101.5" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Prefix Dict</text>
+  <rect x="220" y="92" width="11" height="11" rx="2.5" fill="#EA10CC"/>
+  <text x="236" y="101.5" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">deflateRaw -9</text>
+  <rect x="322" y="92" width="11" height="11" rx="2.5" fill="#00DAF8"/>
+  <text x="338" y="101.5" fill="#E0FBFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="700">rANS 0x04</text>
+  <text x="874" y="101.5" text-anchor="end" fill="#30D158" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">4000/4000 fuzz OK · URL 33-&gt;17 B fits 17x17 NANO-1</text>  <line x1="72.0" y1="314.0" x2="880.0" y2="314.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="64.0" y="318.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">0 B</text>
+  <line x1="72.0" y1="274.0" x2="880.0" y2="274.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="64.0" y="278.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">25 B</text>
+  <line x1="72.0" y1="234.0" x2="880.0" y2="234.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="64.0" y="238.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">50 B</text>
+  <line x1="72.0" y1="194.0" x2="880.0" y2="194.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="64.0" y="198.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">75 B</text>
+  <line x1="72.0" y1="154.0" x2="880.0" y2="154.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="64.0" y="158.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">100 B</text>
+  <rect x="89.7" y="251.6" width="17.0" height="62.4" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="98.2" y="246.6" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">39</text>
+  <rect x="110.7" y="261.2" width="17.0" height="52.8" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
+  <text x="119.2" y="256.2" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">33</text>
+  <rect x="131.7" y="248.4" width="17.0" height="65.6" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
+  <text x="140.2" y="243.4" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">41</text>
+  <rect x="152.7" y="286.8" width="17.0" height="27.2" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
+  <text x="161.2" y="281.8" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">17</text>
+  <text x="129.7" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">URL 39ch</text>
+  <rect x="205.1" y="216.4" width="17.0" height="97.6" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="213.6" y="211.4" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">61</text>
+  <rect x="226.1" y="232.4" width="17.0" height="81.6" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
+  <text x="234.6" y="227.4" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">51</text>
+  <rect x="247.1" y="213.2" width="17.0" height="100.8" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
+  <text x="255.6" y="208.2" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">63</text>
+  <rect x="268.1" y="269.2" width="17.0" height="44.8" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
+  <text x="276.6" y="264.2" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">28</text>
+  <text x="245.1" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">URL 60ch</text>
+  <rect x="320.6" y="202.0" width="17.0" height="112.0" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="329.1" y="197.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">70</text>
+  <rect x="341.6" y="211.6" width="17.0" height="102.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
+  <text x="350.1" y="206.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">64</text>
+  <rect x="362.6" y="202.0" width="17.0" height="112.0" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
+  <text x="371.1" y="197.0" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">70</text>
+  <rect x="383.6" y="280.4" width="17.0" height="33.6" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
+  <text x="392.1" y="275.4" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">21</text>
+  <text x="360.6" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">URL Query</text>
+  <rect x="436.0" y="253.2" width="17.0" height="60.8" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="444.5" y="248.2" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">38</text>
+  <rect x="457.0" y="259.6" width="17.0" height="54.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
+  <text x="465.5" y="254.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">34</text>
+  <rect x="478.0" y="250.0" width="17.0" height="64.0" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
+  <text x="486.5" y="245.0" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">40</text>
+  <rect x="499.0" y="294.8" width="17.0" height="19.2" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
+  <text x="507.5" y="289.8" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">12</text>
+  <text x="476.0" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">JSON 38ch</text>
+  <rect x="551.4" y="181.2" width="17.0" height="132.8" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="559.9" y="176.2" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">83</text>
+  <rect x="572.4" y="187.6" width="17.0" height="126.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
+  <text x="580.9" y="182.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">79</text>
+  <rect x="593.4" y="189.2" width="17.0" height="124.8" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
+  <text x="601.9" y="184.2" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">78</text>
+  <rect x="614.4" y="272.4" width="17.0" height="41.6" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
+  <text x="622.9" y="267.4" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">26</text>
+  <text x="591.4" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">JSON 80B</text>
+  <rect x="666.9" y="243.6" width="17.0" height="70.4" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="675.4" y="238.6" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">44</text>
+  <rect x="687.9" y="275.6" width="17.0" height="38.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
+  <text x="696.4" y="270.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">24</text>
+  <rect x="708.9" y="240.4" width="17.0" height="73.6" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
+  <text x="717.4" y="235.4" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">46</text>
+  <rect x="729.9" y="293.2" width="17.0" height="20.8" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
+  <text x="738.4" y="288.2" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">13</text>
+  <text x="706.9" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">GS1 DL</text>
+  <rect x="782.3" y="142.8" width="17.0" height="171.2" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
+  <text x="790.8" y="137.8" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">107</text>
+  <rect x="803.3" y="141.2" width="17.0" height="172.8" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
+  <text x="811.8" y="136.2" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">108</text>
+  <rect x="824.3" y="154.0" width="17.0" height="160.0" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
+  <text x="832.8" y="149.0" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">100</text>
+  <rect x="845.3" y="227.6" width="17.0" height="86.4" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
+  <text x="853.8" y="222.6" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">54</text>
+  <text x="822.3" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">vCard</text>
+  <line x1="72.0" y1="314.0" x2="880.0" y2="314.0" stroke="#475569" stroke-width="1.3"/>
+
+</svg>

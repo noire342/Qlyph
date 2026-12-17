@@ -1,0 +1,113 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" width="920" height="380" role="img" aria-label="Qlyph D6 Checkerboard vs Plain C8 BER">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="52%" stop-color="#0C1322"/>
+      <stop offset="100%" stop-color="#101A2E"/>
+    </linearGradient>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#121C31" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#0A101E" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00DAF8" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#EA10CC" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFD60A" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="cmykBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00DAF8"/>
+      <stop offset="50%" stop-color="#EA10CC"/>
+      <stop offset="100%" stop-color="#FFD60A"/>
+    </linearGradient>
+    <filter id="glowSoft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="d6Area" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00DAF8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#00DAF8" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="c8Area" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EA10CC" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#EA10CC" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="916" height="376" rx="22" fill="url(#cardBg)" stroke="url(#rimGrad)" stroke-width="1.5"/>
+  <rect x="26" y="16" width="868" height="2.5" rx="1.25" fill="url(#cmykBar)" opacity="0.88"/>
+  <text x="30" y="44" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="18" font-weight="700" letter-spacing="-0.2">D6 Checkerboard Set-Partitioning vs Plain C8 Pre-LDPC Channel</text>
+  <text x="30" y="64" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="12">Measured via maxlab/bench_lattice.cjs (120,000 Monte-Carlo trials/pt) · Exact 32-Point Soft ML Demapping</text>
+  <rect x="28" y="80" width="546" height="276" rx="16" fill="url(#panelBg)" stroke="#1E293B" stroke-width="1.2"/>  <line x1="82.0" y1="320.0" x2="548.0" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="72.0" y="324.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">1</text>
+  <line x1="82.0" y1="267.0" x2="548.0" y2="267.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="72.0" y="271.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">2</text>
+  <line x1="82.0" y1="214.0" x2="548.0" y2="214.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="72.0" y="218.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">3</text>
+  <line x1="82.0" y1="161.0" x2="548.0" y2="161.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="72.0" y="165.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">4</text>
+  <line x1="82.0" y1="108.0" x2="548.0" y2="108.0" stroke="#1E293B" stroke-dasharray="4 4"/>
+  <text x="72.0" y="112.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">5</text>
+  <line x1="82.0" y1="108.0" x2="82.0" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.65"/>
+  <text x="82.0" y="337.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">2 dB</text>
+  <line x1="159.7" y1="108.0" x2="159.7" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.65"/>
+  <text x="159.7" y="337.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">3 dB</text>
+  <line x1="237.3" y1="108.0" x2="237.3" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.65"/>
+  <text x="237.3" y="337.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">4 dB</text>
+  <line x1="315.0" y1="108.0" x2="315.0" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.65"/>
+  <text x="315.0" y="337.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">5 dB</text>
+  <line x1="392.7" y1="108.0" x2="392.7" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.65"/>
+  <text x="392.7" y="337.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">6 dB</text>
+  <line x1="470.3" y1="108.0" x2="470.3" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.65"/>
+  <text x="470.3" y="337.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">7 dB</text>
+  <line x1="548.0" y1="108.0" x2="548.0" y2="320.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.65"/>
+  <text x="548.0" y="337.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">8 dB</text>
+  <line x1="82.0" y1="108.0" x2="82.0" y2="320.0" stroke="#475569" stroke-width="1.3"/>
+  <line x1="82.0" y1="320.0" x2="548.0" y2="320.0" stroke="#475569" stroke-width="1.3"/>
+  <text x="48" y="214.0" transform="rotate(-90 48 214.0)" text-anchor="middle" fill="#00DAF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">-log10(BER) (higher is better)</text>
+  <path d="M 82.0 297.7 C 94.9 295.8, 133.8 290.4, 159.7 286.1 C 185.6 281.8, 211.4 277.0, 237.3 271.8 C 263.2 266.6, 289.1 261.0, 315.0 254.8 C 340.9 248.6, 366.8 242.4, 392.7 234.7 C 418.6 227.0, 444.4 219.0, 470.3 208.7 C 496.2 198.4, 535.1 178.7, 548.0 172.7 L 548.0 320.0 L 82.0 320.0 Z" fill="url(#c8Area)"/>
+  <path d="M 82.0 295.1 C 94.9 292.5, 133.8 285.5, 159.7 279.7 C 185.6 274.0, 211.4 268.1, 237.3 260.6 C 263.2 253.2, 289.1 244.5, 315.0 235.2 C 340.9 225.9, 366.8 216.9, 392.7 205.0 C 418.6 193.1, 444.4 176.3, 470.3 163.7 C 496.2 151.0, 535.1 134.9, 548.0 129.2 L 548.0 320.0 L 82.0 320.0 Z" fill="url(#d6Area)"/>
+  <path d="M 82.0 297.7 C 94.9 295.8, 133.8 290.4, 159.7 286.1 C 185.6 281.8, 211.4 277.0, 237.3 271.8 C 263.2 266.6, 289.1 261.0, 315.0 254.8 C 340.9 248.6, 366.8 242.4, 392.7 234.7 C 418.6 227.0, 444.4 219.0, 470.3 208.7 C 496.2 198.4, 535.1 178.7, 548.0 172.7" fill="none" stroke="#EA10CC" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M 82.0 295.1 C 94.9 292.5, 133.8 285.5, 159.7 279.7 C 185.6 274.0, 211.4 268.1, 237.3 260.6 C 263.2 253.2, 289.1 244.5, 315.0 235.2 C 340.9 225.9, 366.8 216.9, 392.7 205.0 C 418.6 193.1, 444.4 176.3, 470.3 163.7 C 496.2 151.0, 535.1 134.9, 548.0 129.2" fill="none" stroke="#00DAF8" stroke-width="3.2" stroke-linecap="round" filter="url(#glowCyan)"/>  <circle cx="82.0" cy="297.7" r="4.2" fill="#0B101D" stroke="#EA10CC" stroke-width="2.3"/>
+  <circle cx="159.7" cy="286.1" r="4.2" fill="#0B101D" stroke="#EA10CC" stroke-width="2.3"/>
+  <circle cx="237.3" cy="271.8" r="4.2" fill="#0B101D" stroke="#EA10CC" stroke-width="2.3"/>
+  <circle cx="315.0" cy="254.8" r="4.2" fill="#0B101D" stroke="#EA10CC" stroke-width="2.3"/>
+  <circle cx="392.7" cy="234.7" r="4.2" fill="#0B101D" stroke="#EA10CC" stroke-width="2.3"/>
+  <circle cx="470.3" cy="208.7" r="4.2" fill="#0B101D" stroke="#EA10CC" stroke-width="2.3"/>
+  <circle cx="548.0" cy="172.7" r="4.2" fill="#0B101D" stroke="#EA10CC" stroke-width="2.3"/>
+  <circle cx="82.0" cy="295.1" r="4.6" fill="#00DAF8" stroke="#070B14" stroke-width="1.6"/>
+  <circle cx="159.7" cy="279.7" r="4.6" fill="#00DAF8" stroke="#070B14" stroke-width="1.6"/>
+  <circle cx="237.3" cy="260.6" r="4.6" fill="#00DAF8" stroke="#070B14" stroke-width="1.6"/>
+  <circle cx="315.0" cy="235.2" r="4.6" fill="#00DAF8" stroke="#070B14" stroke-width="1.6"/>
+  <circle cx="392.7" cy="205.0" r="4.6" fill="#00DAF8" stroke="#070B14" stroke-width="1.6"/>
+  <circle cx="470.3" cy="163.7" r="4.6" fill="#00DAF8" stroke="#070B14" stroke-width="1.6"/>
+  <circle cx="548.0" cy="129.2" r="4.6" fill="#00DAF8" stroke="#070B14" stroke-width="1.6"/>
+  <line x1="369.4" y1="214.0" x2="454.8" y2="214.0" stroke="#FFD60A" stroke-width="2.2"/>
+  <circle cx="369.4" cy="214.0" r="3.2" fill="#FFD60A"/>
+  <circle cx="454.8" cy="214.0" r="3.2" fill="#FFD60A"/>
+  <rect x="267.4" y="178.0" width="122" height="22" rx="6" fill="#281E04" stroke="#FFD60A" stroke-width="1.1"/>
+  <text x="328.4" y="193.0" text-anchor="middle" fill="#FFD60A" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">+~1.3 dB @ 1e-3</text>
+  <rect x="94" y="90" width="298" height="28" rx="8" fill="#0B1325" stroke="#1E293B" stroke-width="1"/>
+  <circle cx="110" cy="104" r="4.5" fill="#00DAF8"/>
+  <text x="120" y="108" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="700">D6 Checkerboard (2.5 b/m)</text>
+  <circle cx="278" cy="104" r="4" fill="#0B101D" stroke="#EA10CC" stroke-width="2"/>
+  <text x="288" y="108" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Plain C8 (3.0 b/m)</text>
+
+  <rect x="590" y="80" width="302" height="276" rx="16" fill="url(#panelBg)" stroke="#1E293B" stroke-width="1.2"/>
+  <text x="610" y="108" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="14" font-weight="700">Set-Partitioning Gain</text>
+  <text x="610" y="126" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11">Even-parity pairs (a, b) in R6 checkerboard</text>
+  <rect x="610" y="140" width="262" height="58" rx="11" fill="#081C2E" stroke="#00DAF8" stroke-opacity="0.5" stroke-width="1.1"/>
+  <text x="624" y="162" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">d_min^2: 4 -&gt; 8 (+3.01 dB)</text>
+  <text x="624" y="182" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11">Asymptotic gain minus 5/6 rate (-0.79 dB)</text>
+  <rect x="610" y="210" width="262" height="62" rx="11" fill="#231B06" stroke="#FFD60A" stroke-opacity="0.5" stroke-width="1.1"/>
+  <text x="624" y="232" fill="#FFD60A" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">8 dB BER: 1.67e-4 -&gt; 2.50e-5</text>
+  <text x="624" y="252" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11">6.7x fewer raw pre-LDPC bit errors</text>
+  <rect x="610" y="284" width="262" height="56" rx="11" fill="#220A24" stroke="#EA10CC" stroke-opacity="0.45" stroke-width="1.1"/>
+  <text x="624" y="305" fill="#EA10CC" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="11.5" font-weight="700">|D6| = 32 Pairs (5 bits / 2 mod)</text>
+  <text x="624" y="324" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11">Exact 32-point MAP soft LLR demapper</text>
+</svg>

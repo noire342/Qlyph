@@ -3,9 +3,18 @@
 <img src="docs/qlyph-hero.svg" alt="Qlyph — Unified Optical Code" width="880"/>
 
 <p>
+  <img src="https://img.shields.io/badge/Polar_CA--SCL-L%3D8_%2B_ORBGRAND-00DAF8?style=flat-square&labelColor=0B101D" alt="Polar CA-SCL L=8"/>
+  <img src="https://img.shields.io/badge/QC--LDPC-N%3D1944_%2B_Cauchy_G%3D48-EA10CC?style=flat-square&labelColor=0B101D" alt="QC-LDPC N=1944"/>
+  <img src="https://img.shields.io/badge/Modulation-CMYK_%2B_D6_Lattice-FFD60A?style=flat-square&labelColor=0B101D" alt="CMYK D6 Lattice"/>
+  <img src="https://img.shields.io/badge/Entropy-Static_rANS_0x04-0A84FF?style=flat-square&labelColor=0B101D" alt="rANS 0x04"/>
+  <img src="https://img.shields.io/badge/Edge_CI-37%2F37_PASS-30D158?style=flat-square&labelColor=0B101D" alt="Edge CI 37/37 PASS"/>
+  <img src="https://img.shields.io/badge/Android-SDK_37_AAR-00DAF8?style=flat-square&labelColor=0B101D" alt="Android SDK 37"/>
+</p>
+
+<p>
   <a href="#abstract">Abstract</a> &nbsp;&middot;&nbsp;
   <a href="#1-introduction--normalized-density-comparison">I. Density</a> &nbsp;&middot;&nbsp;
-  <a href="#2-symbol-geometry-chiral--frame--functional-spiral-pilots">II. Geometry</a> &nbsp;&middot;&nbsp;
+  <a href="#2-symbol-geometry-chiral-d4-frame--functional-spiral-pilots">II. Geometry</a> &nbsp;&middot;&nbsp;
   <a href="#3-modulation-physics-cmyk-tetrahedron-d6-lattice--superposition">III. Modulation Physics</a> &nbsp;&middot;&nbsp;
   <a href="#4-entropy-coding-0x04-rans--dual-regime-fec">IV. Entropy &amp; FEC</a> &nbsp;&middot;&nbsp;
   <a href="#5-five-pass-adaptive-decoder--rateless-streaming">V. 5-Pass Decoder</a> &nbsp;&middot;&nbsp;
@@ -42,28 +51,28 @@ flowchart LR
   classDef magHi fill:#410b3c,stroke:#ea10cc,stroke-width:2.5px,color:#ffffff
   classDef blue fill:#0a1d3d,stroke:#0a84ff,stroke-width:2.5px,color:#e0f2fe
 
-  IN["Input Payload<br/>EAN-13 / GS1 / URL / JSON / Binary"]:::slate --> PACK{"Envelope<br/>Router"}:::gold
+  IN(["Payload Input<br/>EAN / URL / JSON / Bin"]):::slate --> PACK{"Router"}:::gold
 
-  subgraph MICRO ["Micro Tier · Sub-80 B & IDs"]
+  subgraph MICRO ["Micro Tier"]
     direction LR
-    ENC1["rANS 0x04 / 3.322 b/digit<br/>BigInt / Prefix + AUTH"]:::cyan --> FEC1["CRC-16 + Polar CA-SCL L=1..8<br/>Rate 5/8 + Chiral RM(16,5)"]:::cyan
-    FEC1 --> NANO["STRIP 27x11..47x11<br/>NANO 17x17..37x37"]:::cyanHi
+    ENC1(["rANS 0x04 / BigInt<br/>+ AUTH Signature"]):::cyan --> FEC1(["Polar CA-SCL L=8<br/>+ Chiral RM 16,5"]):::cyan
+    FEC1 --> NANO(["STRIP / NANO<br/>27x11..37x37"]):::cyanHi
   end
 
-  subgraph MACRO_G ["Macro Tier · Multi-KiB Boards"]
+  subgraph MACRO_G ["Macro Tier"]
     direction LR
-    ENC2["Brotli / Nested FEC<br/>+ Optional ECDSA 0xE2"]:::mag --> FEC2["QC-LDPC N=1944 Z=81<br/>+ Cauchy MDS G=48"]:::mag
-    FEC2 --> MACRO["MACRO 60x60..750x612<br/>Superposition / Stream / D6"]:::magHi
+    ENC2(["Brotli / Nested FEC<br/>+ ECDSA 0xE2"]):::mag --> FEC2(["QC-LDPC N=1944<br/>+ Cauchy G=48"]):::mag
+    FEC2 --> MACRO(["MACRO Boards<br/>60x60..750x612"]):::magHi
   end
 
-  subgraph DENSE_G ["Digital Archival"]
+  subgraph DENSE_G ["Digital Archive"]
     direction LR
-    DENSE["Dense PNG 12 / 40 b/px<br/>Digital Container Only"]:::blue
+    DENSE(["Dense PNG<br/>12 / 40 b/px"]):::blue
   end
 
   PACK -->|"<= 234 B"| ENC1
-  PACK -->|"> 234 B .. ~120 KiB"| ENC2
-  PACK -->|"Archive <= 500 MiB"| DENSE
+  PACK -->|"235 B..120 KiB"| ENC2
+  PACK -->|"Up to 500 MiB"| DENSE
 
   style MICRO fill:#081624,stroke:#00daf8,stroke-width:1.5px,color:#00daf8
   style MACRO_G fill:#1e0a24,stroke:#ea10cc,stroke-width:1.5px,color:#ea10cc
@@ -111,50 +120,34 @@ putting 13 numeric digits into `7 B` (`6 B` if dropping GS1's redundant 13th che
 
 Both `NANO`/`STRIP` and `MACRO` symbols enclose data modules in a contiguous orthogonal rail with four distinct corners (`TL` Gold L-bracket `1.35×`, `TR` Obsidian wing `0.85×`, `BR` Gold orientation pip, `BL` flush 90° corner) breaking all `8` elements of $D_4 = \{R_0, R_{90}, R_{180}, R_{270}, M_x, M_y, M_d, M_{d'}\}$.
 
+<p align="center">
+  <img src="docs/qlyph-geometry.svg" alt="Qlyph Chiral D4 Frame, Golden-Spiral Pilots & 46x46 Budget" width="880"/>
+</p>
+
 ```mermaid
 ---
 config:
   themeVariables:
     fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
 ---
-flowchart TD
+flowchart LR
   classDef blue fill:#0a1d3d,stroke:#0a84ff,stroke-width:2px,color:#e0f2fe
   classDef gold fill:#281e04,stroke:#ffd60a,stroke-width:2px,color:#fef08a
   classDef green fill:#082918,stroke:#30d158,stroke-width:2.5px,color:#dcfce7
   classDef mag fill:#2e092b,stroke:#ea10cc,stroke-width:2px,color:#fae8ff
   classDef cyan fill:#062336,stroke:#00daf8,stroke-width:2.5px,color:#e0fbff
 
-  CAM["Captured Quad<br/>4-gon or 5-gon (Torn Corner)"]:::blue --> HULL{"Convex Hull<br/>Vertices k?"}:::gold
-  HULL -->|"k = 4 Intact Frame"| ORIENT["Evaluate All 8 Symmetries<br/>of Dihedral Group D4"]:::green
-  HULL -->|"k = 5 Torn Corner"| TEAR["Drop Shortest Tear Edge<br/>Intersect 4 Straight Rails"]:::gold --> ORIENT
-  ORIENT --> FMT["Soft Format Decode<br/>Golay(24,12) MACRO / RM(16,5) NANO"]:::mag
-  FMT --> BUDGET["Per-Tile Budget (46x46 = 2,116 mod)<br/>1,944 LDPC (91.87%) | 136 Spiral Pilots (6.43%)<br/>32 Swatches (1.51%) | 4 Saddle Anchors (0.19%)"]:::cyan
+  CAM(["Captured Quad<br/>4-gon / 5-gon"]):::blue --> HULL{"Hull k?"}:::gold
+  HULL -->|"k = 4"| ORIENT(["Test All 8<br/>D4 Symmetries"]):::green
+  HULL -->|"k = 5 Tear"| TEAR(["Drop Tear Edge<br/>Intersect 4 Rails"]):::gold --> ORIENT
+  ORIENT --> FMT(["Soft Format<br/>Golay / RM 16,5"]):::mag
+  FMT --> LOCK(["Spiral Mesh Snap<br/>+ Swatch Unmix"]):::cyan
 
   linkStyle 0 stroke:#0a84ff,stroke-width:2px
   linkStyle 1 stroke:#30d158,stroke-width:2.5px
   linkStyle 2,3 stroke:#ffd60a,stroke-width:2.5px
   linkStyle 4 stroke:#ea10cc,stroke-width:2.5px
   linkStyle 5 stroke:#00daf8,stroke-width:2.5px
-```
-
-```mermaid
----
-config:
-  themeVariables:
-    pie1: "#00daf8"
-    pie2: "#ffd60a"
-    pie3: "#ea10cc"
-    pie4: "#30d158"
-    pieSectionTextColor: "#070a12"
-    pieStrokeWidth: "2px"
-    pieOuterStrokeWidth: "2px"
----
-pie showData
-  title 46x46 MACRO Tile Module Budget (2,116 Modules)
-  "QC-LDPC Payload + Parity (91.87%)" : 1944
-  "Golden Spiral Pilots (6.43%)" : 136
-  "CMYK Calibration Swatches (1.51%)" : 32
-  "Checkerboard Anchors (0.19%)" : 4
 ```
 
 On `NANO`/`STRIP`, $D_4$-chiral Walsh–Hadamard coset masking (`RM16_MASK = 0x0b24`, $d_{\min} = 8$) enforces pairwise Hamming separation $d_H \ge 6$ across every wrong rotation or mirror reflection inside a tier (correlation $\le 0.25$) and $d_H \ge 2$ cross-tier. On `MACRO`, four clockwise `Golay(24,12)` format strips ($d_{\min}=8$) resolve `sideId` and `gridIdx` simultaneously.
@@ -201,22 +194,9 @@ $$\mathcal{D}_6 = \big\{(a, b) \in \{0..7\}^2 : \text{popcount}(a) \equiv \text{
 
 doubles minimum squared distance to **$d^2_{\min} = 8$ (`+3.01 dB` asymptotic)** at coding rate `5/6` (`-0.79 dB` rate penalty $\implies$ **`+2.2 dB` theoretical net $E_b/N_0$ gain**). Exact 32-point soft ML demapping (`d4PairDemap`) yields **`~+1.3 dB` real BER reduction** across `BER 10⁻³..10⁻⁵` before outer LDPC:
 
-```mermaid
----
-config:
-  themeVariables:
-    xyChart:
-      plotColorPalette: "#ea10cc, #00daf8"
----
-xychart-beta
-  title "D6 Checkerboard vs Plain C8 Pre-LDPC Channel: -log10(BER) (higher is better)"
-  x-axis "Channel Eb/N0 (dB)" [2, 3, 4, 5, 6, 7, 8]
-  y-axis "-log10(BER)" 1 --> 5
-  line "Plain C8" [1.42, 1.64, 1.91, 2.23, 2.61, 3.10, 3.78]
-  line "D6 Checkerboard" [1.47, 1.76, 2.12, 2.60, 3.17, 3.95, 4.60]
-```
-
-> *Notes (`maxlab/bench_lattice.cjs`, `120k` trials/pt): **`Plain C8`** (`3.0 b/m`): `3.77e-2` → `1.67e-4` at `8 dB`; **`D6 Checkerboard`** (`2.5 b/m`): `3.41e-2` → `2.50e-5` at `8 dB` (**`+~1.3 dB` measured around `BER 10⁻³`**).*
+<p align="center">
+  <img src="docs/qlyph-d6.svg" alt="D6 Checkerboard Set-Partitioning vs Plain C8 Pre-LDPC BER" width="880"/>
+</p>
 
 ### Hierarchical Cover Superposition (`superposition.js`)
 
@@ -230,24 +210,11 @@ Over interior data cells (`kind === 3`) of any `C4`/`C8` board (`RGB8` margin `~
 
 Deflate/Brotli headers expand short strings below `~80 B`. `rans.js` deterministically reconstructs an identical **32-bit byte-renormalized rANS** table (`RANS_PROB_BITS = 12`, `RANS_TOTAL = 4096`) at load time on both encoder and decoder from a static `270`-phrase dictionary (`527` symbols incl. byte literals + `EOF`) conditioned on `16` order-1 byte-class contexts, quantized with strict floor `1` (exact lossless recovery for arbitrary bytes/UTF-8, `0` transmitted table bytes).
 
-```mermaid
----
-config:
-  themeVariables:
-    xyChart:
-      plotColorPalette: "#0a84ff, #ffd60a, #ea10cc, #00daf8"
----
-xychart-beta
-  title "Short-Payload Size in Bytes: Raw vs Prefix vs Deflate vs rANS 0x04 (lower is better)"
-  x-axis ["URL 39ch", "URL 60ch", "URL Query", "JSON 38ch", "JSON 80B", "GS1 DL", "vCard"]
-  y-axis "Bytes" 0 --> 115
-  bar "Raw UTF-8" [39, 61, 70, 38, 83, 44, 107]
-  line "Prefix Dict" [33, 51, 64, 34, 79, 24, 108]
-  line "deflateRaw -9" [41, 63, 70, 40, 78, 46, 100]
-  line "rANS 0x04" [17, 28, 21, 12, 26, 13, 54]
-```
+<p align="center">
+  <img src="docs/qlyph-rans.svg" alt="Short-Payload Compression: Raw vs Prefix vs Deflate vs rANS 0x04" width="880"/>
+</p>
 
-> *Notes (`maxlab/test_rans.cjs`): **`rANS 0x04`** achieves `10/10` shortest overall and `4000/4000` random text + binary fuzz OK. In Edge `benchmark.py`, this shifts URL GitHub (`33→17 B`) and Robot JSON (`38→14 B`) into **`17×17` NANO-1** / **`27×11` STRIP**.*
+> *Edge E2E takeaway (`web/benchmark.py`): `rANS 0x04` compresses URL GitHub (`33 → 17 B`) and Robot JSON (`38 → 14 B`) into **`17×17` NANO-1** / **`27×11` STRIP** with zero header tables.*
 
 ### Short Blocklengths ($N = 128..2048$): `Polar CA-SCL + ORBGRAND`
 
@@ -263,23 +230,9 @@ $$\text{slot}(tx, ty) = \big((ty \cdot \text{cols} + tx) \cdot s\big) \bmod (\te
 
 with round-robin stripe indexing $\text{stripe} = \text{slot} \bmod \lceil k / 48 \rceil$ (`G = 48 < 255` over `GF(256)`). This disperses `30%` horizontal bands (`S14`) and `30%` circular stains (`S15`) across all Cauchy stripes up to `+60%` (`37.5%` erased tiles; single-tile `1×1` boards carry inner LDPC only).
 
-```mermaid
----
-config:
-  themeVariables:
-    xyChart:
-      plotColorPalette: "#00daf8, #30d158, #ffd60a"
----
-xychart-beta
-  title "QC-LDPC (N=1944, Z=81) Threshold vs Binary Shannon Limit & Finite-Length Gap (dB)"
-  x-axis ["Rate 1/2", "Rate 2/3", "Rate 3/4", "Rate 5/6"]
-  y-axis "Eb/N0 (dB)" 0 --> 4.5
-  bar "Qlyph Threshold" [2.00, 2.70, 3.30, 3.70]
-  line "Shannon Limit" [0.19, 1.06, 1.63, 2.36]
-  line "Finite-Length Gap" [1.81, 1.64, 1.67, 1.34]
-```
-
-> *Notes (`web/fer.py`, `N = 1944`): **`Qlyph Threshold`** marks the empirical AWGN point threshold (`0/800` / `< 3.75e-3` on `1/2..3/4`, `3/1500 = 2.00e-3` at `3.7 dB` on `5/6`, plus `0/21,500` `< 1.50e-4` at `4.2 dB`); **`Finite-Length Gap`** stays within `+1.34..+1.81 dB` of binary Shannon.*
+<p align="center">
+  <img src="docs/qlyph-ldpc.svg" alt="QC-LDPC Binary Shannon Gap and AWGN Waterfall" width="880"/>
+</p>
 
 <details>
 <summary><b>Table II · Measured QC-LDPC AWGN Waterfall &amp; 95% Error-Floor Bounds (13,281 + 60,000 Frames)</b></summary>
@@ -308,7 +261,7 @@ config:
   themeVariables:
     fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
 ---
-flowchart TD
+flowchart LR
   classDef cyan fill:#062336,stroke:#00daf8,stroke-width:2.5px,color:#e0fbff
   classDef blue fill:#0a1d3d,stroke:#0a84ff,stroke-width:2px,color:#e0f2fe
   classDef gold fill:#281e04,stroke:#ffd60a,stroke-width:2px,color:#fef08a
@@ -316,20 +269,21 @@ flowchart TD
   classDef red fill:#330b14,stroke:#ff453a,stroke-width:2px,color:#ffe4e6
   classDef green fill:#082918,stroke:#30d158,stroke-width:2.5px,color:#dcfce7
 
-  P1["Pass 1 · Native Luma + 5-Gon Frame + Wiener & Turbo-ISI<br/>(+ Frameless Log-Polar Fallback on Sharp Cropped Targets)"]:::cyan -->|Incomplete| P2["Pass 2 · Percentile Contrast Stretch<br/>(Rescues 38%-Contrast Aged / Sepia Prints)"]:::blue
-  P1 -->|Complete| DONE["Verified Byte-Exact Recovery"]:::green
-  P2 -->|Incomplete| P3["Pass 3 · Edge-Preserving Unsharp<br/>(Rescues 5 px Double Blur)"]:::gold
-  P2 -->|Complete| DONE
-  P3 -->|"Incomplete & extreme=true"| P4["Pass 4 · Yule-Nielsen Dot-Gain n=1..3<br/>+ Joint CMYK BICM-ID + 2D Potts/SB Ising"]:::mag
-  P3 -->|Fast Fallback| P5["Pass 5 · Spiral Radar Auto-Unwarp<br/>Aspect sinc(k)=sin(k)/k Cylinder Unwarp + FFT Motion Wiener"]:::red
-  P4 -->|Incomplete| P5
-  P4 -->|Complete| DONE
-  P5 -->|Success| DONE
+  P1(["Pass 1 · Luma + Wiener<br/>+ Log-Polar Crop"]):::cyan -->|Miss| P2(["Pass 2 · Contrast<br/>Stretch (Sepia)"]):::blue
+  P2 -->|Miss| P3(["Pass 3 · Edge Unsharp<br/>(5px Double Blur)"]):::gold
+  P3 -->|Extreme| P4(["Pass 4 · Dot-Gain<br/>BICM-ID + Potts"]):::mag
+  P3 -->|Fast| P5(["Pass 5 · Spiral Radar<br/>sin(k)/k + FFT"]):::red
+  P4 -->|Miss| P5
 
-  linkStyle 0,2 stroke:#ffd60a,stroke-width:2px
-  linkStyle 4,6 stroke:#ea10cc,stroke-width:2px
-  linkStyle 5 stroke:#ff9f0a,stroke-width:2px
-  linkStyle 1,3,7,8 stroke:#30d158,stroke-width:2.5px
+  P1 -->|OK| DONE(["Verified<br/>Byte-Exact"]):::green
+  P2 -->|OK| DONE
+  P4 -->|OK| DONE
+  P5 -->|OK| DONE
+
+  linkStyle 0,1 stroke:#ffd60a,stroke-width:2px
+  linkStyle 2,4 stroke:#ea10cc,stroke-width:2px
+  linkStyle 3 stroke:#ff9f0a,stroke-width:2px
+  linkStyle 5,6,7,8 stroke:#30d158,stroke-width:2.5px
 ```
 
 - **Multi-Frame Burst Super-Resolution (`burst.js`):** Aligns 3–4 sub-pixel handheld frames via `fourierMellinRegister` + FFT `phaseCorrelate`, decoding `C8` below `3 px/mod` (`1.8 px/mod` verified in Edge, `1.6 px/mod` in Node where single captures fail).
@@ -358,22 +312,22 @@ config:
     activationBorderColor: "#ea10cc"
 ---
 sequenceDiagram
-  participant M as Issuer / Merchant Sticker
-  participant A as Attacker Forged Sticker
-  participant R as Qlyph Offline Scanner (trustStore)
+  participant M as Issuer Sticker
+  participant A as Attacker Sticker
+  participant R as Qlyph Offline Scanner
 
   rect rgba(48, 209, 88, 0.14)
     Note over M,R: Authenticated Flow (0xE2 ECDSA P-256)
-    M->>R: Scan 0xE2 Tag ("QLYPH-SIG-V2\0" || flags || keyId || inner)
-    R-->>R: Lookup keyId in trustStore + Check exp/nonce + Verify ECDSA P-256
-    R-->>M: State: verified -> Display certified Issuer & domain
+    M->>R: Scan 0xE2 ("QLYPH-SIG-V2\0" || flags || keyId || inner)
+    R-->>R: Lookup keyId + Verify exp/nonce + ECDSA P-256
+    R-->>M: VERIFIED -> Display certified Issuer & domain
   end
 
   rect rgba(255, 69, 58, 0.14)
     Note over A,R: Rogue or Tampered Sticker Blocked
-    A->>R: Scan malicious / unsigned sticker or altered byte
-    R-->>R: Unknown keyId or broken ECDSA signature
-    R-->>A: State: untrusted_key / invalid -> Blocked prior to opening URI
+    A->>R: Scan unsigned / altered / rogue-keyId sticker
+    R-->>R: Unknown keyId or invalid ECDSA signature
+    R-->>A: BLOCKED (untrusted_key / invalid) before opening URI
   end
 ```
 

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 230" width="880" height="230" role="img" aria-label="Qlyph — Unified Optical Code Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070a12"/>
+      <stop offset="55%" stop-color="#0d1322"/>
+      <stop offset="100%" stop-color="#070b14"/>
+    </linearGradient>
+    <radialGradient id="glowC" cx="22%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#00daf8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#00daf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowM" cx="84%" cy="82%" r="55%">
+      <stop offset="0%" stop-color="#ea10cc" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ea10cc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sqBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172038"/>
+      <stop offset="100%" stop-color="#070a12"/>
+    </linearGradient>
+    <linearGradient id="spGrad" x1="12" y1="32" x2="35" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00daf8"/>
+      <stop offset="48%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffd60a"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00daf8"/>
+      <stop offset="35%" stop-color="#ea10cc"/>
+      <stop offset="70%" stop-color="#ffd60a"/>
+      <stop offset="100%" stop-color="#0a84ff"/>
+    </linearGradient>
+    <clipPath id="tileClip">
+      <rect x="10.5" y="10.5" width="27" height="27" rx="4"/>
+    </clipPath>
+  </defs>
+
+  <!-- Cupertino Dark Glass Card -->
+  <rect x="1" y="1" width="878" height="228" rx="24" fill="url(#bgGrad)" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
+  <rect x="1" y="1" width="878" height="228" rx="24" fill="url(#glowC)"/>
+  <rect x="1" y="1" width="878" height="228" rx="24" fill="url(#glowM)"/>
+  <rect x="34" y="1" width="812" height="2" rx="1" fill="url(#accentBar)" opacity="0.65"/>
+
+  <!-- Official Qlyph Golden-Spiral CMYK Squircle Icon (scaled crisp) -->
+  <g transform="translate(56, 49) scale(2.75)">
+    <rect x="1" y="1" width="46" height="46" rx="12" fill="url(#sqBg)" stroke="rgba(255,255,255,0.22)" stroke-width="0.9"/>
+    <g clip-path="url(#tileClip)" opacity="0.92">
+      <rect x="10" y="10" width="14" height="14" fill="#00daf8" fill-opacity="0.28"/>
+      <rect x="24" y="10" width="14" height="14" fill="#ea10cc" fill-opacity="0.28"/>
+      <rect x="10" y="24" width="14" height="14" fill="#ffd60a" fill-opacity="0.22"/>
+      <rect x="24" y="24" width="14" height="14" fill="#090d16"/>
+      <line x1="26.5" y1="10" x2="26.5" y2="38" stroke="#ffffff" stroke-opacity="0.22" stroke-width="0.9"/>
+      <line x1="10" y1="26.5" x2="38" y2="26.5" stroke="#ffffff" stroke-opacity="0.22" stroke-width="0.9"/>
+    </g>
+    <rect x="10.5" y="10.5" width="27" height="27" rx="4" fill="none" stroke="#f8fafe" stroke-width="1.8" stroke-opacity="0.9"/>
+    <polyline points="8.5,19 8.5,8.5 19,8.5" fill="none" stroke="#ffd60a" stroke-width="2.5" stroke-linecap="square"/>
+    <rect x="35.5" y="35.5" width="4.5" height="4.5" rx="1" fill="#00daf8"/>
+    <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="#070a12" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="url(#spGrad)" stroke-width="2.3" stroke-linecap="round"/>
+    <circle cx="29.1" cy="27.1" r="1.7" fill="#ffd60a"/>
+  </g>
+
+  <!-- Apple Typography Block -->
+  <text x="228" y="88" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif" font-size="48" font-weight="700" letter-spacing="-1.6" fill="#f5f5f7">Qlyph</text>
+  <rect x="372" y="57" width="116" height="28" rx="14" fill="rgba(0,218,248,0.12)" stroke="rgba(0,218,248,0.32)" stroke-width="1"/>
+  <text x="430" y="75" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11.5" font-weight="700" text-anchor="middle" fill="#00daf8">CMYK · FEC · AUTH</text>
+
+  <text x="228" y="122" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif" font-size="17" font-weight="400" fill="#a8b3c7">
+    Self-adapting 2D optical code from 27×11 barcodes to 750×612 boards &amp; 40 b/px archives.
+  </text>
+
+  <!-- Crisp Spec Pills -->
+  <g transform="translate(228, 148)" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="600">
+    <rect x="0" y="0" width="128" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+    <text x="64" y="18" text-anchor="middle" fill="#f5f5f7">Polar + QC-LDPC</text>
+
+    <rect x="138" y="0" width="114" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+    <text x="195" y="18" text-anchor="middle" fill="#ffd60a">rANS Micro 0x04</text>
+
+    <rect x="262" y="0" width="124" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+    <text x="324" y="18" text-anchor="middle" fill="#00daf8">CMYK Tetra +3 dB</text>
+
+    <rect x="396" y="0" width="124" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+    <text x="458" y="18" text-anchor="middle" fill="#30d158">ECDSA P-256 Auth</text>
+
+    <rect x="530" y="0" width="84" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+    <text x="572" y="18" text-anchor="middle" fill="#ea10cc">Offline</text>
+  </g>
+</svg>

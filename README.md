@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/qlyph-hero.svg" alt="Qlyph — Unified Optical Code" width="840"/>
+<img src="docs/qlyph-hero.svg" alt="Qlyph — Unified Optical Code" width="880"/>
 
 <p>
   <a href="#why-qlyph">Architecture</a> &nbsp;&middot;&nbsp;

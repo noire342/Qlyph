@@ -30,7 +30,7 @@ from build import build
 from check import browser
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / 'android/src/main/assets/qlyph'
+ASSETS = ROOT / 'src'
 
 PAYLOADS = [
     ('ean', '8001234567890'),

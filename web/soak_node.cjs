@@ -1,6 +1,6 @@
 // Real-time Dense soak in Node — no headless virtual-time limits.
 //
-// Loads the SAME codec scripts the browser and Android WebView use (build.py
+// Loads the SAME codec scripts the browser Studio uses (build.py SOURCES order)
 // SOURCES order) and round-trips an incompressible payload through the full
 // lossless Dense pipeline:
 //     pack -> layout -> staticImage().png() -> denseRead -> Collector.recover()
@@ -20,8 +20,8 @@
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const assets = join(__dirname, '../android/src/main/assets/qlyph');
-const SOURCES = ['ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'raster', 'dense', 'vision', 'nano'];
+const assets = join(__dirname, '../src');
+const SOURCES = ['ldpc', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'raster', 'dense', 'vision', 'nano'];
 const pako = require(join(assets, 'pako_deflate.min.js'));
 const code = SOURCES.map(n => readFileSync(join(assets, n + '.js'), 'utf8')).join('\n');
 // Brotli is never reached for incompressible payloads (mode 0); stub it so the

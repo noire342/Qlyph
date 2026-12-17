@@ -1,11 +1,7 @@
-.gradle/
-.kotlin/
-.idea/
-*.iml
 build/
 dist/
 *.nyabk
-*.jks
-*.keystore
-local.properties
 __pycache__/
+.idea/
+node_modules/
+

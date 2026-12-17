@@ -5,7 +5,7 @@ funziona sia nell'iframe sandboxed sia in un browser reale. Nessuna risorsa este
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-A = ROOT / "android/src/main/assets/qlyph"
+A = ROOT / "src"
 SOURCES = (
     'ldpc', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'costas', 'raster',
     'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'logpolar',

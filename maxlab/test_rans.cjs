@@ -1,6 +1,6 @@
 // Quick rANS sanity + benchmark
 const {readFileSync}=require('node:fs');const {join}=require('node:path');
-const A=join(__dirname,'../android/src/main/assets/beyondcode');
+const A=join(__dirname,'../src');
 const code=readFileSync(join(A,'rans.js'),'utf8');
 const api=new Function(code+'\nreturn {ransMicroEncode,ransMicroDecode,ransModel,RANS_DICT};')();
 const {deflateRawSync}=require('node:zlib');

@@ -1,0 +1,20 @@
+Qlyph (formerly Beyond Code)
+Copyright 2026 noire342
+https://github.com/noire342/qlyph
+
+Software by noire342, licensed under Apache License 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+Nyanime (owouwuiwi/nyanime) is authorized to integrate, modify, build and
+redistribute this software under the same license as any other recipient.
+Attribution may be included in the application's license notices.
+
+Third-party components in the offline browser build
+- brotli (MIT) by the Brotli Authors, underlying Google Brotli codec used by brotli-wasm.
+  https://github.com/google/brotli
+  See Qlyph-Brotli.txt for the original terms.
+- brotli-wasm 3.0.1 by Tim Perry and contributors, Apache-2.0.
+  https://github.com/httptoolkit/brotli-wasm
+  The offline loader embeds its WASM bytes and removes network loading.
+- pako 2.1.0, Vitaly Puzrin, Andrei Tuputcyn and contributors, MIT and zlib.
+  https://github.com/nodeca/pako
+  See Qlyph-pako.txt alongside these notices for the original terms.

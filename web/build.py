@@ -1,11 +1,11 @@
-"""Build the optional single-file offline studio. Android never loads the studio."""
+"""Build the single-file offline Qlyph Studio."""
 from base64 import b64encode
 from pathlib import Path
 import argparse
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / 'android/src/main/assets'
-SRC = ASSETS / 'qlyph'
+SRC = ROOT / 'src'
+LICENSES = ROOT / 'licenses'
 WEB = ROOT / 'web'
 SOURCES = ('ldpc', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'raster',
            'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'logpolar',
@@ -27,7 +27,7 @@ def build():
     prefix = "const localBrotli=(()=>{\n" + library + "\nreturn {init,compress,DecompressStream};})();"
     prefix += "\nfunction brotliBytes(){return '" + base64(SRC / 'brotli_wasm_bg.wasm') + "'}"
     opts = [read(SRC / (name + '.js')) for name in SOURCES]
-    notices = [read(p) for p in sorted((ASSETS / 'licenses').glob('*.txt'))]
+    notices = [read(p) for p in sorted(LICENSES.glob('*.txt'))]
     return '\n'.join([
         read(WEB / 'index.template.html'),
         '<script id="pakoScript">', read(SRC / 'pako_deflate.min.js'), '</script>',

@@ -1,6 +1,6 @@
 // Loads the full Qlyph-ULTRA stack in Node (canvas-free) for benchmarks.
 const {readFileSync}=require('node:fs');const {join}=require('node:path');
-const A=join(__dirname,'../android/src/main/assets/qlyph');
+const A=join(__dirname,'../src');
 const SOURCES=['ldpc','osd','polar','core','codec','nested','dp','rans','lattice','costas','raster',
  'superposition','dense','grand','ising','bicm','physics','logpolar','spiralradar','cazac','riesz','redesign','burst','qstream','vision','nano'];
 function loadStack(extra=''){
@@ -34,7 +34,7 @@ function loadStack(extra=''){
  return api;
 }
 // Baseline (original repo) loader for head-to-head comparison.
-const BASE=join(__dirname,'../../repo/android/src/main/assets/qlyph');
+const BASE=join(__dirname,'../../repo/src');
 const BASE_SOURCES=['ldpc','polar','core','codec','nested','dp','raster','dense','grand','ising','bicm','physics','logpolar','burst','vision','nano'];
 function loadBaseline(){
  const pako=require(join(BASE,'pako_deflate.min.js'));

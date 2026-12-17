@@ -3,14 +3,14 @@
 <img src="docs/qlyph-hero.svg" alt="Qlyph — Unified Optical Code" width="880"/>
 
 <p>
-  <img src="docs/qlyph-pills.svg" alt="Qlyph Core Capabilities: Polar CA-SCL L=8, QC-LDPC N=1944, CMYK D6 Lattice, Static rANS 0x04, Edge CI 38/38 PASS, Android AAR SDK 37" width="880"/>
+  <img src="docs/qlyph-pills.svg" alt="Qlyph Core Capabilities: Polar CA-SCL L=8, QC-LDPC N=1944, CMYK D6 Lattice, Static rANS 0x04, Edge CI 38/38 PASS, Auth ECDSA P-256" width="880"/>
 </p>
 
 # Qlyph
 
 **An open, self-adapting optical matrix architecture with lattice-coded modulation, algebraic decoding, and hardware-agnostic calibration.**
 
-*Deterministic · offline · pure-JS reference implementation · Android AAR SDK · reproducible benchmarks*
+*Deterministic · offline · pure-JS reference implementation · single-file Studio & Lab · reproducible benchmarks*
 
 <p>
   <a href="#abstract">Abstract</a> &nbsp;&middot;&nbsp;
@@ -32,7 +32,7 @@
 
 ## Abstract
 
-We present **Qlyph**, an open, self-adapting optical matrix architecture unifying compact retail strips (`STRIP`), short structured tags (`NANO`), multi-kilobyte resilient boards (`MACRO`), hierarchical two-layer broadcast (`Superposition`), rateless screen-to-camera transfer (`Qlyph Stream`), and high-density archival PNG containers (`Dense` / `Dual`). Rather than decoupling acquisition, channel estimation, entropy compression, and hard-decision Reed–Solomon FEC, Qlyph integrates all layers into one deterministic offline pipeline (**[Qlyph Studio](dist/Qlyph.html)**, **[Qlyph Lab](dist/Qlyph-Lab.html)**, and Android library **`it.noire342.qlyph`**).
+We present **Qlyph**, an open, self-adapting optical matrix architecture unifying compact retail strips (`STRIP`), short structured tags (`NANO`), multi-kilobyte resilient boards (`MACRO`), hierarchical two-layer broadcast (`Superposition`), rateless screen-to-camera transfer (`Qlyph Stream`), and high-density archival PNG containers (`Dense` / `Dual`). Rather than decoupling acquisition, channel estimation, entropy compression, and hard-decision Reed–Solomon FEC, Qlyph integrates all layers into one deterministic offline pipeline (**[Qlyph Studio](dist/Qlyph.html)** and **[Qlyph Lab](dist/Qlyph-Lab.html)**).
 
 Across normalized comparisons against ISO/IEC standards, Qlyph combines chiral $D_4$ corner framing with `RM(16,5)`/`Golay(24,12)` format headers; `0%`-overhead channel-estimation pilots along the logarithmic spiral $r(\theta)=r_0\varphi^{2\theta/\pi}$; pure-ink CMYK regular-tetrahedron (`C4`) and `D6` checkerboard lattice modulation; shared-corpus `rANS` entropy coding (`tag 0x04`); numeric **`C4`-first routing** (`EAN-13 → 17×17 C4`); dual-regime soft-decision FEC (`Polar CA-SCL + ORBGRAND` at $N\in[128,2048]$, `QC-LDPC N=1944` with deterministic **`BP-OSD`** algebraic fallback + `GF(256)` Cauchy MDS via 2D coprime Kronecker interleaving); and offline cryptographic `Qlyph-AUTH` envelopes. Alongside production components, `Qlyph-Lab` and `maxlab/` provide a strict *lab-only* mathematical-frontier suite (**E8** `[8,4,4]` and **Leech $\Lambda_{24}$** Construction-A codebooks, **Welch–Costas** $p=47$ pilots, **CAZAC / Zadoff–Chu** 2D pilots, **Riesz monogenic** phase analysis, and **pilot-based flat-field** calibration beating payload box-blur by $1.2\!-\!14\times$). Following a *"never worse"* rule, **no research hook is enabled in production without a measured end-to-end gain**.
 
@@ -113,7 +113,7 @@ flowchart LR
 ```
 
 > [!TIP]
-> **Execution &amp; Sandbox Profile:** In `Qlyph-Lab.html` and `maxlab/`, `sha256js.cjs` + `pako` + embedded `rANS` run with **zero `crypto.subtle` or `CompressionStream` requirements** (functioning even inside restricted sandboxed iframes). In the full `Qlyph` Studio and Android WebView runtime, Brotli WASM compression runs offline alongside WebCrypto (`crypto.subtle`) when minting or verifying `Qlyph-AUTH` `ECDSA P-256` (`0xE2`) signatures (which requires a browser Secure Context).
+> **Execution &amp; Sandbox Profile:** In `Qlyph-Lab.html` and `maxlab/`, `sha256js.cjs` + `pako` + embedded `rANS` run with **zero `crypto.subtle` or `CompressionStream` requirements** (functioning even inside restricted sandboxed iframes). In the full `Qlyph` Studio offline runtime, Brotli WASM compression runs offline alongside WebCrypto (`crypto.subtle`) when minting or verifying `Qlyph-AUTH` `ECDSA P-256` (`0xE2`) signatures (which requires a browser Secure Context).
 
 ---
 
@@ -348,7 +348,7 @@ flowchart LR
 
 ### Cryptographic Threat Model (`Qlyph-AUTH`)
 
-`Qlyph-AUTH` ([nano.js](android/src/main/assets/qlyph/nano.js), [FORMAT.md](FORMAT.md#native-anti-forgery--anti-replay-envelopes-qlyph-auth)) prevents **offline payload tampering and unsigned/forged *quishing* stickers** via `LEB128`-length signatures with explicit `flags` (`HAS_EXP`, `HAS_NONCE`):
+`Qlyph-AUTH` ([nano.js](src/nano.js), [FORMAT.md](FORMAT.md#native-anti-forgery--anti-replay-envelopes-qlyph-auth)) prevents **offline payload tampering and unsigned/forged *quishing* stickers** via `LEB128`-length signatures with explicit `flags` (`HAS_EXP`, `HAS_NONCE`):
 
 ```text
 0xE2 (ECDSA P-256 · Public / Fleet): [0xE2][flags:1B][keyId:4B][exp?:4B][nonce?:4B][len:LEB128][sig:64B][inner]
@@ -397,7 +397,6 @@ sequenceDiagram
 
 | Suite | Scope &amp; Parameters | Latest Verified Result | Provenance |
 | :--- | :--- | :--- | :--- |
-| **Android Library (`it.noire342.qlyph`)** | `:android:testDebugUnitTest` (`CarrierTest` `7/7`) & `:android:assembleRelease` (`LocalCodec` incl. `osd.js`, `DensePng`) | **`BUILD SUCCESSFUL`** (`41` tasks · `7/7` JVM tests) | Headless Gradle (JDK 17, SDK 37, Windows) |
 | **`web/check.py --full`** | `STRIP`, `NANO` (`EAN-13 auto C4` + `B&W c2`, `8–56 ppm`, Mirror/$D_4$, `5 px` blur, `AUTH`), `MACRO S1–S15` (`30%` bursts), `Dense 1 MiB` | **`38 / 38 PASS`** | Headless Microsoft Edge |
 | **`web/check_dual.py --full --ui`** | High-Contrast Dual (`94.1%` Michelson) + optical photo copy + Restore UI workflow | **`7 / 7 PASS`** | Headless Microsoft Edge |
 | **`web/benchmark.py` & `web/vectors.py`** | Multi-scale `2× JPEG 4:2:0` (`27×11..750×612`, `4.8–56.5 ppm`) + `9` deterministic conformance PNGs | **`14 / 14 PASS` · `9 / 9 VERIFIED`** | Headless Microsoft Edge |
@@ -427,13 +426,12 @@ python web/benchmark.py               # 14-case multi-scale 2x JPEG benchmark
 python web/vectors.py                 # Generate & verify 9 deterministic conformance PNGs
 python web/soak.py --mib 16           # Dense PNG browser soak (<= 24 MiB)
 
-# Node 20 maxlab bench & Android AAR
+# Node 20 maxlab bench
 bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Anti-regress bench (needs Node >= 20; QR tests need qrcode, jsqr)
-./gradlew :android:testDebugUnitTest :android:assembleRelease --no-daemon
 ```
 
 <details>
-<summary><b>Module Map (`android/src/main/assets/qlyph/`)</b></summary>
+<summary><b>Module Map (<code>src/</code>)</b></summary>
 
 | File | Responsibility | Scope |
 | :--- | :--- | :--- |
@@ -472,7 +470,7 @@ bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Anti-reg
   author = {noire342},
   year   = {2026},
   url    = {https://github.com/noire342/beyond-code},
-  note   = {Apache-2.0. Reference implementation, Android SDK, and reproducible benchmarks.}
+  note   = {Apache-2.0. Pure-JS reference implementation and reproducible benchmarks.}
 }
 ```
 

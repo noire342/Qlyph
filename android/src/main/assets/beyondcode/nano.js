@@ -617,7 +617,13 @@ async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
   const outBytes=new B(p.nCw*p.cwBytes);
   let maxList=1;
   for(let w=0;w<p.nCw;w++){
-   const d=polarDecodeFast(llrs[w],p.cwN,p.cwK,listSize); if(!d)return null;
+   let d=polarDecodeFast(llrs[w],p.cwN,p.cwK,listSize);
+   // ORBGRAND universal soft fallback (Pass B only; gated on LLR reliability so noise-only false quads skip it).
+   if(!d&&listSize>1&&typeof orbgrandPolar==='function'){
+    let ma=0;for(let i=0;i<llrs[w].length;i++)ma+=Math.abs(llrs[w][i]);ma/=llrs[w].length;
+    if(ma>0.8)d=orbgrandPolar(llrs[w],p.cwN,p.cwK,4000);
+   }
+   if(!d)return null;
    outBytes.set(d.bytes,w*p.cwBytes); if((d.list||1)>maxList)maxList=d.list||1;
   }
   return {bytes:outBytes,polarList:maxList};
@@ -703,6 +709,11 @@ async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
     if(decObj){usedDeblur=true;break;}
    }
   }
+  // Quantum-Ising/Potts joint equalizer + ORBGRAND on the nano lattice (extreme blur/aliasing).
+  if(!decObj&&doWiener&&typeof QLYPH_EXTREME_MODE!=='undefined'&&QLYPH_EXTREME_MODE&&typeof isingDecodeNano==='function'){
+   const ir=isingDecodeNano(sampleGrid(cm,0,0,false),map,cm,Nw,Nh,tier.idx);
+   if(ir){decObj={bytes:ir.bytes,polarList:ir.polarList};usedDeblur=true;}
+  }
   if(decObj){
    try{
     const res=await unpackQuickPayload(decObj.bytes);
@@ -722,7 +733,8 @@ async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
    const outBytes=new B(p.nCw*p.cwBytes);
    let okAll=true, maxList=1;
    for(let w=0;w<p.nCw;w++){
-    const d=polarDecodeFast(comb.llrs[w],p.cwN,p.cwK,8);
+    let d=polarDecodeFast(comb.llrs[w],p.cwN,p.cwK,8);
+    if(!d&&typeof orbgrandPolar==='function'){let ma=0;for(let i=0;i<comb.llrs[w].length;i++)ma+=Math.abs(comb.llrs[w][i]);ma/=comb.llrs[w].length;if(ma>0.8)d=orbgrandPolar(comb.llrs[w],p.cwN,p.cwK,6000);}
     if(!d){okAll=false;break;}
     outBytes.set(d.bytes,w*p.cwBytes);
     if((d.list||1)>maxList)maxList=d.list||1;

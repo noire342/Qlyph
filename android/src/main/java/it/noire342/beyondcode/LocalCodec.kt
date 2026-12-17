@@ -34,7 +34,7 @@ internal object LocalCodec {
 
     private const val ORIGIN = "https://codec.beyond.invalid/"
     private const val CHUNK = 96 * 1024
-    private val sources = listOf("ldpc", "polar", "core", "codec", "nested", "dp", "raster", "dense", "vision", "nano", "mobile")
+    private val sources = listOf("ldpc", "polar", "core", "codec", "nested", "dp", "raster", "dense", "grand", "ising", "bicm", "physics", "logpolar", "burst", "vision", "nano", "mobile")
 
     fun process(
         context: Context,

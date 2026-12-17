@@ -268,19 +268,27 @@ async function ingest(files,example=false){
   for(const file of files)(await looksLikeCode(file)?native:photos).push(file);
   files=native.concat(photos);
  }
- let failures=0, c=collector, old=c.have, other=c.other, duplicates=c.dupes, lastError='';
+ let failures=0, c=collector, old=c.have, other=c.other, duplicates=c.dupes, lastError='', photoFiles=[];
  for(let i=0;i<files.length;i++){
   const file=files[i];
   $('scanTitle').textContent='Immagine '+(i+1)+' di '+files.length;
-  $('scanText').textContent='Decodifica BC03…';await delay();
+  $('scanText').textContent='Decodifica Qlyph…';await delay();
   try{
-   const res=await scanFile(file,c,f=>{$('details').textContent='Lettura '+Math.round(100*f)+'%';state()});
+   const extreme=!!($('extremeRead')&&$('extremeRead').checked);
+   const res=await scanFile(file,c,f=>{$('details').textContent='Lettura '+Math.round(100*f)+'%';state()},{extreme});
+   if(!res.native)photoFiles.push(file);
    if(!res.found)failures++;
    if(latestURL)URL.revokeObjectURL(latestURL);latestURL='';
    $('shot').hidden=true;$('scan').querySelector('svg').removeAttribute('hidden');
    if(!res.native&&file.size<20000000){latestURL=URL.createObjectURL(file);$('shot').src=latestURL;$('shot').hidden=false;$('scan').querySelector('svg').setAttribute('hidden','')}
   }catch(e){lastError=e.message;failures++}
   state();if(c.k&&c.have===c.k)break;
+ }
+ if(!(c.k&&c.have===c.k)&&photoFiles.length>=2&&typeof scanFilesBurst==='function'){
+  $('scanTitle').textContent='Super-risoluzione multi-scatto…';
+  $('scanText').textContent='Allineamento Fourier-Mellin di '+photoFiles.length+' foto…';await delay();
+  try{await scanFilesBurst(photoFiles,c,f=>{$('details').textContent='Burst SR '+Math.round(100*f)+'%';state()});}catch(_){}
+  state();
  }
  if(c.k&&c.have===c.k){
   $('scanTitle').textContent='Verifica SHA-256…';$('details').textContent='Ricostruzione Cauchy e decompressione…';

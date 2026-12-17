@@ -7,7 +7,7 @@
 3. **Dual-Regime Soft-Decision FEC:** **Polar CA-SCL (`L = 1 → L = 8`) + CRC-16** with **$D_4$-chiral `RM(16,5)` coset `0x0b24`** on short blocklengths (`N = 128..2048`), paired with **IEEE 802.11n/ac (Wi-Fi)-class QC-LDPC (`N = 1944, Z = 81, nb = 24`, girth ≥ 6)** + outer **GF(256) Cauchy MDS** (striped in `G = 48` groups, 2D coprime Golden-Stride interleaving) on multi-KiB tiles.
 4. **Chiral $D_4$ Frame & Native Anti-Quishing (`Qlyph-AUTH`):** breaks all 8 symmetries of $D_4$, survives a torn 4th corner via 5-gon straight-edge intersection, and supports WebCrypto `ECDSA P-256` / `HMAC-SHA256` with domain separation, explicit `flags` (`HAS_EXP`, `HAS_NONCE`), and `LEB128` varint payload lengths.
 
-A single portable offline HTML studio ([Qlyph.html](dist/Qlyph.html), **1.61 MiB**) implements the encoder, decoder, and synthetic photo-of-photo simulator locally in the browser.
+A single portable offline HTML studio ([Qlyph.html](dist/Qlyph.html), **~1.7 MiB**) implements the encoder, decoder, Qlyph-MAX advanced recovery decoders, and synthetic photo-of-photo simulator locally in the browser.
 
 ---
 
@@ -106,6 +106,16 @@ Same payload, same native pixel canvas (Qlyph keeps its integer `px/mod` scale; 
 For large offline file archival (beyond the optical ceiling), Qlyph includes a **separate digital steganographic PNG container** (`dense.js`) that streams `IDAT` blocks directly to `Blob` chunks (never allocating a full-resolution preview `<canvas>`). **Automated CI verifies round-trips up to `1 MiB`; a real-time Node soak (`web/soak_node.cjs`) has now verified a byte-for-byte `64 MiB` round-trip** (RGB16 `40 b/px`, `3848×3855` grid, `84.9 MiB` PNG, ~`5.3 s` encode / `2.0 s` decode on desktop V8). Larger files are supported architecturally via `G = 48` striping and chunked Blobs; the format cap is `500 MiB` and **RAM is the practical ceiling** (`128 MiB` already OOMs a `1 GB` host). The headless browser soak (`web/soak.py`) covers `≤ 24 MiB`; above that the chunked-compression `CompressionStream` probes do not advance under `--virtual-time-budget`, so large payloads use the real-time Node harness:
 - **Standard 24-bit RGB8 PNG (`12 payload bits/px`)** and **48-bit RGB16 PNG (`40 payload bits/px`)**: in RGB16, `39` payload bits occupy the `13 LSBs` of R, G, B plus `1` payload bit in the XOR parity of the 3 MSBs `(x⊕y⊕z)&1`, leaving `8` effective visual bits/px for the $O(1)$ analytical Fibonacci Golden Spiral carrier *(note: the MSB parity constraint introduces a payload-dependent `±1` MSB step = `12.5%` full-scale dither on one channel, so the visual carrier is not pixel-exact)*. Block integrity & `GF(256)` Cauchy MDS striping (`G = 48`) live at the `13×5` pixel tile level (`320 B` data/parity + `4 B` CRC-32 + `1 B` pad).
 - **Critical Caveat:** **Dense PNG is a lossless digital file container, NOT a printable/photographable optical code.** Opening and re-saving a Dense RGB16 PNG in any 8-bit image editor, viewer, or messaging app **silently strips the 13 LSBs and destroys the payload**.
+
+---
+
+## 7. Qlyph-MAX Decoder-Only Extensions (`logpolar`, `burst`, `grand`, `ising`, `bicm`, `physics`)
+
+All Qlyph-MAX upgrades are **strictly decoder-side and format-transparent** (zero wire-format changes; full details and benchmarks in [UPGRADE.md](UPGRADE.md)):
+
+- **`logpolar.js` (Frameless Golden-Spiral Acquisition — Net Win):** exploits the log-polar invariant $r = r_0 \varphi^{2\theta/\pi} \to$ straight line in $(\theta, \ln r)$ via `spiralFallbackQuads`, locking sharp codes even with **`~3` modules of outer border cropped on all 4 sides** where frame detection fails (`verified PASS`).
+- **`burst.js` (Multi-Frame Burst Super-Resolution — Net Win):** aligns 3–4 sub-pixel handheld frames via `fourierMellinRegister` + FFT `phaseCorrelate` and fuses samples via `scanPixelsBurst` / `scanFilesBurst`, decoding **C8 below `3 px/mod`** (`1.8 px/mod` verified PASS where single-shot fails; `1.6 px/mod` in Node harness).
+- **`grand.js`, `ising.js`, `bicm.js`, `physics.js` (Universal / Opt-In Extreme Decoders):** ORBGRAND soft fallback (`orbgrandPolar`), 2D Potts/Simulated Bifurcation equalizer (`isingDecodeTile`), joint CMYK tetrahedron BICM-ID (`bicmIdDecode`), and Yule–Nielsen dot-gain + Retinex white-surface physical model (`unmixTilePhysical`), enabled safely via the **«Lettura estrema · Ising/BICM-ID»** checkbox (`{ extreme: true }`) with zero slowdown on the default fast path.
 
 ---
 

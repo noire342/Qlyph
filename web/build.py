@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'android/src/main/assets'
 SRC = ASSETS / 'beyondcode'
 WEB = ROOT / 'web'
-SOURCES = ('ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'raster', 'dense', 'vision', 'nano')
+SOURCES = ('ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'raster', 'dense',
+           'grand', 'ising', 'bicm', 'physics', 'logpolar', 'burst', 'vision', 'nano')
 
 
 def read(path):

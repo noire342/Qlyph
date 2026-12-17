@@ -4,6 +4,15 @@
 // blur-invariant sub-pixel valley centerline fitting + 5-gon exact 3D projective torn-corner recovery.
 // Supports STRIP (29x13, 49x13), NANO (19x19..39x39), MACRO (72x72..620x620) & High-Contrast Dual.
 
+// Last scan context (board geometry + failed tiles) reused by the burst super-resolution pass.
+let QLYPH_LAST_SCAN=null;
+function qlyphLastScan(){return QLYPH_LAST_SCAN;}
+// Budget for the heavy Quantum-Ising/BICM fallbacks so they cannot explode runtime
+// across the multiple scan passes (native / contrast-stretch / sharpen).
+let QLYPH_HEAVY_BUDGET=0;
+let QLYPH_EXTREME_MODE=false; // last-resort heavy decoders; off during normal passes (no clean regression)
+let QLYPH_SPIRAL_MODE=false; // lightweight board decode during spiral fallback (no heavy retry)
+
 function buildIntegral(Y,W,H){
  const sW=W+1, S=new Float64Array(sW*(H+1));
  for(let y=0;y<H;y++){
@@ -636,8 +645,9 @@ function findMacroBoards(Y,W,H,frameQuads){
    if(gi===0&&hit.ratio<0.60)continue;
    const ancFrac=anchorCheck(hit);
    const spScore=measureGoldenSpiralScore(Y,W,H,hit.proj,hit);
-   if(ancFrac<0.18&&!(ancFrac>=0.08&&spScore>=0.48))continue;
-   const totalScore=hit.score*(0.3+1.3*ancFrac+0.4*spScore);
+   if(q.spiral){ if(ancFrac<0.04&&spScore<0.22)continue; }
+   else if(ancFrac<0.18&&!(ancFrac>=0.08&&spScore>=0.48))continue;
+   const totalScore=hit.score*(0.3+1.3*ancFrac+0.4*spScore)+(q.spiral?0.5:0);
    if(!best||totalScore>best.totalScore)best={...hit,ancFrac,totalScore};
    if(best.ancFrac>=0.80&&best.ratio>0.72)break;
   }
@@ -917,8 +927,8 @@ function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD,tmap)
    else if(colorMode===1){
     const p0=softPosts[m&1][m], p1=softPosts[(m+1)&1][m];
     const eG=Math.tanh(p0*0.45), eB=Math.tanh(p1*0.45);
-    // Exact closed-form expected R for Quantum-Gold [0(000),1(001),6(110),3(011)]: bR=1 iff (b0=1,b1=0)!
-    xR[k]=1-0.5*(1-eG)*(1+eB); xG[k]=eG; xB[k]=eB;
+    // Exact closed-form expected (tR,tG,tB) for CMYK Regular Tetrahedron [0(000 K),5(101 M),6(110 Y),3(011 C)]: tR = tG * tB!
+    xR[k]=eG*eB; xG[k]=eG; xB[k]=eB;
    }else{
     const r0=m%3;
     xR[k]=Math.tanh(softPosts[r0][m]*0.45);
@@ -996,16 +1006,43 @@ function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy
   res=turboEqualizeDecode(bestUnm,eqS5,colorMode,ldpcRate,bestSamp.N,bestSamp.PAD,tmap);
   if(res)return res;
  }
+ // ---- Qlyph-MAX fallbacks: physical print model, BICM-ID, Quantum-Ising/Potts + Simulated Bifurcation ----
+ // Gate on measured degradation so clean tiles keep the fast baseline path (no runtime regression).
+ const baseUnm=bestUnm||p2, baseSamp=bestSamp||s2;
+ const degraded=st1.vR>0.20||st1.vG>0.20||st1.vB>0.20;
+ if(QLYPH_EXTREME_MODE&&degraded&&QLYPH_HEAVY_BUDGET>0&&typeof unmixTilePhysical==='function'){
+  const ph=unmixTilePhysical(baseSamp,colorMode,tmap);
+  if(ph){
+   const stPh=measurePilotStats(ph,colorMode,baseSamp.N,baseSamp.PAD,tmap);
+   res=unpackOpticalTile(demapTileLlrs(ph,stPh,colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,ldpcRate,32);
+   if(res){res.physical=true;return res;}
+   const eqPh=wienerEqualize(ph,colorMode,baseSamp.N,baseSamp.PAD,tmap,true);
+   res=unpackOpticalTile(demapTileLlrs(eqPh,measurePilotStats(eqPh,colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,ldpcRate,34);
+   if(res){res.physical=true;res.deblur=true;return res;}
+   if(QLYPH_HEAVY_BUDGET>0&&typeof isingDecodeTile==='function'){QLYPH_HEAVY_BUDGET--;res=isingDecodeTile(ph,colorMode,ldpcRate,baseSamp.N,baseSamp.PAD,tmap);if(res){res.physical=true;return res;}}
+  }
+ }
+ if(QLYPH_EXTREME_MODE&&degraded&&QLYPH_HEAVY_BUDGET>0&&typeof bicmIdDecode==='function'){
+  QLYPH_HEAVY_BUDGET--;
+  res=bicmIdDecode(baseUnm,colorMode,ldpcRate,baseSamp.N,baseSamp.PAD,tmap);
+  if(res)return res;
+ }
+ if(QLYPH_EXTREME_MODE&&degraded&&QLYPH_HEAVY_BUDGET>0&&typeof isingDecodeTile==='function'){
+  QLYPH_HEAVY_BUDGET--;
+  res=isingDecodeTile(baseUnm,colorMode,ldpcRate,baseSamp.N,baseSamp.PAD,tmap,{sbSteps:60});
+  if(res)return res;
+ }
  return null;
 }
-async function scanPixels(img,collector,progress=()=>{}){
+async function scanPixels(img,collector,progress=()=>{},opts={}){
+ QLYPH_HEAVY_BUDGET=5; // bound heavy Ising/BICM fallbacks per scan
  const W=img.width, H=img.height, rgba=img.data;
  const Y0=new Uint8Array(W*H);
  for(let i=0,j=0;i<Y0.length;i++,j+=4)Y0[i]=(77*rgba[j]+150*rgba[j+1]+29*rgba[j+2])>>8;
  const isComplete=()=>collector.k&&collector.have===collector.k;
  let res={anchors:0,quads:0,found:0,deblurred:0,board:0}, totalMarks=0;
 
- const runOnPlane=async(Y)=>{
+ const runOnPlane=async(Y,allowSpiral=false)=>{
   const S=buildIntegral(Y,W,H);
   const tryDecodeBoard=async(brd)=>{
    if(!brd)return {anchors:0,quads:0,found:0,deblurred:0,board:0};
@@ -1026,7 +1063,7 @@ async function scanPixels(img,collector,progress=()=>{}){
     await delay();
     if(isComplete())break;
    }
-   if(!isComplete()&&failed.length){
+   if(!isComplete()&&failed.length&&!QLYPH_SPIRAL_MODE){
     for(let i=0;i<failed.length;i++){
      const tile=decodeTileFromQuad(rgba,W,H,failed[i].q,colorMode,ldpcRate,failed[i].tmap,true);
      if(tile){if(collector.add(tile))found++;if(tile.deblur)deblurred++;}
@@ -1034,6 +1071,7 @@ async function scanPixels(img,collector,progress=()=>{}){
      if(isComplete())break;
     }
    }
+   QLYPH_LAST_SCAN={board:brd,nodes,maps,failed,rgba,W,H,colorMode,ldpcRate,cols,rows};
    return {anchors:matched,quads:total,found,deblurred,board:cols,cols,rows,colorMode,ldpcRate};
   };
   const qList=detectFrameQuads(Y,S,W,H);
@@ -1051,11 +1089,32 @@ async function scanPixels(img,collector,progress=()=>{}){
     return true;
    }
   }
+  // Log-Polar Radar fallback: lock the Golden Spiral even with the perimeter frame burnt/cropped.
+  // Spiral fallback only helps on SHARP frameless captures (cropped/burnt frame), not on blur.
+  let sharp=0;
+  if(allowSpiral&&!isComplete()&&res.anchors===0){
+   let g=0,n=0;
+   for(let y=2;y<H-2;y+=3)for(let x=2;x<W-2;x+=3){const i=y*W+x;g+=Math.abs(Y[i]-Y[i+1])+Math.abs(Y[i]-Y[i+W]);n++;}
+   sharp=n?g/n:0;
+  }
+  if(allowSpiral&&!isComplete()&&res.anchors===0&&sharp>11&&typeof spiralFallbackQuads==='function'){
+   QLYPH_SPIRAL_MODE=true;
+   const fb=spiralFallbackQuads(Y,W,H,{maxGrids:4,nRot:24});
+   totalMarks+=fb.macro.length;
+   if(fb.macro.length){
+    for(const brd of findMacroBoards(Y,W,H,fb.macro)){
+     const r0=await tryDecodeBoard(brd);
+     if(r0.found>res.found)res={...r0,spiralLock:true};
+     if(isComplete()){QLYPH_SPIRAL_MODE=false;return true;}
+    }
+   }
+   QLYPH_SPIRAL_MODE=false;
+  }
   return isComplete();
  };
 
  // Pass 1: native untouched luminance (cleanest on normal photos & dark-background extreme-tilt captures like S2!).
- await runOnPlane(Y0);
+ await runOnPlane(Y0,true);
  // Pass 2: percentile contrast stretch fallback ONLY if incomplete (ideal for aged/yellowed 38%-contrast faded prints!).
  if(!isComplete()){
   const hist=new Uint32Array(256);
@@ -1074,10 +1133,22 @@ async function scanPixels(img,collector,progress=()=>{}){
  if(!isComplete()){
   await runOnPlane(sharpenPlane(Y0,W,H,1.8));
  }
+ // Pass 4 (last resort): Quantum-Ising / BICM-ID / physical decoders on the best board's failed tiles only.
+ if(opts.extreme&&!isComplete()&&QLYPH_LAST_SCAN&&QLYPH_LAST_SCAN.failed&&QLYPH_LAST_SCAN.failed.length){
+  QLYPH_EXTREME_MODE=true; QLYPH_HEAVY_BUDGET=8;
+  const LS=QLYPH_LAST_SCAN;
+  for(let i=0;i<LS.failed.length&&QLYPH_HEAVY_BUDGET>0;i++){
+   const f=LS.failed[i];
+   const tile=decodeTileFromQuad(LS.rgba,LS.W,LS.H,f.q,LS.colorMode,LS.ldpcRate,f.tmap,true);
+   if(tile&&collector.add(tile))res.found++;
+   if(isComplete())break;
+  }
+  QLYPH_EXTREME_MODE=false;
+ }
  progress(1);
  return {marks:totalMarks,...res};
 }
-async function scanFile(file,collector,progress=()=>{}){
+async function scanFile(file,collector,progress=()=>{},opts={}){
  requireOk(file.size<3000*1024*1024,'Immagine troppo grande per questo browser.');
  if(await nativeRead(file,collector,progress))return {found:1,native:true};
  requireOk(file.size<150*1024*1024,'Per immagini molto grandi usa il PNG originale di Qlyph.');
@@ -1089,6 +1160,6 @@ async function scanFile(file,collector,progress=()=>{}){
   const ctx=c.getContext('2d',{willReadFrequently:true});
   ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
   ctx.drawImage(img,0,0,c.width,c.height);
-  return await scanPixels(ctx.getImageData(0,0,c.width,c.height),collector,progress);
+  return await scanPixels(ctx.getImageData(0,0,c.width,c.height),collector,progress,opts);
  }finally{img.close();}
 }

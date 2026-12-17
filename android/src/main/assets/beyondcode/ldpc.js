@@ -116,7 +116,8 @@ function ldpcDecode(channelLlrs,rateIdx,maxIter=32,returnSoft=false){
   for(let i=0;i<nBytes*8;i++)if(hard[i])out[i>>3]|=1<<(i&7);
   return out;
  };
- if(ldpcSyndromeOk(g,hard))return {bytes:extract(),iters:0,post:returnSoft?post.slice():post};
+ const toChPost=()=>{const chPost=new Float32Array(LDPC_N);for(let i=0;i<LDPC_N;i++)chPost[ldpcPerm[i]]=ldpcWhite[i]?-post[i]:post[i];return chPost;};
+ if(ldpcSyndromeOk(g,hard))return {bytes:extract(),iters:0,post:returnSoft?toChPost():post};
  msg.fill(0,0,varIdx.length);
  const alpha=0.78;
  for(let it=1;it<=maxIter;it++){
@@ -141,13 +142,11 @@ function ldpcDecode(channelLlrs,rateIdx,maxIter=32,returnSoft=false){
    }
   }
   for(let i=0;i<LDPC_N;i++)hard[i]=post[i]<0?1:0;
-  if(ldpcSyndromeOk(g,hard))return {bytes:extract(),iters:it,post:returnSoft?post.slice():post};
+  if(ldpcSyndromeOk(g,hard))return {bytes:extract(),iters:it,post:returnSoft?toChPost():post};
  }
  if(!returnSoft)return null;
- // Return soft posteriors mapped back into channel order for Turbo ISI cancellation!
- const chPost=new Float32Array(LDPC_N);
- for(let i=0;i<LDPC_N;i++)chPost[ldpcPerm[i]]=ldpcWhite[i]?-post[i]:post[i];
- return {bytes:null,iters:maxIter,post:chPost};
+ // Return soft posteriors mapped back into channel order for Turbo ISI & BICM-ID!
+ return {bytes:null,iters:maxIter,post:toChPost()};
 }
 // Extended Binary Golay(24,12), d_min = 8. Exact Maximum-Likelihood soft decoder.
 const GOLAY_B=Uint16Array.from([0xffe,0xdc5,0xb8b,0x717,0xe2d,0xc5b,0x8b7,0x16f,0x2dd,0x5b9,0xb71,0x6e3]);

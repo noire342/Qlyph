@@ -7,15 +7,15 @@
 <title>Qlyph · Lab Ottico</title>
 <style>
 :root{
- --obsidian:#05070E;--obsidian2:rgba(12,16,26,0.82);--panel:rgba(20,25,38,0.72);--panel2:rgba(30,37,56,0.68);--ink:#070A12;
- --pearl:#F5F5F7;--muted:#98A2B3;--muted2:#6E788D;
- --gold:#FFD60A;--gold2:#FFE34D;--cyan:#00DAF8;--mag:#EA10CC;--ind:#0A84FF;--yellow:#FFD60A;
+ --obsidian:#06080d;--obsidian2:rgba(16,18,24,0.82);--panel:rgba(28,30,38,0.68);--panel2:rgba(40,44,56,0.66);--ink:#0b0d14;
+ --pearl:#F5F5F7;--muted:#A1A1AA;--muted2:#71717A;
+ --gold:#FFD60A;--gold2:#FFE34D;--cyan:#32D7FF;--mag:#FF375F;--ind:#0A84FF;--yellow:#FFD60A;
  --green:#30D158;--red:#FF453A;--amber:#FF9F0A;
- --line:rgba(255,255,255,0.09);--line2:rgba(255,255,255,0.16);
+ --line:rgba(255,255,255,0.095);--line2:rgba(255,255,255,0.17);
  --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",system-ui,sans-serif;
- --radius:22px;--hdr:68px;--side:332px;
- --shadow-card:0 20px 50px -22px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.06);
+ --radius:24px;--hdr:64px;--side:324px;
+ --shadow-card:0 24px 60px -28px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.11);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -167,9 +167,14 @@ section{margin-bottom:58px;scroll-margin-top:86px}
 .super-note{font-size:13px;color:var(--muted);margin-top:8px;min-height:38px}
 #superCanvas{image-rendering:pixelated;display:block;margin:0 auto;border-radius:8px}
 /* radar */
-.radar-grid{display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start}
-#radarCanvas{display:block;margin:0 auto}
-.radar-read{font-family:var(--mono);font-size:12px;color:var(--gold);margin-top:12px;text-align:center;min-height:40px}
+.radar-grid{display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:start}
+#radarCanvas{display:block;margin:0 auto;border-radius:18px;background:radial-gradient(circle at 50% 50%,rgba(16,26,44,.9),rgba(7,10,18,.95));border:1px solid var(--line2)}
+.radar-read{font-family:var(--mono);font-size:11.5px;color:var(--pearl);margin-top:12px;text-align:center;min-height:38px;line-height:1.5;background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.radar-ctls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 12px;padding:12px 14px;background:rgba(11,13,20,.72);border:1px solid var(--line);border-radius:16px}
+.radar-presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.radar-presets .btn{padding:7px 13px;border-radius:999px;font-size:12px}
+.front-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+@media(max-width:920px){.radar-ctls,.front-grid{grid-template-columns:1fr}}
 .info-list{list-style:none;display:flex;flex-direction:column;gap:12px}
 .info-list li{display:flex;gap:12px;font-size:13.5px;color:var(--muted);line-height:1.5}
 .info-list li b{color:var(--pearl)}
@@ -324,6 +329,7 @@ footer a{color:var(--cyan);text-decoration:none}
   <a class="nav-link" href="#fountain">#5 Fountain</a>
   <a class="nav-link" href="#advanced">★ Avanzate</a>
   <a class="nav-link" href="#redesign">⚗ Redesign R</a>
+  <a class="nav-link" href="#frontier">∞ Frontiera</a>
   <a class="nav-link" href="#data">Dati</a>
  </nav>
  <div class="hdr-actions">
@@ -458,15 +464,29 @@ footer a{color:var(--cyan);text-decoration:none}
   <section id="radar">
    <div class="sec-head reveal"><div class="sec-kicker"><span class="num">#1</span> spirale radar 360°</div>
     <h2>La spirale come <em>radar</em></h2>
-    <p>La spirale aurea copre ogni orientazione 0–360°: il tensore di struttura stima l'angolo del mosso e la compressione d'aspetto srotola superfici cilindriche (lattine/bottiglie) senza moduli aggiuntivi.</p></div>
+    <p>La spirale aurea copre ogni orientazione 0–360°: la rosa polare dei gradienti (in ciano) mostra l'energia direzionale in tempo reale; quando introduci mosso, la rosa si schiaccia lungo l'asse del movimento e il tensore di struttura ne stima la direzione (freccia oro) rispetto al vettore reale (tratteggio ciano).</p></div>
    <div class="card reveal"><div class="radar-grid">
-    <div><canvas id="radarCanvas" width="240" height="240"></canvas><div class="radar-read" id="radarRead"></div></div>
-    <ul class="info-list">
-     <li><span class="ic">🧭</span><span><b>Direzione mosso</b> — autovettore minore del tensore di struttura lungo gli archi della spirale (errore sintetico 1–10°); lunghezza approssimata (±2–3 px).</span></li>
-     <li><span class="ic">🥫</span><span><b>Cilindro 3D</b> — inversione analitica di <code>sin(k)/k</code> via bissezione per ricavare il raggio R e srotolare l'etichetta curva.</span></li>
-     <li><span class="ic">🎯</span><span><b>Fallback sicuro</b> — <code>scanPixelsRadar</code> agisce solo se la decodifica standard è incompleta (zero regressioni su foto nitide).</span></li>
-     <li><span class="ic">📐</span><span><b>0% overhead</b> — usa i piloti e il perimetro già presenti nel simbolo Qlyph.</span></li>
-    </ul>
+    <div>
+     <canvas id="radarCanvas" width="260" height="260"></canvas>
+     <div class="radar-read" id="radarRead">Analisi rosa direzionale della spirale…</div>
+    </div>
+    <div>
+     <div class="radar-presets">
+      <button class="btn primary" id="rPresMotion">▶ Simula mosso 8 px · 35°</button>
+      <button class="btn" id="rPresCyl">🥫 Simula lattina R=180</button>
+      <button class="btn" id="rPresClear">↺ Nitido (0 px)</button>
+     </div>
+     <div class="radar-ctls">
+      <div class="rd-ctl"><label>Mosso <b id="rLenVal">0 px</b></label><input type="range" id="rLenRange" min="0" max="14" step="1" value="0"></div>
+      <div class="rd-ctl"><label>Angolo <b id="rAngVal">30°</b></label><input type="range" id="rAngRange" min="0" max="180" step="5" value="30"></div>
+      <div class="rd-ctl"><label>Cilindro R <b id="rCylVal">0</b></label><input type="range" id="rCylRange" min="0" max="320" step="10" value="0"></div>
+     </div>
+     <ul class="info-list">
+      <li><span class="ic">🧭</span><span><b>Rosa polare &amp; tensore</b> — l'autovettore minore del tensore di struttura lungo gli archi della spirale stima l'angolo del mosso (errore sintetico 1–10°); la rosa polare mostra subito la perdita di nitidezza lungo quella direzione.</span></li>
+      <li><span class="ic">🥫</span><span><b>Cilindro 3D</b> — inversione analitica di <code>sin(k)/k</code> via bissezione per ricavare il raggio R e srotolare etichette curve su lattine/bottiglie.</span></li>
+      <li><span class="ic">🎯</span><span><b>Fallback sicuro</b> — <code>scanPixelsRadar</code> interviene solo se la decodifica standard è incompleta (zero overhead su foto nitide).</span></li>
+     </ul>
+    </div>
    </div></div>
   </section>
 
@@ -612,22 +632,57 @@ footer a{color:var(--cyan);text-decoration:none}
    </div>
   </section>
 
+  <!-- FRONTIER DEEP MATH -->
+  <section id="frontier">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">∞</span> matematica profonda</div>
+    <h2>Topologia, Riemann–Roch, <em>Gruppi &amp; Spin-Glass</em></h2>
+    <p>Quattro nuovi algoritmi reali eseguiti live nel browser: <b>Critical-Set CA-SCLF</b> (promosso in produzione su NANO: <b>−59% FER</b> vs CA-SCL L=8 / ORBGRAND), <b>Omologia Persistente Z₂ + Binario Tropicale (min, +)</b> per etichette curve, <b>Codici AG Hermitiani</b> (Hasse–Weil 4.096 pt su F₂₅₆) e <b>Relay-BP + SCMS</b> (con esito negativo onesto sui codici classici ad alto girth).</p></div>
+   <div class="front-grid">
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--green);margin:0 0 6px">1 · Polar Critical-Set CA-SCLF (In Produzione ✓)</h4>
+     <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 12px">Identifica il critical set dei sottoalberi Rate-1 in <code>polarInfoMask(128,80)</code> e ribalta dinamicamente i nodi con margine di pruning minimo. Scopre anche |Aut<sub>LTA</sub>| ≥ 8 (SC-assorbente per teorema Geiselhart 2021).</p>
+     <button class="btn primary" id="btnRunSclf" style="width:100%">▶ Esegui sfida NANO-1 (128,80) AWGN σ=0.76</button>
+     <div class="gain-read" id="sclfRead" style="margin-top:10px">Premi per confrontare live CA-SCL L=8 vs ORBGRAND(2k) vs CA-SCLF (60 frame).</div>
+    </div>
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--cyan);margin:0 0 6px">2 · Omologia Persistente Z₂ (β₁) + Tropicale (min,+)</h4>
+     <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 10px">Dualità di Alexander su filtrazione cubica: individua il ciclo chiuso β₁ di una cornice deformata a banana (invariante a omeomorfismi) e traccia il bordo curvo nel semianello tropicale (ℝ, min, +).</p>
+     <div class="canvas-wrap" style="min-height:210px;margin-bottom:10px"><canvas id="topoCanvas" width="240" height="240"></canvas></div>
+     <button class="btn" id="btnRunTopo" style="width:100%">▶ Traccia cornice deformata (β₁ + Tropicale)</button>
+     <div class="gain-read" id="topoRead" style="margin-top:8px">—</div>
+    </div>
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 6px">3 · Codici AG Hermitiani (Hasse–Weil &amp; Riemann–Roch)</h4>
+     <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 12px">Curva <code>yʳ + y = xʳ⁺¹</code> su F₁₆ (64 pt) e F₂₅₆ (<b>4.096 pt</b>, 16× oltre il muro RS/Cauchy n ≤ 256!). Base esatta di Riemann–Roch L(m P∞) su un blocco unico non-striped [512, 320] contro burst correlati al 27.3%.</p>
+     <button class="btn primary" id="btnRunAg" style="width:100%">▶ Sfida burst 140/512: Cauchy G=48 vs Hermitian AG</button>
+     <div class="gain-read" id="agRead" style="margin-top:10px">Verifica live di Hasse–Weil (64 / 4.096 pt), teorema di Riemann–Roch e recupero burst.</div>
+    </div>
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--amber);margin:0 0 6px">4 · Quantum QEC Relay-BP + SCMS vs WASM-SIMD OSD</h4>
+     <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 12px">Memoria spin-glass disordinata γᵥ per rompere oscillazioni split-belief. Risultato onesto: sul nostro QC-LDPC classico IEEE 802.11n (girth ≥ 6) non migliora il BP (0/1600 rescue, 31 ms), mentre WASM-SIMD OSD resta ~1.5 ms. Tenuto solo in Lab.</p>
+     <button class="btn" id="btnRunRelay" style="width:100%">▶ Confronta Relay-BP vs WASM-SIMD BP-OSD (12 frame)</button>
+     <div class="gain-read" id="relayRead" style="margin-top:10px">Misura live del peso di sindrome e latenza (WASM-SIMD vs Relay-BP).</div>
+    </div>
+   </div>
+  </section>
+
   <!-- DATA -->
   <section id="data">
    <div class="sec-head reveal"><div class="sec-kicker"><span class="num">DATI</span> verifica sintetica</div>
-    <h2>Cinque idee, <em>limiti dichiarati</em></h2>
-    <p>Riepilogo dei test sintetici dell'espansione ULTRA (blur, mosso, rumore AWGN, curvatura cilindro, perdita frame) eseguiti anche su Microsoft Edge headless in questo workspace.</p></div>
+    <h2>Moduli verificati, <em>limiti dichiarati</em></h2>
+    <p>Riepilogo dei test sintetici (blur, mosso, rumore AWGN, curvatura cilindro, burst correlati, deformazione non lineare) eseguiti su Microsoft Edge headless in questo workspace.</p></div>
    <div class="card reveal"><div class="dash-grid">
     <div>
      <table>
-      <thead><tr><th>Modulo ULTRA</th><th>Comportamento misurato</th><th>Verdetto</th></tr></thead>
+      <thead><tr><th>Modulo Qlyph</th><th>Comportamento misurato (Edge V8)</th><th>Verdetto</th></tr></thead>
       <tbody>
-       <tr><td><b>#3 rANS (`0x04`)</b></td><td>Micro-modello 16 contesti condiviso; tag compatto in <code>nano.js</code> quando batte prefisso/deflate.</td><td><span class="verdict yes">netto</span></td></tr>
-       <tr><td><b>#2 Superposition</b></td><td>Due payload nello stesso cm²; vicino base✓+fine✓, lontano solo base✓.</td><td><span class="verdict yes">netto</span></td></tr>
-       <tr><td><b>#5 Fountain + Vernier</b></td><td>Codifica GF(256) rateless k+2 frame da offset arbitrario; verniero a 64 passi.</td><td><span class="verdict yes">netto</span></td></tr>
-       <tr><td><b>#1 Radar + Cilindro</b></td><td>Unwarp cilindrico via <code>sin(k)/k</code> e stima direzione mosso su spirale aurea.</td><td><span class="verdict yes">cilindro</span></td></tr>
-       <tr><td><b>#4b Reticolo D6</b></td><td>Checkerboard pari 32 pt (+3 dB d²<sub>min</sub> teorico, ~+1.3 dB BER simulato vs C8).</td><td><span class="verdict yes">reale</span></td></tr>
-       <tr><td><b>#4a Zero-Swatch v5</b></td><td>+32 moduli/tile (+1.65%) su catture pulite; blur forte: v4 swatch 2×2 superiore.</td><td><span class="verdict part">trade-off</span></td></tr>
+       <tr><td><b>Polar CA-SCLF (Prod ✓)</b></td><td>NANO-1 C2 (128,80) σ=0.76: FER 0.136 → <b>0.056</b> (2.43× meglio, 10 ms/fail); NANO-2 C4: 0.056 → <b>0.028</b>.</td><td><span class="verdict yes">in prod</span></td></tr>
+       <tr><td><b>WASM-SIMD BP-OSD (Prod ✓)</b></td><td>Eliminazione F₂ SIMD + SWAR 32×32 + LUT 8-bit: <b>1.47 ms</b> end-to-end (~18× vs JS legacy), bit-esatto 30/30.</td><td><span class="verdict yes">in prod</span></td></tr>
+       <tr><td><b>#3 rANS (<code>0x04</code>, Prod ✓)</b></td><td>Micro-modello v1 congelato (SHA-256 pinnato); tag compatto in <code>nano.js</code> quando batte prefisso/deflate.</td><td><span class="verdict yes">in prod</span></td></tr>
+       <tr><td><b>Omologia Z₂ + Tropicale</b></td><td>Frame deformato a banana (24 px): 1 ciclo β₁ esatto (pers. 220/255), rail tropicale RMS <b>2.46 px</b> in 15.5 ms.</td><td><span class="verdict yes">lab ✓</span></td></tr>
+       <tr><td><b>AG Hermitiano (F₁₆/F₂₅₆)</b></td><td>Hasse–Weil 64 / 4.096 pt; burst 140/512 (27.3%): Cauchy G=48 ✗ vs Hermitian AG ✓ in 77 ms.</td><td><span class="verdict yes">lab ✓</span></td></tr>
+       <tr><td><b>#2 Superposition / #5 Fountain</b></td><td>2 payload/cm² vicino/lontano; Fountain GF(256) rateless k+2 frame con verniero a 64 fasi.</td><td><span class="verdict yes">lab ✓</span></td></tr>
+       <tr><td><b>Relay-BP + SCMS</b></td><td>0/1.600 rescue su QC-LDPC 802.11n (girth ≥ 6, 31 ms/fail): i codici classici waterfall non hanno split-belief QLDPC.</td><td><span class="verdict part">negativo</span></td></tr>
       </tbody>
      </table>
      <div class="caveats"><b>Limiti onesti.</b> Tutte le degradazioni nel browser/lab sono sintetiche (non sostituiscono fotografie di stampe reali su carta termica 203 dpi o latta lucida).</div>

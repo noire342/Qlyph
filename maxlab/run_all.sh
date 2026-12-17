@@ -27,4 +27,8 @@ echo; echo "===== ULTRA2 #4 Frammento olografico WHT+chirp ====="; node maxlab/b
 echo; echo "===== ULTRA2 #5 CDP / paper-PUF anti-clonazione ====="; node maxlab/bench_cdp.cjs
 echo; echo "===== ULTRA2 #6a Core WASM/SIMD C99 vs JS ====="; node maxlab/bench_wasm.cjs
 echo; echo "===== ULTRA2 #6b Invariante proiettiva (cross-ratio) ====="; node maxlab/bench_projective.cjs
+echo; echo "===== FRONTIER: Quantum QEC Relay-BP + SCMS vs BP-OSD ====="; node maxlab/bench_relaybp.cjs
+echo; echo "===== FRONTIER: Polar Aut(C) AED + Dynamic CA-SCLF ====="; node maxlab/bench_autpolar.cjs
+echo; echo "===== FRONTIER: Z2 Persistent Homology + Tropical Rail ====="; node maxlab/bench_topology.cjs
+echo; echo "===== FRONTIER: Hermitian AG Codes (Hasse-Weil / Riemann-Roch) ====="; node maxlab/bench_agcode.cjs
 } 2>&1

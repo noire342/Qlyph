@@ -7,10 +7,10 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 A = ROOT / "src"
 SOURCES = (
-    'ldpc', 'wasmcore', 'osd', 'lsd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans',
-    'lattice', 'shaping', 'nbldpc', 'costas', 'raster', 'superposition', 'dense', 'grand',
+    'ldpc', 'wasmcore', 'osd', 'relaybp', 'lsd', 'polar', 'autpolar', 'core', 'codec', 'nested', 'dp', 'rans',
+    'lattice', 'shaping', 'nbldpc', 'costas', 'raster', 'superposition', 'grand',
     'ising', 'bicm', 'physics', 'tnet', 'logpolar', 'spiralradar', 'cazac', 'riesz',
-    'redesign', 'burst', 'qstream', 'holo', 'cdp', 'gue', 'projective', 'vision', 'nano'
+    'redesign', 'burst', 'qstream', 'holo', 'cdp', 'gue', 'projective', 'topology', 'agcode', 'vision', 'nano'
 )
 NAMES = (
     'pack', 'chooseOpticalConfig', 'buildOpticalGrid', 'buildOpticalGridV5',
@@ -44,7 +44,12 @@ NAMES = (
     'cdpPattern', 'cdpFeatures', 'cdpEnroll', 'cdpVerify', 'cdpPrintScanSim', 'CDP_CFG',
     'guePilotPositions', 'logGas2d', 'structureFactor', 'gueSpectrum', 'phylloPilotPositions',
     'homographyDLT', 'crossRatio1d', 'projectiveUnwarp', 'pilotHomography', 'crossRatioFit', 'applyH',
-    'wasmCoreInit', 'wasmEnsureHeap', 'wasmGf2Rref', 'wasmWht', 'wasmGf256Mul', 'wasmMinsumCheck', 'QLYPH_WASM_CFG'
+    'wasmCoreInit', 'wasmEnsureHeap', 'wasmGf2Rref', 'wasmWht', 'wasmGf256Mul', 'wasmMinsumCheck', 'QLYPH_WASM_CFG',
+    'QLYPH_RELAY_CFG', 'relayBpInternal', 'ldpcDecodeRelayBP', 'ldpcSyndromeWeight',
+    'polarCriticalSet', 'polarAutomorphisms', 'polarDecodeSCLFlip', 'polarDecodeAutEnsemble', 'polarEncode', 'polarDecodeSCL',
+    'cubicalPersistence2d', 'tropicalRailTrace', 'topoFindCurvedFrame',
+    'GF16', 'GF256_AG', 'hermitianPoints', 'riemannRochBasis', 'agHermitianCreate', 'agHermitianEncode', 'agHermitianRecover',
+    'stripes', 'groupLen', 'ransCorpusSha256', 'QLYPH_FORMAT_VERSION', 'QLYPH_NANO_VERSION', 'QLYPH_RANS_CORPUS_VERSION'
 )
 
 

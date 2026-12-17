@@ -1,11 +1,11 @@
-"""Generate deterministic Qlyph conformance vectors (PNG + manifest.json).
+"""Generate deterministic Qlyph optical conformance vectors (PNG + manifest.json).
 
-Each vector is a fixed payload encoded to a PNG. A third-party decoder conforms if it
+Each vector is a fixed payload encoded to an optical PNG. A third-party decoder conforms if it
 recovers `expected` byte-for-byte from the PNG. Payloads and encoding are deterministic,
 so the PNG bytes (and their SHA-256) are reproducible across runs. The generator decodes
 every PNG back and asserts it equals `expected` before writing, so each shipped vector is
-proven recoverable (manifest carries `verified: true`). Optical vectors decode through the
-same vision pipeline as a camera scan; Dense vectors through the lossless PNG reader.
+proven recoverable (manifest carries `verified: true`). Also pins the frozen rANS v1 corpus
+SHA-256 and wire format version tags in manifest.json.
 
   python web/vectors.py                 # write dist/vectors/
   python web/vectors.py --output DIR
@@ -56,8 +56,6 @@ window.addEventListener('load', async () => {
             { name: 'nano-json-c4', text: bot },
             { name: 'macro-demo-c4', bin: syntheticNya(12, 48), binName: 'Nyanime-demo.pb', pref: 'c4' },
             { name: 'macro-rand-c8', bin: lcg(4096), binName: 'fixed-4k.bin', pref: 'c8' },
-            { name: 'dense-rgb8', bin: lcg(16000), binName: 'fixed-16k.bin', forceDense: true },
-            { name: 'dense-rgb16', bin: lcg(200000), binName: 'fixed-200k.bin' },
         ];
         const vectors = [];
         for (const sp of specs) {
@@ -70,8 +68,8 @@ window.addEventListener('load', async () => {
                 p = await pack(sp.bin, sp.binName);
                 expected = sp.bin;
             }
-            const l = layout(p, null, sp.pref || 'auto', 'auto', !!sp.forceDense, sp.shape || 'auto');
-            const m = l.dense ? staticImage(p, l) : optical(p, l);
+            const l = layout(p, null, sp.pref || 'auto', 'auto', false, sp.shape || 'auto');
+            const m = optical(p, l);
             const png = await m.png();
             const pngBytes = new Uint8Array(await png.arrayBuffer());
             // A conformance vector must decode back to `expected` byte-for-byte.
@@ -84,14 +82,16 @@ window.addEventListener('load', async () => {
             vectors.push({
                 name: sp.name,
                 verified: true,
+                formatVersion: l.nano ? QLYPH_NANO_VERSION : QLYPH_FORMAT_VERSION,
+                ransCorpusVersion: QLYPH_RANS_CORPUS_VERSION,
+                ransCorpusSha256: typeof ransCorpusSha256 === 'function' ? await ransCorpusSha256() : null,
                 pngB64: await b64(png),
                 sha256: hex(await sha(pngBytes)),
                 expectedB64: expectedText === null ? await b64(new Blob([expected])) : null,
                 expectedText,
                 w: l.w, h: l.h, scale: l.scale || 1,
-                dense: !!l.dense, depth: l.depth || null,
-                colorMode: l.dense ? null : l.colorMode,
-                ldpcRate: (!l.dense && !l.nano && !l.strip) ? l.ldpcRate : null,
+                colorMode: l.colorMode,
+                ldpcRate: (!l.nano && !l.strip) ? l.ldpcRate : null,
                 nano: !!l.nano, strip: !!l.strip,
             });
         }

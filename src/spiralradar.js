@@ -25,19 +25,37 @@ function srFft2d(re,im,nW,nH,inverse){
 // eigenvector = blur direction. Length from the 20-80% ramp width of edges whose normal
 // is parallel to the blur (a step becomes a ramp of length L under a box motion PSF).
 function radarMotionBlur(Y,W,H,opts={}){
- const n=W*H;
+ // Downsample large frames to <=640px for fast embedded-grade structure tensor (~5ms vs 80ms)
+ const maxDim=opts.maxDim||640;
+ let yBuf=Y, w=W, h=H, scaleDs=1;
+ if(Math.max(W,H)>maxDim){
+  scaleDs=Math.max(2,Math.floor(Math.max(W,H)/maxDim));
+  w=Math.floor(W/scaleDs);h=Math.floor(H/scaleDs);
+  yBuf=new Float32Array(w*h);
+  const half=scaleDs>>1;
+  for(let yy=0;yy<h;yy++){const sy=(yy*scaleDs+half)*W, dy=yy*w;for(let xx=0;xx<w;xx++)yBuf[dy+xx]=Y[sy+xx*scaleDs+half];}
+ }
+ const n=w*h;
  const gx=new Float32Array(n),gy=new Float32Array(n),gm=new Float32Array(n);
  let Jxx=0,Jyy=0,Jxy=0,gmax=0;
- for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
-  const i=y*W+x;
-  const sx=(Y[i-W+1]+2*Y[i+1]+Y[i+W+1])-(Y[i-W-1]+2*Y[i-1]+Y[i+W-1]);
-  const sy=(Y[i+W-1]+2*Y[i+W]+Y[i+W+1])-(Y[i-W-1]+2*Y[i-W]+Y[i-W+1]);
+ const rose=new Float32Array(36);
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x;
+  const sx=(yBuf[i-w+1]+2*yBuf[i+1]+yBuf[i+w+1])-(yBuf[i-w-1]+2*yBuf[i-1]+yBuf[i+w-1]);
+  const sy=(yBuf[i+w-1]+2*yBuf[i+w]+yBuf[i+w+1])-(yBuf[i-w-1]+2*yBuf[i-w]+yBuf[i-w+1]);
   gx[i]=sx;gy[i]=sy;const m=Math.hypot(sx,sy);gm[i]=m;if(m>gmax)gmax=m;
  }
  const thr=Math.max(8,gmax*(opts.edgeFrac||0.18));
  let cnt=0;
- for(let i=0;i<n;i++)if(gm[i]>thr){Jxx+=gx[i]*gx[i];Jyy+=gy[i]*gy[i];Jxy+=gx[i]*gy[i];cnt++;}
- if(cnt<32)return {angle:0,len:0,aniso:0,conf:0};
+ for(let i=0;i<n;i++)if(gm[i]>thr){
+  Jxx+=gx[i]*gx[i];Jyy+=gy[i]*gy[i];Jxy+=gx[i]*gy[i];cnt++;
+  let ang=Math.atan2(gy[i],gx[i]);if(ang<0)ang+=Math.PI*2;
+  const b=Math.min(35,Math.floor(ang/(Math.PI*2)*36));
+  rose[b]+=gm[i];
+ }
+ if(cnt<32)return {angle:0,len:0,aniso:0,conf:0,rose};
+ let rMax=1e-6;for(let b=0;b<36;b++)if(rose[b]>rMax)rMax=rose[b];
+ for(let b=0;b<36;b++)rose[b]/=rMax;
  Jxx/=cnt;Jyy/=cnt;Jxy/=cnt;
  const tr=(Jxx+Jyy)*0.5, det=Math.sqrt(((Jxx-Jyy)*0.5)**2+Jxy*Jxy);
  const lmax=tr+det,lmin=Math.max(1e-6,tr-det);
@@ -48,11 +66,9 @@ function radarMotionBlur(Y,W,H,opts={}){
  // normalize angle to [0,π)
  let angle=((blurAng%Math.PI)+Math.PI)%Math.PI;
  // ---- length via differential edge ramp width (cancels nominal line width) ----
- // Edges whose normal ∥ blur carry width w0+0.6L; edges whose normal ⊥ blur carry w0.
- // The spiral sweeps all orientations so both populations exist -> L=(wPar-wPerp)/0.6.
- const samp=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);if(ix<0||iy<0||ix>=W-1||iy>=H-1)return null;const fx=x-ix,fy=y-iy,i=iy*W+ix;return (Y[i]*(1-fx)+Y[i+1]*fx)*(1-fy)+(Y[i+W]*(1-fx)+Y[i+W+1]*fx)*fy;};
- const reach=Math.max(5,opts.maxLen||14);
- const stride=Math.max(1,Math.floor(Math.sqrt(n/20000)));
+ const samp=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);if(ix<0||iy<0||ix>=w-1||iy>=h-1)return null;const fx=x-ix,fy=y-iy,i=iy*w+ix;return (yBuf[i]*(1-fx)+yBuf[i+1]*fx)*(1-fy)+(yBuf[i+w]*(1-fx)+yBuf[i+w+1]*fx)*fy;};
+ const reach=Math.max(5,Math.ceil((opts.maxLen||14)/scaleDs));
+ const stride=Math.max(1,Math.floor(Math.sqrt(n/12000)));
  const rampWidth=(x,y,cs,sn)=>{
   const prof=[];
   for(let t=-reach;t<=reach;t++){const v=samp(x+t*cs,y+t*sn);if(v===null)return null;prof.push(v);}
@@ -63,13 +79,13 @@ function radarMotionBlur(Y,W,H,opts={}){
   if(rising){for(let k=0;k<prof.length;k++){if(p20===null&&prof[k]>=t20)p20=k;if(p80===null&&prof[k]>=t80){p80=k;break;}}}
   else{for(let k=0;k<prof.length;k++){if(p20===null&&prof[k]<=t20)p20=k;if(p80===null&&prof[k]<=t80){p80=k;break;}}}
   if(p20===null||p80===null||p80<=p20)return null;
-  return p80-p20;
+  return (p80-p20)*scaleDs;
  };
  const angDiff=(a,b)=>{let d=Math.abs(((a-b)%Math.PI+Math.PI)%Math.PI);return d>Math.PI/2?Math.PI-d:d;};
  const wPar=[],wPerp=[];
  const cs=Math.cos(angle),sn=Math.sin(angle),cp=Math.cos(angle+Math.PI/2),sp=Math.sin(angle+Math.PI/2);
- for(let y=2;y<H-2;y+=stride)for(let x=2;x<W-2;x+=stride){
-  const i=y*W+x;if(gm[i]<thr)continue;
+ for(let y=2;y<h-2;y+=stride)for(let x=2;x<w-2;x+=stride){
+  const i=y*w+x;if(gm[i]<thr)continue;
   const gdir=Math.atan2(gy[i],gx[i]);
   const dPar=angDiff(gdir,angle);       // normal ∥ blur
   const dPerp=angDiff(gdir,angle+Math.PI/2); // normal ⊥ blur
@@ -84,7 +100,7 @@ function radarMotionBlur(Y,W,H,opts={}){
   len=Math.max(0,med(wPar)/0.6-1);
  }
  const conf=Math.min(1,aniso*2.2)*Math.min(1,(wPar.length+wPerp.length)/60);
- return {angle,len,aniso,conf,samples:wPar.length+wPerp.length};
+ return {angle,len,aniso,conf,samples:wPar.length+wPerp.length,rose};
 }
 
 // ---- Targeted Wiener deconvolution with the estimated linear-motion PSF ----
@@ -267,24 +283,32 @@ async function scanPixelsRadar(img,collector,progress=()=>{},opts={}){
     const obsH=0.5*(Math.hypot(q[3].x-q[0].x,q[3].y-q[0].y)+Math.hypot(q[2].x-q[1].x,q[2].y-q[1].y));
     const cx=(q[0].x+q[1].x+q[2].x+q[3].x)*0.25, cy=(q[0].y+q[1].y+q[2].y+q[3].y)*0.25;
     const giList=opts.gridIdx!=null?[opts.gridIdx]:MACRO_GRIDS.map((_,i)=>i);
+    // Rank speculative cylinder grids by closest plausible compression ratio (~0.70..0.95) and test at most 2!
+    const cands=[];
     for(const gi of giList){
      const g=lpMacroGeom(gi), fit=fitCylinderFromAspect(obsW,obsH,g.gw-2*1.85,g.gh-2*1.85,cx,cy);
-     if(!fit.flat&&fit.ratio>0.55&&fit.ratio<0.97){
-      const cand=cylinderUnwarp(work,W,H,fit);
-      const resT=await scanPixels({width:W,height:H,data:cand},collector,progress,{...opts,_radarPass:true});
-      if(collector.k&&collector.have===collector.k)return {...resT,radar:true,blur,curve:fit};
-      if(giList.length>1&&resT.board){work=cand;curve=fit;changed=true;break;}
-     }
+     if(!fit.flat&&fit.ratio>0.60&&fit.ratio<0.96)cands.push({gi,fit,dist:Math.abs(fit.ratio-0.84)});
+    }
+    cands.sort((a,b)=>a.dist-b.dist);
+    const maxTry=opts.gridIdx!=null?1:2;
+    for(let ci=0;ci<Math.min(maxTry,cands.length);ci++){
+     const {fit}=cands[ci];
+     const cand=cylinderUnwarp(work,W,H,fit);
+     const resT=await scanPixels({width:W,height:H,data:cand},collector,progress,{...opts,_radarPass:true,_fastProbe:true});
+     if(collector.k&&collector.have===collector.k)return {...resT,radar:true,blur,curve:fit};
+     if(resT.board){work=cand;curve=fit;changed=true;break;}
     }
    }
   }catch(e){}
  }
- // Apply motion deconvolution only when image is flat (avoid mistaking cylinder foreshortening for motion blur!)
- if((!curve||curve.flat)&&blur.conf>0.22&&blur.aniso>0.30&&blur.len>=1.6){
+ // Apply motion deconvolution only when image is flat AND within embedded FFT budget (<=4M padded px,
+ // avoiding 800 MB 4096x4096 2D FFT stalls on 3200px captures where tile-local Wiener already deconvolves!)
+ const fftSize=nextPow2(W)*nextPow2(H);
+ if((!curve||curve.flat)&&fftSize<=4194304&&blur.conf>0.22&&blur.aniso>0.30&&blur.len>=1.6){
   work=deconvolveRgb(work,W,H,blur.len,blur.angle,0.03);changed=true;
  }
  if(!changed)return res;
- const res2=await scanPixels({width:W,height:H,data:work},collector,progress,opts);
+ const res2=await scanPixels({width:W,height:H,data:work},collector,progress,{...opts,_radarPass:true,_fastProbe:true});
  return {...res2,radar:true,blur,curve};
 }
 

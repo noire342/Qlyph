@@ -1,9 +1,13 @@
 # Qlyph Technical Format Specification
 
-**Qlyph** defines three optical symbol tiers (`STRIP`, `NANO`, `MACRO`), a unified rateless streaming extension (`Qlyph Stream`), optional dual-layer `Superposition`, shared-model `rANS` micro-compression, `D6`/Zero-Swatch coding, and optional WebCrypto authentication — plus a separate lossless digital PNG container (`Dense` / `Dual`).
+**Qlyph** is a pure optical 2D matrix symbology defining three visual tiers (`STRIP`, `NANO`, `MACRO`), shared-model `rANS` micro-compression, optional WebCrypto authentication (`Qlyph-AUTH`), and optional optical extensions (`Qlyph Stream`, `Superposition`, `D6` / Zero-Swatch). *(The former non-optical `Dense PNG` / `Dual` steganographic container was removed to keep Qlyph strictly an optical code.)*
 
-> [!NOTE]
-> **Wire Format Invariance Across Decoder & Research Extensions:** Decoder-side accelerators (`wasmcore.js` / `wasm/qlyph_core.wasm` SIMD RREF inside `osdSystematic`, gated row-wise `tnet.js` MPS equalizer, and optional `lsd.js` cluster decoding) leave every wire bit unchanged. Experimental lab-only modes (`shaping.js` Voronoi shaping, `nbldpc.js` GF(4/8), `holo.js` WHT fragments, `gue.js` anti-moiré pilots, and `projective.js` cross-ratio unwarp) live behind `Qlyph-Lab` / `maxlab/` flags without altering printed `STRIP`/`NANO`/`MACRO` compatibility. When `cdp.js` copy-detection hashes (`H_phys`) are attached, they travel inside the signed `0xE2` ECDSA inner payload without allocating a new envelope tag.
+> [!IMPORTANT]
+> **Frozen Core Profile v1 vs. Optional Extensions & Wire Versioning:**
+> - **Core Profile v1 (Mandatory for compliant readers):** `NANO` (`C2/C4/C8`, `Polar CA-SCL L=8`, `RM(16,5)`), `MACRO` (`C2/C4/C8`, `QC-LDPC N=1944`, `Golay(24,12)`, `Cauchy MDS G=48`), `Qlyph-AUTH 0xE2` (`ECDSA P-256`), and `rANS 0x04` (frozen v1 model).
+> - **Optional Optical Extensions:** `STRIP` (`27×11` / `47×11`), `Qlyph-AUTH 0xE1` (`HMAC-SHA256-64`), `Qlyph Stream` (`qstream.js`), `Superposition` (`superposition.js`), `D6` (`lattice.js`), and Zero-Swatch (`raster.js`).
+> - **Explicit Wire Version Pinning:** `MACRO` `Golay(24,12)` carries an explicit 2-bit version field (`ver = 2`; `parseFormat12` strictly rejects unknown versions). `NANO`/`STRIP` `RM(16,5)` allocates 18 of 32 codepoints (`0..17`), reserving 14 codepoints (`18..31`) for future format revisions. The `0x04` `rANS` model (`RANS_MODEL_VERSION = 1`) is cryptographically pinned to **`SHA-256 = 0e72b7df159f17be9dbc1a362daf10c963a03e8095bab18d2009331081574cad`** (`ransCorpusSha256()`, emitted in `dist/vectors/manifest.json`); any change to `RANS_DICT` or `RANS_CORPUS` MUST allocate a new wire tag so printed `0x04` symbols remain permanently decodable.
+> - **Decoder-Only Invariance:** Decoder accelerators (`wasmcore.js` SIMD RREF inside `osd.js`, `autpolar.js` Critical-Set `CA-SCLF`, gated `tnet.js` MPS equalizer) and lab-only modules (`relaybp.js`, `lsd.js`, `shaping.js`, `nbldpc.js`, `holo.js`, `cdp.js`, `gue.js`, `projective.js`, `topology.js`, `agcode.js`) do not modify any wire bit of Core Profile v1. When `cdp.js` copy-detection hashes (`H_phys`) are used, they travel inside the signed `0xE2` payload without a new tag.
 
 ---
 
@@ -35,22 +39,22 @@
   - `pilotSeed` bits `4–5` carry the spiral role (`1` = core with halo, `2` = halo, `3` = lone core, `0` = plain phyllotaxis pilot); the low `3` bits stay the palette seed. **`nanoPilotColor(seed, colorMode)`** resolves the role and must be used by every consumer (grid builder, soft scanner, IRLS unmixing, Wiener equalizer). The stroke deliberately borrows a hue the payload constellation never emits — pure white in `C4` — so it stays legible: `C4/C8` lone core = white, paired core = Solar Gold with white halo (`C8`: obsidian halo), `B&W` = obsidian stroke with white halo.
   - Remaining pilots keep **Golden-Angle phyllotaxis** with balanced palette counts for Wiener/variance estimation. **Data-module count and payload capacity are unchanged.**
 - **Golden-Spiral Continuity & Bit-Order (`dataU, dataV`):** Every free interior cell is traversed in **logarithmic Golden-Spiral order outward from the Golden Eye** (`ex, ey`), naturally spreading burst errors and aligning Polar reliability with interior module fidelity. Compact tiers (`< 32` pilots) carve a connected white/obsidian stroke right around the Eye (`r0 = 0.68`, `0.58/0.44` center).
-  - **Format revision:** this changes *which* interior cells are pilots and data bit order. `NANO`/`STRIP` and `MACRO` glyphs generated before this revision must be re-encoded; `Dense` bitstreams are unaffected.
-- **Format Metadata:** $D_4$-chiral coset **Walsh–Hadamard `RM(16,5)`** (`RM16_MASK = 0x0b24`, `d_min = 8`, weights `[5..11]`, `v5 ∈ [1..15, 17..19]`), guaranteeing Hamming distance **`≥ 6`** across all wrong rotations/reflections within a tier (`corr ≤ 0.25`) and `≥ 2` cross-tier.
-- **FEC & Polar Code Rates:** **CRC-16-CCITT Aided Successive Cancellation / List (`L = 1` SC first, escalating to `CA-SCL`, `L = 8` only on unresolved pilot-ranked candidates) Polar Codes** (`polar.js`, 3GPP-style reliability up to `N = 1024`, PW extension for `N = 2048`), with **Variance-Weighted Soft-LLR Combining** across multiple shots (each shot's LLRs are scaled by $2/\sigma^2$ from measured pilot variance before summation):
+  - **Format revision:** this pilot/bit-order geometry is pinned as **Core Profile v1** (`QLYPH_NANO_VERSION = 1`, `QLYPH_FORMAT_VERSION = 2`); any future layout change MUST increment the header version field so printed symbols never fail silently.
+- **Format Metadata:** $D_4$-chiral coset **Walsh–Hadamard `RM(16,5)`** (`RM16_MASK = 0x0b24`, `d_min = 8`, weights `[5..11]`, `v5 ∈ [1..15, 17..19]`, with `14` remaining 5-bit codepoints reserved for future format/version extensions), guaranteeing Hamming distance **`≥ 6`** across all wrong rotations/reflections within a tier (`corr ≤ 0.25`) and `≥ 2` cross-tier.
+- **FEC & Polar Code Rates:** **CRC-16-CCITT Aided Successive Cancellation / List (`L = 1` SC first, escalating to `CA-SCL L = 8`, then Critical-Set Dynamic `CA-SCLF` (`autpolar.js`) and `ORBGRAND` on unresolved top-2 pilot-ranked candidates)** (`polar.js`, 3GPP-style reliability up to `N = 1024`, PW extension for `N = 2048`), with **Variance-Weighted Soft-LLR Combining** across multiple shots (each shot's LLRs are scaled by $2/\sigma^2$ from measured pilot variance before summation):
   - **Code Rate (`K/N = 5/8 = 0.625` exact across all 6 tiers!):** `K = cwBytes × 8 + 16` (including 16-bit CRC-16). `C2` (1 codeword of length `N = dataMods`), `C4` (1 joint codeword of length `2N`, sharing one CRC-16 → `+2 B` bonus over `2×cwBytes`), `C8` (3 independent codewords of length `N` → `3 × cwBytes`, costing `4 B` of extra CRC-16 overhead vs a single joint codeword in exchange for independent channel-level decoding).
 - **Binary Framing & Raw Binary Escape (Unambiguous Tag Dispatch):**
   - `0x00`: **Raw binary file envelope escape** (`[0x00][bodyLen:LEB128 varint][fileEnvelope...]`) — EVERY non-text binary file is wrapped in `0x00` by `chooseNanoLayout()`, so raw payloads starting with any byte (`0xC3`, `0xE2`, etc.) have zero parsing ambiguity and no 255-byte length limit.
   - `0x01` / `0x80..0xBF`: Base-10 `BigInt` numeric packing (`3.322 bits/digit`, 13 digits in `7 B`).
   - `0x02` / `0x40..0x7F`: UTF-8 text; `0x03`: raw-Deflate UTF-8.
-  - `0x04`: **`rANS` Shared Static Micro-Model (`rans.js`):** `[0x04][len:1B][rANS stream...]` (`len ≤ 232`). Canonical `32`-bit byte-renormalized `rANS` (`RANS_PROB_BITS = 12`, `RANS_TOTAL = 4096`) backed by an identical `270`-phrase static dictionary (`527` symbols incl. literals + `EOF`, `16` order-1 byte-class contexts) rebuilt deterministically at both encoder and decoder (`0` table bytes transmitted). Probability floor `1` guarantees exact losslessness for arbitrary byte inputs; selected dynamically by `packQuickText()` whenever shorter than prefix/Deflate tags.
+  - `0x04`: **`rANS` Shared Static Micro-Model v1 (`rans.js`, frozen):** `[0x04][len:1B][rANS stream...]` (`len ≤ 232`). Canonical `32`-bit byte-renormalized `rANS` (`RANS_PROB_BITS = 12`, `RANS_TOTAL = 4096`) backed by the frozen `270`-phrase static dictionary (`527` symbols incl. literals + `EOF`, `16` order-1 byte-class contexts, `SHA-256 = 0e72b7df159f17be9dbc1a362daf10c963a03e8095bab18d2009331081574cad`) rebuilt deterministically at both encoder and decoder (`0` table bytes transmitted). Probability floor `1` guarantees exact losslessness for arbitrary byte inputs; selected dynamically by `packQuickText()` whenever shorter than prefix/Deflate tags.
   - `0xC0..0xC8`: 1-byte URI/JSON prefix dictionary (`https://`, `http://`, `https://www.`, `WIFI:T:WPA;S:`, `mailto:`, `tel:`, `https://id.gs1.org/01/`, `{"t":"`, `urn:uuid:`).
 
 ### Native Anti-Forgery & Anti-Replay Envelopes (`Qlyph-AUTH`)
 - **Explicit `flags` bitmask (`1 B`):** `bit 0 (0x01) = HAS_EXP` (`4 B` uint32 Unix expiration timestamp), `bit 1 (0x02) = HAS_NONCE` (`4 B` uint32 monotonic anti-replay counter — independently combinable with `HAS_EXP`!).
 - **`0xE1` Qlyph-MAC (`HMAC-SHA256`, `2-byte keyId`, closed single-verifier systems only):**
   `[0xE1][flags:1B][keyId:2B][exp?:4B][nonce?:4B][len:LEB128 varint][mac8:8B][inner:len B]`
-  MAC covers `"QLYPH-MAC-V2\0" || meta || inner` (where `meta = flags || keyId || exp? || nonce?`).
+  MAC covers `"QLYPH-MAC-V2\0" || meta || inner` (where `meta = flags || keyId || exp? || nonce?`). Truncated 64-bit `mac8` provides $2^{-64}$ per-attempt forgery resistance (requiring verifier rate-limiting against online guessing; use `0xE2` ECDSA P-256 for public or multi-node verification).
 - **`0xE2` Qlyph-SIG (`ECDSA P-256`, `4-byte keyId`, public verification & distributed fleets):**
   `[0xE2][flags:1B][keyId:4B][exp?:4B][nonce?:4B][len:LEB128 varint][sig:64B IEEE-P1363][inner:len B]`
   Signature covers `"QLYPH-SIG-V2\0" || meta || inner`.
@@ -67,7 +71,7 @@
 - **Intra-Tile Budget & Super-Bullseye (`46×46 = 2,116` modules/tile = `8.13%` overhead):**
   - `4` modules (`0.19%`): `2×2` photogrammetric checkerboard saddle crossings (`■□/□■`) at tile vertices.
   - `32` modules (`1.51%`): `8 × (2×2)` RGB calibration swatches (`C8` corners) for per-tile `3×4` affine unmixing.
-  - `136` modules (`6.43%`): **Zero-Cost High-Contrast Fibonacci Golden Spiral + Nested Golden-Section Dividers (`x1, y1, x2, y2`) + Vogel phyllotaxis pilots**. Beyond visual identity and channel estimation (Huber-IRLS & 2D Wiener MMSE), `vision.js` runs **`measureGoldenSpiralScore()`** for $D_4$ verification and **`snapGoldenSpiralGuides()`** inside `buildAnchorMesh()` to sub-pixel snap the Golden Eye and `x1`/`y1` axes directly into the IRLS homography — acting as a distributed internal super-bullseye (`0.00%` extra overhead!).
+  - `136` modules (`6.43%`): **Fibonacci Golden Spiral + Nested Golden-Section Dividers (`x1, y1, x2, y2`) + Vogel phyllotaxis pilots**. Beyond visual identity and channel estimation (Huber-IRLS & 2D Wiener MMSE), `vision.js` runs **`measureGoldenSpiralScore()`** for $D_4$ verification and **`snapGoldenSpiralGuides()`** inside `buildAnchorMesh()` to sub-pixel snap the Golden Eye and `x1`/`y1` axes directly into the IRLS homography — adding zero additional finder overhead beyond the `6.43%` channel-estimation pilots.
   - `1,944` modules (`91.87%`): exact `LDPC_N = 1944` coded data modules, **ordered radially along the logarithmic Golden Spiral** outward from the Golden Eye `(eyeX, eyeY)`.
 - **Color Constellations (CMYK Print-Calibrated):**
   - `C2` (`0`): B&W (`#080C16`, `#F8FAFE`), `1 bit/mod`.
@@ -93,36 +97,15 @@
 
 ---
 
-## 4. Separate Digital Container Mode: `Qlyph Dense PNG` & `Dual` (NOT Optical!)
+## 4. Conformance Vectors (`web/vectors.py`)
 
-- **Streaming Architecture (`dense.js`):** Encodes directly into chunked PNG `IDAT` blobs without allocating a full-resolution browser `<canvas>` (Studio preview canvas is capped at `1860 px`), using `G = 48` `GF(256)` Cauchy MDS striping. Automated CI verifies end-to-end round-trips up to `1 MiB`; a real-time Node soak (`web/soak_node.cjs`) additionally verifies a byte-for-byte `64 MiB` round-trip (format cap `500 MiB`; host RAM is the practical ceiling).
-- **Standard 24-bit RGB8 PNG (`12 payload bits/px`):** 4 LSBs per R, G, B channel (`18×12` pixel tile = `320 B` data/Cauchy + `4 B` CRC-32); 4 MSBs carry the visual carrier (`94.1%` Michelson contrast in Dual mode).
-- **Standard 48-bit RGB16 PNG (`40 payload bits/px`, `write40`/`read40`):**
-  - `39` direct payload bits in `13 LSBs` of R, G, B (`u, v, w ∈ [0..8191]`),
-  - `+ 1` payload bit in the XOR parity of the 3 MSBs `(x ⊕ y ⊕ z) & 1`,
-  - `= 8` effective visual carrier bits/px rendering the $O(1)$ analytical Fibonacci Golden Spiral *(note: the parity constraint forces a payload-dependent `±1` MSB step = `12.5%` full-scale dither on one channel)*,
-  - Block integrity/FEC: `13×5` pixel tile (`320 B` data/Cauchy + `4 B` CRC-32 + `1 B` pad).
-- **Critical Integrity Warning:** Dense PNG is a **lossless digital file container**, not a printable optical code. Re-saving or transcoding a Dense RGB16 PNG in any 8-bit editor/messenger **silently strips the 13 LSBs and destroys all embedded data**.
-
----
-
-## 5. Conformance Vectors (`web/vectors.py`)
-
-Deterministic, round-trip-verified fixtures for third-party decoder interoperability. Running
+Deterministic, round-trip-verified optical fixtures for third-party decoder interoperability. Running
 `python web/vectors.py` writes `dist/vectors/` (git-ignored): one PNG per vector, a `manifest.json`,
 and `.expected.bin` sidecars for binary payloads.
 
-- **Determinism:** payloads use a fixed LCG seed (`123456789`), never crypto randomness; encoding is
-  deterministic, so the PNG bytes and their SHA-256 reproduce exactly across runs.
-- **Verification:** the generator decodes every PNG back through the production pipeline (`scanFile`
-  → vision for optical, `denseRead` for Dense) and asserts byte-for-byte equality with `expected`
-  before writing; each manifest entry carries `verified: true`.
-- **Coverage (`9` vectors):** `STRIP` EAN (`27×11`); `NANO` EAN/URL/GS1/JSON in B&W and C4
-  (`17×17`/`21×21`); `MACRO` C4 demo (`152×106`) and C8 random (`198×152`); `Dense` RGB8 (`216×216`)
-  and RGB16 (`234×220`).
-- **Manifest fields:** `name`, `pngFile`, `sha256`, `w`, `h`, `scale`, `dense`, `depth`, `colorMode`,
-  `ldpcRate`, `nano`, `strip`, `expectedText` (text vectors) or an `.expected.bin` sidecar (binary),
-  and `verified`.
+- **Determinism & Version Pinning:** payloads use a fixed LCG seed (`123456789`), never crypto randomness; encoding is deterministic, so the PNG bytes and their SHA-256 reproduce exactly across runs. Every manifest entry pins `formatVersion`, `ransCorpusVersion: 1`, and `ransCorpusSha256: "0e72b7df159f17be9dbc1a362daf10c963a03e8095bab18d2009331081574cad"`.
+- **Verification:** the generator decodes every PNG back through the production optical pipeline (`scanFile`) and asserts byte-for-byte equality with `expected` before writing; each manifest entry carries `verified: true`.
+- **Coverage (`7` optical vectors):** `STRIP` EAN (`27×11`); `NANO` EAN/URL/GS1/JSON in B&W and C4 (`17×17`); `MACRO` C4 demo (`152×106`) and C8 random (`198×152`).
+- **Manifest fields:** `name`, `pngFile`, `sha256`, `formatVersion`, `ransCorpusVersion`, `ransCorpusSha256`, `w`, `h`, `scale`, `colorMode`, `ldpcRate`, `nano`, `strip`, `expectedText` (text vectors) or an `.expected.bin` sidecar (binary), and `verified`.
 
-A decoder conforms to **Qlyph** for a given vector iff it recovers `expected` byte-for-byte from the
-PNG. Attach these fixtures to a release or to this spec to pin interoperability.
+A decoder conforms to **Qlyph Core Profile v1** for a given vector iff it recovers `expected` byte-for-byte from the PNG. Attach these fixtures to a GitHub release to pin interoperability.

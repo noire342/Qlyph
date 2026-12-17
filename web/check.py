@@ -296,14 +296,6 @@ window.addEventListener('load', async () => {
             await verify(await capturePass(c, 3200, -3, 0.5, .02, .88, 915, {}), r40k);
         }
 
-        // 5. Dense PNG round trips (160 KiB & 1 MiB incompressible)
-        for (const size of [160000, 1048577]) {
-            stage = 'dense ' + size;
-            const raw = trueRandom(size);
-            const data = await pack(raw, 'synthetic.bin');
-            const image = staticImage(data, layout(data, null, 'auto'));
-            await verify(await image.png(), raw);
-        }
         status.textContent = 'success ' + done;
     } catch (e) {
         status.textContent = 'failure at ' + stage + ' after ' + done + ' tests: ' + String(e);
@@ -333,7 +325,7 @@ def main():
     parser.add_argument("--full", action="store_true", help="Run all 10 switchable bad-photo/photo-of-photo torture tests (S1-S10).")
     args = parser.parse_args()
     count = 10 if args.full else 4
-    expected = 18 + 3 + count + 5 + 2
+    expected = 18 + 3 + count + 5
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
         root = Path(scratch)
         test = root / "roundtrip.html"
@@ -350,7 +342,7 @@ def main():
         result = output.partition('<pre id="result">')[2].partition('</pre>')[0]
         if result != f"success {expected}":
             raise SystemExit("Offline round trip failed. " + (result[:400] or "No result returned."))
-        print(f"Verified {expected} byte-for-byte Qlyph recoveries (lossless, torture photo-of-photo, aged/torn, multi-shot fusion, dense).")
+        print(f"Verified {expected} byte-for-byte Qlyph optical recoveries (NANO, STRIP, MACRO lossless, photo-of-photo torture, aged/torn, multi-shot fusion).")
 
 
 if __name__ == "__main__":

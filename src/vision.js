@@ -10,6 +10,7 @@ function qlyphLastScan(){return QLYPH_LAST_SCAN;}
 // Budget for the heavy Quantum-Ising/BICM fallbacks so they cannot explode runtime
 // across the multiple scan passes (native / contrast-stretch / sharpen).
 let QLYPH_HEAVY_BUDGET=0;
+let QLYPH_TURBO_BUDGET=0;
 let QLYPH_EXTREME_MODE=false; // last-resort heavy decoders; off during normal passes (no clean regression)
 let QLYPH_SPIRAL_MODE=false; // lightweight board decode during spiral fallback (no heavy retry)
 
@@ -298,26 +299,18 @@ function refineFrameQuad(Y,W,H,edgeSegs,missingFlag=0){
  thicks.sort((a,b)=>a-b);
  return {ord:cv.ord,area:cv.area,thickness:(thicks[1]+thicks[2])*0.5,missing:missingFlag};
 }
-function extractFrameQuadsFromBin(bin,W,H,Y,invert=false){
- const ds=Math.max(1,Math.floor(Math.max(W,H)/960));
- const bw=Math.floor(W/ds), bh=Math.floor(H/ds), half=ds>>1;
- const sbin=new Uint8Array(bw*bh);
- if(ds===1){
-  if(!invert)sbin.set(bin);
-  else for(let i=0;i<bin.length;i++)sbin[i]=bin[i]?0:1;
- }else{
-  // Center-pixel sampling preserves thin white isolation moats on high-res 616x616 frames (zero dilation bridging!).
-  for(let y=0;y<bh;y++){
-   const rowOff=(y*ds+half)*W, dOff=y*bw;
-   for(let x=0;x<bw;x++){const v=bin[rowOff+x*ds+half];sbin[dOff+x]=invert?(v?0:1):v;}
-  }
- }
- const vis=new Uint8Array(bw*bh), stack=new Int32Array(bw*bh);
- const minX=new Int32Array(bh), maxX=new Int32Array(bh);
+function extractCompHullsFromSmallBin(sbin,bw,bh,ds,scratch=null){
+ const sz=bw*bh;
+ const vis=scratch?scratch.vis:new Uint8Array(sz);
+ if(scratch)vis.fill(0);
+ const stack=scratch?scratch.stack:new Int32Array(sz);
+ const minX=scratch?scratch.minX:new Int32Array(bh);
+ const maxX=scratch?scratch.maxX:new Int32Array(bh);
  const comps=[];
- for(let y=1;y<bh-1;y++){
+ const bw1=bw-1, bh1=bh-1;
+ for(let y=1;y<bh1;y++){
   const off=y*bw;
-  for(let x=1;x<bw-1;x++){
+  for(let x=1;x<bw1;x++){
    const idx=off+x;
    if(!sbin[idx]||vis[idx])continue;
    let sp=0, cnt=0, x0=x, x1=x, y0=y, y1=y, touchesBorder=false;
@@ -328,44 +321,53 @@ function extractFrameQuadsFromBin(bin,W,H,Y,invert=false){
     cnt++;
     if(cx<=1||cy<=1||cx>=bw-2||cy>=bh-2)touchesBorder=true;
     if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;
-    if(minX[cy]===0&&maxX[cy]===0){minX[cy]=cx+1;maxX[cy]=cx+1;touchedRows.push(cy);}
+    if(minX[cy]===0){minX[cy]=cx+1;maxX[cy]=cx+1;touchedRows.push(cy);}
     else{if(cx+1<minX[cy])minX[cy]=cx+1;if(cx+1>maxX[cy])maxX[cy]=cx+1;}
-    for(let dy=-1;dy<=1;dy++){
-     const ny=cy+dy; if(ny<0||ny>=bh)continue;
-     const noff=ny*bw;
-     for(let dx=-1;dx<=1;dx++){
-      const nx=cx+dx; if(nx<0||nx>=bw)continue;
-      const ni=noff+nx;
-      if(sbin[ni]&&!vis[ni]){vis[ni]=1;stack[sp++]=ni;}
-     }
+    // Unrolled 8-connected flood-fill (fast in V8 JIT AND preserves thin rotated/diagonal frame rails).
+    if(cx>0){const ni=cur-1;if(sbin[ni]&&!vis[ni]){vis[ni]=1;stack[sp++]=ni;}}
+    if(cx<bw1){const ni=cur+1;if(sbin[ni]&&!vis[ni]){vis[ni]=1;stack[sp++]=ni;}}
+    if(cy>0){
+     const up=cur-bw;
+     if(sbin[up]&&!vis[up]){vis[up]=1;stack[sp++]=up;}
+     if(cx>0&&sbin[up-1]&&!vis[up-1]){vis[up-1]=1;stack[sp++]=up-1;}
+     if(cx<bw1&&sbin[up+1]&&!vis[up+1]){vis[up+1]=1;stack[sp++]=up+1;}
+    }
+    if(cy<bh1){
+     const dn=cur+bw;
+     if(sbin[dn]&&!vis[dn]){vis[dn]=1;stack[sp++]=dn;}
+     if(cx>0&&sbin[dn-1]&&!vis[dn-1]){vis[dn-1]=1;stack[sp++]=dn-1;}
+     if(cx<bw1&&sbin[dn+1]&&!vis[dn+1]){vis[dn+1]=1;stack[sp++]=dn+1;}
     }
    }
    const boxW=x1-x0+1, boxH=y1-y0+1;
    // Skip giant background-spanning blobs touching the image border (keeps dark tabletops from polluting Frame hull!).
    const skipBg=touchesBorder&&(boxW>bw*0.92&&boxH>bh*0.92);
-   if(!skipBg&&cnt>=30&&boxW>=16&&boxH>=9&&boxW*boxH>=320){
+   if(!skipBg&&cnt>=24&&boxW>=12&&boxH>=7&&boxW*boxH>=180){
     const bpts=[];
     for(let r=0;r<touchedRows.length;r++){
      const ry=touchedRows[r], lx=minX[ry]-1, rx=maxX[ry]-1;
      bpts.push({x:lx*ds+ds*0.5,y:ry*ds+ds*0.5});
      if(rx!==lx)bpts.push({x:rx*ds+ds*0.5,y:ry*ds+ds*0.5});
     }
-    comps.push({boxArea:boxW*boxH,cnt,bpts});
+    comps.push({boxArea:boxW*boxH,cnt,x0:x0*ds,y0:y0*ds,x1:x1*ds,y1:y1*ds,bpts});
    }
    for(let r=0;r<touchedRows.length;r++){const ry=touchedRows[r];minX[ry]=0;maxX[ry]=0;}
   }
  }
  comps.sort((a,b)=>b.boxArea-a.boxArea);
+ return comps.slice(0,12);
+}
+function refineCompHulls(comps,Y,W,H){
  const quads=[];
- const maxComp=Math.min(comps.length,14);
- for(let ci=0;ci<maxComp;ci++){
+ for(let ci=0;ci<comps.length;ci++){
   const hull=convexHull(comps[ci].bpts);
   if(hull.length<4)continue;
   const hArea=polyArea(hull);
   if(hArea<600)continue;
   // 1. Intact 4-corner quadrilateral hypothesis
   const p4=simplifyHullToK(hull,4);
-  if(p4.length===4&&polyArea(p4)>=hArea*0.62){
+  const a4=p4.length===4?polyArea(p4):0;
+  if(p4.length===4&&a4>=hArea*0.62){
    const segs4=[[p4[0],p4[1]],[p4[1],p4[2]],[p4[2],p4[3]],[p4[3],p4[0]]];
    const ref=refineFrameQuad(Y,W,H,segs4,0);
    if(ref)quads.push(ref);
@@ -393,6 +395,21 @@ function extractFrameQuadsFromBin(bin,W,H,Y,invert=false){
  }
  return quads;
 }
+function extractFrameQuadsFromBin(bin,W,H,Y,invert=false){
+ const ds=Math.max(1,Math.floor(Math.max(W,H)/960));
+ const bw=Math.floor(W/ds), bh=Math.floor(H/ds), half=ds>>1;
+ const sbin=new Uint8Array(bw*bh);
+ if(ds===1){
+  if(!invert)sbin.set(bin);
+  else for(let i=0;i<bin.length;i++)sbin[i]=bin[i]?0:1;
+ }else{
+  for(let y=0;y<bh;y++){
+   const rowOff=(y*ds+half)*W, dOff=y*bw;
+   for(let x=0;x<bw;x++){const v=bin[rowOff+x*ds+half];sbin[dOff+x]=invert?(v?0:1):v;}
+  }
+ }
+ return refineCompHulls(extractCompHullsFromSmallBin(sbin,bw,bh,ds),Y,W,H);
+}
 function mergeFrameQuads(list){
  const out=[];
  for(const q of list){
@@ -414,21 +431,33 @@ function mergeFrameQuads(list){
  return out;
 }
 function detectFrameQuads(Y,S,W,H){
- const r0=Math.max(14,Math.round(Math.min(W,H)/11));
- const r1=Math.max(8,Math.round(Math.min(W,H)/24));
- const r2=Math.max(5,Math.round(Math.min(W,H)/58));
- const b0=binarizeIntegral(Y,S,W,H,r0,6);
- const b1=binarizeIntegral(Y,S,W,H,r1,5);
- const b2=binarizeIntegral(Y,S,W,H,r2,3);
- // Dual-Topology detection: Dark Frame Loop (light backgrounds) + Bright Inner Moat Loop (dark tabletops/torn corners!).
- const q0=extractFrameQuadsFromBin(b0,W,H,Y,false);
- const q1=extractFrameQuadsFromBin(b1,W,H,Y,false);
- const q2=extractFrameQuadsFromBin(b2,W,H,Y,false);
- const q1i=extractFrameQuadsFromBin(b1,W,H,Y,true);
+ // Subsample ONCE to <=960px for integral binarization + unrolled 8-connected CCL (up to 9x faster than full-res binarize),
+ // while keeping full-resolution (Y,W,H) for exact sub-pixel valley centerline fitting!
+ const ds=Math.max(1,Math.floor(Math.max(W,H)/960));
+ const bw=Math.floor(W/ds), bh=Math.floor(H/ds), half=ds>>1;
+ let Ys, Ss;
+ if(ds===1){
+  Ys=Y; Ss=S||buildIntegral(Y,W,H);
+ }else{
+  Ys=new Uint8Array(bw*bh);
+  for(let y=0;y<bh;y++){
+   const rowOff=(y*ds+half)*W, dOff=y*bw;
+   for(let x=0;x<bw;x++)Ys[dOff+x]=Y[rowOff+x*ds+half];
+  }
+  Ss=buildIntegral(Ys,bw,bh);
+ }
+ const r0=Math.max(5,Math.round(Math.min(bw,bh)/11));
+ const r1=Math.max(4,Math.round(Math.min(bw,bh)/24));
+ const r2=Math.max(3,Math.round(Math.min(bw,bh)/58));
+ const b0=binarizeIntegral(Ys,Ss,bw,bh,r0,6);
+ const b1=binarizeIntegral(Ys,Ss,bw,bh,r1,5);
+ const b2=binarizeIntegral(Ys,Ss,bw,bh,r2,3);
+ const b1i=new Uint8Array(b1.length);
+ for(let i=0;i<b1.length;i++)b1i[i]=b1[i]?0:1;
  // Otsu bright-card mask: cleanly isolates faded/aged/torn paper cards lying on dark tabletops (like S11)!
  const hist=new Uint32Array(256);
  let sum=0, tot=0;
- for(let i=0;i<Y.length;i+=4){hist[Y[i]]++;sum+=Y[i];tot++;}
+ for(let i=0;i<Ys.length;i+=2){hist[Ys[i]]++;sum+=Ys[i];tot++;}
  let sumB=0, wB=0, bestVar=-1, otsuT=100;
  for(let t=0;t<256;t++){
   wB+=hist[t]; if(!wB)continue;
@@ -438,10 +467,29 @@ function detectFrameQuads(Y,S,W,H){
   const v=wB*wF*(mB-mF)*(mB-mF);
   if(v>bestVar){bestVar=v;otsuT=t;}
  }
- const bCard=new Uint8Array(Y.length);
- for(let i=0;i<Y.length;i++)bCard[i]=Y[i]>otsuT?1:0;
- const qCard=extractFrameQuadsFromBin(bCard,W,H,Y,false);
- return mergeFrameQuads(q0.concat(q1,q2,q1i,qCard));
+ const bCard=new Uint8Array(Ys.length);
+ for(let i=0;i<Ys.length;i++)bCard[i]=Ys[i]>otsuT?1:0;
+ // Reuse single CCL scratch buffer across all 5 binary planes; deduplicate dark-frame bboxes across (b0,b1,b2)
+ // while preserving inverted bright-moat (b1i) and Otsu bright-card (bCard) hulls for torn/dark-tabletop captures!
+ const scratch={vis:new Uint8Array(bw*bh),stack:new Int32Array(bw*bh),minX:new Int32Array(bh),maxX:new Int32Array(bh)};
+ const darkComps=extractCompHullsFromSmallBin(b0,bw,bh,ds,scratch)
+  .concat(extractCompHullsFromSmallBin(b1,bw,bh,ds,scratch),extractCompHullsFromSmallBin(b2,bw,bh,ds,scratch));
+ darkComps.sort((a,b)=>b.boxArea-a.boxArea);
+ const uniqDark=[];
+ for(let i=0;i<darkComps.length;i++){
+  const c=darkComps[i], cw=c.x1-c.x0, ch=c.y1-c.y0;
+  const tol=Math.max(4*ds,Math.min(18*ds,Math.min(cw,ch)*0.03));
+  let dup=false;
+  for(let j=0;j<uniqDark.length;j++){
+   const o=uniqDark[j];
+   if(Math.abs(c.x0-o.x0)<=tol&&Math.abs(c.y0-o.y0)<=tol&&Math.abs(c.x1-o.x1)<=tol&&Math.abs(c.y1-o.y1)<=tol){dup=true;break;}
+  }
+  if(!dup){uniqDark.push(c);if(uniqDark.length>=16)break;}
+ }
+ const lightComps=extractCompHullsFromSmallBin(b1i,bw,bh,ds,scratch)
+  .concat(extractCompHullsFromSmallBin(bCard,bw,bh,ds,scratch));
+ lightComps.sort((a,b)=>b.boxArea-a.boxArea);
+ return mergeFrameQuads(refineCompHulls(uniqDark.concat(lightComps.slice(0,14)),Y,W,H));
 }
 
 // =========================================================================
@@ -651,7 +699,11 @@ function findMacroBoards(Y,W,H,frameQuads){
    if(!best||totalScore>best.totalScore)best={...hit,ancFrac,totalScore};
    if(best.ancFrac>=0.80&&best.ratio>0.72)break;
   }
-  if(best)out.push(best);
+  if(best){
+   out.push(best);
+   // Authoritative high-confidence Golay + anchor lock on a prominent frame: stop scanning tiny background clutter!
+   if(best.ancFrac>=0.78&&best.ratio>=0.72&&q.area>=frameQuads[0].area*0.18)break;
+  }
  }
  out.sort((a,b)=>b.totalScore-a.totalScore);
  return out;
@@ -933,6 +985,11 @@ function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD,tmap)
     }
    }
   }
+  // Early-abort Turbo ISI if iteration 0 soft posteriors collapsed near zero (pure unreadable blur/noise):
+  let meanAbs=0;
+  for(let w=0;w<nCw;w++){const sp=softPosts[w];for(let i=0;i<LDPC_N;i+=4)meanAbs+=Math.abs(sp[i]);}
+  meanAbs/=nCw*(LDPC_N>>2);
+  if(meanAbs<1.05)return null;
   const xR=new Float32Array(N*N), xG=new Float32Array(N*N), xB=new Float32Array(N*N);
   for(let m=0;m<LDPC_N;m++){
    const k=(dataV[m]+PAD)*N+(dataU[m]+PAD);
@@ -986,38 +1043,70 @@ function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD,tmap)
  if(finalRes){finalRes.deblur=true;finalRes.turbo=true;}
  return finalRes;
 }
-function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy=true){
- const s1=sampleTileRgb(rgba,W,H,tileQuad,0,0,true);
+function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy=true,meta=null){
+ const s1=(meta&&meta.s1)||sampleTileRgb(rgba,W,H,tileQuad,0,0,true);
  if(!s1)return null;
- const p1=unmixTile(s1,colorMode);
- const st1=measurePilotStats(p1,colorMode,s1.N,s1.PAD,tmap);
- let res=unpackOpticalTile(demapTileLlrs(p1,st1,colorMode,s1.N,s1.PAD,tmap),colorMode,ldpcRate,28);
- if(res)return res;
- if(!allowHeavy)return null;
+ const p1=(meta&&meta.p1)||unmixTile(s1,colorMode);
+ const st1=(meta&&meta.st1)||measurePilotStats(p1,colorMode,s1.N,s1.PAD,tmap);
+ if(meta){meta.s1=s1;meta.p1=p1;meta.st1=st1;}
+ if(!allowHeavy){
+  // Skip wasted 28-iter LDPC on completely dead/blank tiles (e.g. cropped corner or solid glare)
+  if(st1.corr<0.025)return null;
+  return unpackOpticalTile(demapTileLlrs(p1,st1,colorMode,s1.N,s1.PAD,tmap),colorMode,ldpcRate,28);
+ }
+ if(!meta){
+  const resFast=unpackOpticalTile(demapTileLlrs(p1,st1,colorMode,s1.N,s1.PAD,tmap),colorMode,ldpcRate,28);
+  if(resFast)return resFast;
+ }
+ // Dead/blank patch check (cropped black corner / clipped white glare): flat luminance & ~0 pilot correlation -> instant cutoff!
+ if(st1.corr<0.025){
+  let mn=1e9,mx=-1e9;const ug=p1.uG;
+  for(let i=0;i<ug.length;i+=7){const v=ug[i];if(v<mn)mn=v;if(v>mx)mx=v;}
+  if(mx-mn<0.35){if(meta)meta.postCorr=0;return null;}
+ }
  const s2=s1.pxPerMod>=2.8?sampleTileRgb(rgba,W,H,tileQuad,0,0,false):s1;
  const p2=s2===s1?p1:unmixTile(s2,colorMode);
  const eq3=wienerEqualize(p2,colorMode,s2.N,s2.PAD,tmap,false);
  const st3=measurePilotStats(eq3,colorMode,s2.N,s2.PAD,tmap);
- res=unpackOpticalTile(demapTileLlrs(eq3,st3,colorMode,s2.N,s2.PAD,tmap),colorMode,ldpcRate,34,true);
+ if(meta)meta.postCorr=st3.corr;
+ let res=unpackOpticalTile(demapTileLlrs(eq3,st3,colorMode,s2.N,s2.PAD,tmap),colorMode,ldpcRate,34,true);
  if(res){res.deblur=true;return res;}
- const eq5=wienerEqualize(p2,colorMode,s2.N,s2.PAD,tmap,true);
- res=turboEqualizeDecode(p2,eq5,colorMode,ldpcRate,s2.N,s2.PAD,tmap);
- if(res)return res;
+ // Shannon pilot-correlation cutoff: if post-Wiener correlation on the 136 known Fibonacci pilots
+ // is still <0.14 (effective SNR < -8 dB -> unreadable extreme blur), skip heavy Turbo-ISI unless
+ // a quick 4-cardinal sub-pixel shift recovers pilot lock!
+ const allowTurbo=!meta||meta.allowTurbo!==false;
+ const shiftList=st3.corr<0.14
+  ?[[-0.28,0],[0.28,0],[0,-0.28],[0,0.28]]
+  :[[-0.28,0],[0.28,0],[0,-0.28],[0,0.28],[-0.25,-0.25],[0.25,0.25],[-0.25,0.25],[0.25,-0.25]];
+ if(st3.corr>=0.14&&allowTurbo&&QLYPH_TURBO_BUDGET>0){
+  QLYPH_TURBO_BUDGET--;
+  const eq5=wienerEqualize(p2,colorMode,s2.N,s2.PAD,tmap,true);
+  res=turboEqualizeDecode(p2,eq5,colorMode,ldpcRate,s2.N,s2.PAD,tmap);
+  if(meta)meta.usedTurbo=true;
+  if(res)return res;
+ }
  let bestShift=[0,0], bestCorr=st1.corr, bestSamp=s2, bestUnm=p2;
- for(const [du,dv] of [[-0.28,0],[0.28,0],[0,-0.28],[0,0.28],[-0.25,-0.25],[0.25,0.25],[-0.25,0.25],[0.25,-0.25]]){
+ for(const [du,dv] of shiftList){
   const ss=sampleTileRgb(rgba,W,H,tileQuad,du,dv,false);
   if(!ss)continue;
   const uu=unmixTile(ss,colorMode);
   const st=measurePilotStats(uu,colorMode,ss.N,ss.PAD,tmap);
   if(st.corr>bestCorr){bestCorr=st.corr;bestShift=[du,dv];bestSamp=ss;bestUnm=uu;}
  }
- if(bestShift[0]||bestShift[1]){
+ // Only run expensive post-shift Wiener + Turbo when the shift genuinely improves pilot correlation!
+ if((bestShift[0]||bestShift[1])&&bestCorr>st1.corr+0.03&&(st3.corr>=0.14||bestCorr>=0.18)){
   const eqS3=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,tmap,false);
-  res=unpackOpticalTile(demapTileLlrs(eqS3,measurePilotStats(eqS3,colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,ldpcRate,36,true);
+  const stS3=measurePilotStats(eqS3,colorMode,bestSamp.N,bestSamp.PAD,tmap);
+  if(meta&&stS3.corr>meta.postCorr)meta.postCorr=stS3.corr;
+  res=unpackOpticalTile(demapTileLlrs(eqS3,stS3,colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,ldpcRate,36,true);
   if(res){res.deblur=true;return res;}
-  const eqS5=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,tmap,true);
-  res=turboEqualizeDecode(bestUnm,eqS5,colorMode,ldpcRate,bestSamp.N,bestSamp.PAD,tmap);
-  if(res)return res;
+  if(stS3.corr>=0.14&&allowTurbo&&QLYPH_TURBO_BUDGET>0){
+   QLYPH_TURBO_BUDGET--;
+   const eqS5=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,tmap,true);
+   res=turboEqualizeDecode(bestUnm,eqS5,colorMode,ldpcRate,bestSamp.N,bestSamp.PAD,tmap);
+   if(meta)meta.usedTurbo=true;
+   if(res)return res;
+  }
  }
  // ---- Qlyph-MAX fallbacks: physical print model, BICM-ID, Quantum-Ising/Potts + Simulated Bifurcation ----
  // Gate on measured degradation so clean tiles keep the fast baseline path (no runtime regression).
@@ -1055,54 +1144,97 @@ function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy
 }
 async function scanPixels(img,collector,progress=()=>{},opts={}){
  if(typeof wasmCoreInit==='function'&&typeof QLYPH_WASM_CFG!=='undefined'&&QLYPH_WASM_CFG.enabled&&!QLYPH_WASM_CFG.ready)await wasmCoreInit();
- QLYPH_HEAVY_BUDGET=5; // bound heavy Ising/BICM fallbacks per scan
- if(typeof QLYPH_OSD_CFG!=='undefined'){QLYPH_OSD_CFG.budget=24;QLYPH_OSD_CFG.rescues=0;} // bound deterministic BP-OSD fallbacks per scan
+ if(!opts._radarPass){
+  QLYPH_HEAVY_BUDGET=5; // bound heavy Ising/BICM fallbacks per scan
+  QLYPH_TURBO_BUDGET=24; // bound heavy Turbo-ISI retries across all passes so unreadable blur fails crisply!
+  if(typeof QLYPH_OSD_CFG!=='undefined'){QLYPH_OSD_CFG.budget=24;QLYPH_OSD_CFG.rescues=0;} // bound deterministic BP-OSD fallbacks per scan
+ }
  const W=img.width, H=img.height, rgba=img.data;
  const Y0=new Uint8Array(W*H);
  for(let i=0,j=0;i<Y0.length;i++,j+=4)Y0[i]=(77*rgba[j]+150*rgba[j+1]+29*rgba[j+2])>>8;
  const isComplete=()=>collector.k&&collector.have===collector.k;
  let res={anchors:0,quads:0,found:0,deblurred:0,board:0}, totalMarks=0;
+ const triedBoards=[];
 
  const runOnPlane=async(Y,allowSpiral=false)=>{
-  const S=buildIntegral(Y,W,H);
   const tryDecodeBoard=async(brd)=>{
    if(!brd)return {anchors:0,quads:0,found:0,deblurred:0,board:0};
    const {gridIdx,cols,rows,colorMode,ldpcRate}=brd;
    const {nodes,matched}=buildAnchorMesh(Y,W,H,brd);
+   // Deduplicate across Pass 1/2/3: sampleTileRgb reads rgba (not Y), so if this exact board quad was already
+   // decoded and anchor count did not improve meaningfully, skip redundant heavy re-decoding!
+   for(const tb of triedBoards){
+    const ancSlack=Math.max(3,Math.floor((cols+1)*(rows+1)*0.08));
+    if(tb.gridIdx===gridIdx&&tb.colorMode===colorMode&&tb.ldpcRate===ldpcRate&&matched<=tb.matched+ancSlack){
+     let maxD=0;
+     for(let i=0;i<4;i++){const d=Math.hypot(brd.quad[i].x-tb.quad[i].x,brd.quad[i].y-tb.quad[i].y);if(d>maxD)maxD=d;}
+     if(maxD<18)return {anchors:matched,quads:cols*rows,found:0,deblurred:0,board:cols,cols,rows,colorMode,ldpcRate};
+    }
+   }
+   triedBoards.push({gridIdx,colorMode,ldpcRate,matched,quad:brd.quad});
    const maps=getBoardTileMaps(gridIdx);
    const total=cols*rows;
    let found=0, deblurred=0;
+   let sameBoard=!!(QLYPH_LAST_SCAN&&QLYPH_LAST_SCAN.shortId!=null&&collector.id&&collector.optical&&collector.shortId===QLYPH_LAST_SCAN.shortId&&QLYPH_LAST_SCAN.cols===cols&&QLYPH_LAST_SCAN.rows===rows&&QLYPH_LAST_SCAN.colorMode===colorMode&&QLYPH_LAST_SCAN.ldpcRate===ldpcRate);
    const failed=[];
    for(let ty=0;ty<rows;ty++){
     for(let tx=0;tx<cols;tx++){
+     if(sameBoard&&collector.seen){
+      const sl=tileSlotAt(tx,ty,cols,rows);
+      if(sl<collector.seen.length&&collector.seen[sl])continue;
+     }
      const q=[nodes[ty][tx],nodes[ty][tx+1],nodes[ty+1][tx+1],nodes[ty+1][tx]];
      const tmap=maps[ty*cols+tx];
-     const tile=decodeTileFromQuad(rgba,W,H,q,colorMode,ldpcRate,tmap,false);
-     if(tile){if(collector.add(tile))found++;}else failed.push({q,tmap});
+     const meta={};
+     const tile=decodeTileFromQuad(rgba,W,H,q,colorMode,ldpcRate,tmap,false,meta);
+     if(tile){
+      if(collector.add(tile)){found++;if(collector.shortId===tile.shortId)sameBoard=true;}
+     }else failed.push({q,tmap,meta,corr:meta.st1?meta.st1.corr:-1});
     }
     progress((ty+1)/(rows*2));
     await delay();
     if(isComplete())break;
    }
    if(!isComplete()&&failed.length&&!QLYPH_SPIRAL_MODE){
+    // Priority-queue failed tiles by descending pilot correlation so recoverable shadowed tiles
+    // finish BEFORE dead/cropped/glare tiles (enabling instant early stop once have == k!).
+    failed.sort((a,b)=>b.corr-a.corr);
+    let consecFail=0, consecHopeless=0, turboLeft=Math.min(32,failed.length);
     for(let i=0;i<failed.length;i++){
-     const tile=decodeTileFromQuad(rgba,W,H,failed[i].q,colorMode,ldpcRate,failed[i].tmap,true);
-     if(tile){if(collector.add(tile))found++;if(tile.deblur)deblurred++;}
+     // Single-shot mathematical impossibility cutoff: even if every remaining tile passed, have < k!
+     if(opts.singleShot&&collector.k>0&&collector.have+(failed.length-i)<collector.k)break;
+     const f=failed[i];
+     f.meta.allowTurbo=turboLeft>0;
+     f.meta.usedTurbo=false;
+     const tile=decodeTileFromQuad(rgba,W,H,f.q,colorMode,ldpcRate,f.tmap,true,f.meta);
+     if(f.meta.usedTurbo)turboLeft--;
+     if(tile){
+      if(collector.add(tile))found++;
+      if(tile.deblur)deblurred++;
+      consecFail=0;consecHopeless=0;
+     }else{
+      consecFail++;
+      if((f.meta.postCorr??0)<0.22)consecHopeless++;
+      // Because failed[] is sorted by highest pilot SNR first:
+      // - if top-6 cleanest tiles fail with post-Wiener corr <0.22 and 0 tiles found, abort unreadable board!
+      // - if 14 consecutive decreasing-SNR tiles fail heavy decode, lower-SNR tiles cannot recover either!
+      if((consecHopeless>=6&&found===0)||consecFail>=14)break;
+     }
      if(i%4===3){progress(0.5+0.5*(i+1)/failed.length);await delay();}
      if(isComplete())break;
     }
    }
-   QLYPH_LAST_SCAN={board:brd,nodes,maps,failed,rgba,W,H,colorMode,ldpcRate,cols,rows};
+   QLYPH_LAST_SCAN={board:brd,nodes,maps,failed,rgba,W,H,colorMode,ldpcRate,cols,rows,shortId:collector.shortId};
    return {anchors:matched,quads:total,found,deblurred,board:cols,cols,rows,colorMode,ldpcRate};
   };
-  const qList=detectFrameQuads(Y,S,W,H);
+  const qList=detectFrameQuads(Y,null,W,H);
   totalMarks+=qList.length;
   for(const brd of findMacroBoards(Y,W,H,qList)){
    const r0=await tryDecodeBoard(brd);
    if(r0.found>res.found)res=r0;
    if(isComplete())return true;
   }
-  if(!res.found&&typeof scanNanoFromQuads==='function'){
+  if(!res.found&&!res.board&&typeof scanNanoFromQuads==='function'){
    const nanoRes=await scanNanoFromQuads(rgba,Y,W,H,qList,collector);
    if(nanoRes){
     collector.setNano(nanoRes);
@@ -1136,8 +1268,11 @@ async function scanPixels(img,collector,progress=()=>{},opts={}){
 
  // Pass 1: native untouched luminance (cleanest on normal photos & dark-background extreme-tilt captures like S2!).
  await runOnPlane(Y0,true);
- // Pass 2: percentile contrast stretch fallback ONLY if incomplete (ideal for aged/yellowed 38%-contrast faded prints!).
- if(!isComplete()){
+ // Note: decodeTileFromQuad reads `rgba`, not `Y`. If Pass 1 ALREADY locked the board's anchor mesh strongly (>=60%),
+ // Pass 2 (contrast-stretched Y) and Pass 3 (sharpened Y) would only re-sample the identical rgba tiles.
+ const strongLock=res.board>0&&res.anchors>=Math.max(4,Math.floor((res.cols+1)*(res.rows+1)*0.6));
+ // Pass 2: percentile contrast stretch fallback ONLY if incomplete and not already strongly locked!
+ if(!isComplete()&&!strongLock&&!opts._fastProbe){
   const hist=new Uint32Array(256);
   for(let i=0;i<Y0.length;i+=5)hist[Y0[i]]++;
   let lo=0, hi=255, want=Y0.length/250, acc=0;
@@ -1150,8 +1285,8 @@ async function scanPixels(img,collector,progress=()=>{},opts={}){
    await runOnPlane(Ys);
   }
  }
- // Pass 3: sharpened fallback for extreme 5px+ blur!
- if(!isComplete()){
+ // Pass 3: sharpened fallback for extreme 5px+ blur (when frame/anchors were not already cleanly locked)!
+ if(!isComplete()&&!strongLock&&!opts._fastProbe){
   await runOnPlane(sharpenPlane(Y0,W,H,1.8));
  }
  // Pass 4 (last resort): Quantum-Ising / BICM-ID / physical decoders on the best board's failed tiles only.
@@ -1175,9 +1310,8 @@ async function scanPixels(img,collector,progress=()=>{},opts={}){
  return {marks:totalMarks,...res};
 }
 async function scanFile(file,collector,progress=()=>{},opts={}){
- requireOk(file.size<3000*1024*1024,'Immagine troppo grande per questo browser.');
+ requireOk(file.size<150*1024*1024,'Immagine troppo grande per questo browser.');
  if(await nativeRead(file,collector,progress))return {found:1,native:true};
- requireOk(file.size<150*1024*1024,'Per immagini molto grandi usa il PNG originale di Qlyph.');
  const img=await createImageBitmap(file);
  try{
   const c=document.createElement('canvas');

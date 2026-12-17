@@ -198,3 +198,14 @@ function ransMicroDecode(stream,maxLen=65536){
  }
  return new Uint8Array(parts);
 }
+// Cryptographic SHA-256 pin of the frozen rANS v1 dictionary + corpus (wire tag 0x04).
+// Any change to RANS_DICT or RANS_CORPUS changes this digest and MUST bump the wire tag!
+const RANS_MODEL_VERSION=1;
+let _ransDigestHex=null;
+async function ransCorpusSha256(){
+ if(_ransDigestHex)return _ransDigestHex;
+ const canon='RANS-V1\x1e'+RANS_DICT.join('\x00')+'\x1f'+RANS_CORPUS;
+ const d=await sha(enc.encode(canon));
+ _ransDigestHex=hex(d);
+ return _ransDigestHex;
+}

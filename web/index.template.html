@@ -1,319 +1,493 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light"><title>Qlyph · Optical &amp; Quantum-Inspired Code</title>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: mediastream:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light"><title>Qlyph Studio · Codice Ottico Universale</title>
 <style>
 :root{
-  --bg:#f5f5f7;--surface:rgba(255,255,255,.88);--card:#ffffff;--ink:#1d1d1f;--muted:#6e6e73;
-  --line:rgba(0,0,0,.08);--line-strong:rgba(0,0,0,.14);--blue:#0071e3;--blue-hover:#0077ed;
-  --indigo:#4f46e5;--cyan:#00daf8;--magenta:#ea10cc;--gold:#ffd60a;--radius:24px;
-  --shadow-card:0 16px 40px -16px rgba(0,0,0,.09),0 2px 6px rgba(0,0,0,.03);
-  --shadow-pill:0 2px 8px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --bg:#f2f2f7;--bg-elev:rgba(255,255,255,.78);--card:rgba(255,255,255,.88);--card-solid:#ffffff;
+  --ink:#1d1d1f;--ink-2:#3a3a3c;--muted:#6e6e73;--muted-2:#8e8e93;
+  --line:rgba(0,0,0,.075);--line-strong:rgba(0,0,0,.13);
+  --blue:#0071e3;--blue-hi:#0077ed;--cyan:#00c7ec;--magenta:#ea10cc;--gold:#ffd60a;--green:#248a3d;--red:#d70015;
+  --r-xl:28px;--r-lg:20px;--r-md:14px;--r-sm:10px;
+  --glass-shadow:0 22px 50px -24px rgba(15,23,42,.18),0 2px 8px rgba(15,23,42,.04),inset 0 1px 0 rgba(255,255,255,.92);
+  --pill-shadow:0 3px 10px rgba(0,0,0,.09),0 1px 2px rgba(0,0,0,.05);
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Segoe UI',system-ui,sans-serif;
+  --mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{
-  margin:0;
+  margin:0;min-height:100vh;color:var(--ink);font:14.5px/1.48 var(--sans);
   background:
-    radial-gradient(900px 420px at 12% -6%,rgba(0,218,248,.09),transparent 65%),
-    radial-gradient(760px 420px at 88% -8%,rgba(234,16,204,.07),transparent 65%),
+    radial-gradient(1100px 540px at 8% -10%,rgba(0,199,236,.12),transparent 62%),
+    radial-gradient(920px 520px at 92% -12%,rgba(0,113,227,.10),transparent 60%),
+    radial-gradient(760px 440px at 65% 108%,rgba(234,16,204,.06),transparent 65%),
     var(--bg);
-  color:var(--ink);
-  font:14.5px/1.48 -apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI',system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
 }
 button,input,select{font:inherit;color:inherit}
 button,select{cursor:pointer}
-button{background:none;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;transition:all .18s cubic-bezier(.25,.1,.25,1)}
-button:disabled{opacity:.4;cursor:default;transform:none!important}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.45);outline-offset:2px}
-svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-h1,h2,p{margin:0}
-h1{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;font-size:clamp(28px,3.1vw,38px);line-height:1.08;letter-spacing:-.04em;font-weight:700;color:var(--ink)}
-h2{font-size:15px;letter-spacing:-.02em;font-weight:650}
-small,.sm{font-size:12.5px;color:var(--muted);line-height:1.48}.sm{margin-top:6px}.muted{color:var(--muted)}
+button{background:none;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s,box-shadow .18s,color .18s,border-color .18s}
+button:disabled{opacity:.38;cursor:default;transform:none!important}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(0,113,227,.38);outline-offset:2px}
+svg{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3.2vw,40px);line-height:1.06;letter-spacing:-.042em;font-weight:700;color:var(--ink)}
+h2{font-size:14px;letter-spacing:-.015em;font-weight:650;color:var(--ink)}
+small,.sm{font-size:12.5px;color:var(--muted);line-height:1.48}.sm{margin-top:5px}
 [hidden]{display:none!important}
 
+/* ---- Apple Frosted Liquid Glass Header ---- */
 header{
-  position:sticky;top:0;z-index:20;
-  background:rgba(255,255,255,.76);
-  backdrop-filter:saturate(180%) blur(22px);
-  -webkit-backdrop-filter:saturate(180%) blur(22px);
-  border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:30;
+  background:rgba(245,245,247,.72);
+  backdrop-filter:saturate(200%) blur(28px);-webkit-backdrop-filter:saturate(200%) blur(28px);
+  border-bottom:1px solid rgba(0,0,0,.07);
 }
-.bar,main{max-width:1260px;margin:auto;padding:0 32px}
-.bar{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.logo{display:flex;align-items:center;gap:12px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;font-size:21px;font-weight:700;line-height:1;letter-spacing:-.035em;white-space:nowrap}
-.logo svg{width:42px;height:42px;stroke:none;filter:drop-shadow(0 6px 14px rgba(10,14,24,.18))}
-.verpill{font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:rgba(0,113,227,.1);color:var(--blue)}
+.bar,main{max-width:1280px;margin:auto;padding:0 28px}
+.bar{height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.logo{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:700;letter-spacing:-.035em;white-space:nowrap}
+.logo svg{width:38px;height:38px;stroke:none;filter:drop-shadow(0 6px 14px rgba(10,14,24,.18))}
+.verpill{font-size:11px;font-weight:650;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:rgba(0,113,227,.10);color:var(--blue)}
 
+/* Segmented Control (macOS Tahoe / iOS 18) */
 nav{
-  display:flex;align-items:center;gap:4px;padding:4px;
-  background:rgba(118,118,128,.12);
-  border-radius:999px;
+  display:flex;align-items:center;gap:3px;padding:4px;
+  background:rgba(118,118,128,.12);border:1px solid rgba(255,255,255,.55);
+  border-radius:999px;box-shadow:inset 0 1px 2px rgba(0,0,0,.05);
 }
-nav button{padding:7px 20px;font-size:13.5px;letter-spacing:-.01em;border-radius:999px;color:#515154;font-weight:600}
-nav button.active{background:#fff;box-shadow:var(--shadow-pill);color:var(--ink)}
+nav button{padding:7px 20px;font-size:13.5px;letter-spacing:-.01em;border-radius:999px;color:#48484a;font-weight:600}
+nav button.active{background:#fff;box-shadow:var(--pill-shadow);color:var(--ink)}
 nav button:hover:not(.active){color:var(--ink)}
 
-.offline,.eyebrow,.mono{font:600 11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:uppercase;letter-spacing:.08em}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.pill-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;
+  font-size:12.5px;font-weight:600;text-decoration:none;color:var(--ink);
+  background:rgba(255,255,255,.72);border:1px solid var(--line-strong);
+  box-shadow:0 1px 3px rgba(0,0,0,.04);transition:.18s;white-space:nowrap;
+}
+.pill-btn:hover{background:#fff;transform:translateY(-1px);box-shadow:0 6px 16px -8px rgba(0,0,0,.18)}
 .offline{
-  display:flex;align-items:center;gap:7px;color:#05603a;
-  border:1px solid rgba(16,185,129,.25);background:rgba(236,253,245,.9);
-  padding:7px 13px;border-radius:999px;white-space:nowrap;
+  display:flex;align-items:center;gap:7px;color:#065f46;font:600 11px/1 var(--mono);
+  text-transform:uppercase;letter-spacing:.06em;
+  border:1px solid rgba(16,185,129,.25);background:rgba(236,253,245,.88);
+  padding:8px 13px;border-radius:999px;white-space:nowrap;
 }
-.offline:before,.status:before{content:'';display:block;width:7px;height:7px;background:#10b981;border-radius:50%;box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.offline:before{content:'';width:7px;height:7px;background:#10b981;border-radius:50%;box-shadow:0 0 0 3px rgba(16,185,129,.22)}
 
-main{padding-top:30px;padding-bottom:28px}
-.intro{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 24px;gap:20px}
-.intro p{margin-top:8px;color:var(--muted);max-width:740px;font-size:15px}
+/* ---- Hero & Studio Grid ---- */
+main{padding-top:26px;padding-bottom:32px}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 22px;gap:18px;flex-wrap:wrap}
+.intro p{margin-top:7px;color:var(--muted);max-width:740px;font-size:15px;letter-spacing:-.01em}
+.intro-actions{display:flex;gap:8px;align-items:center}
 .help{
-  color:var(--blue);font-size:13.5px;padding:8px 14px;border-radius:999px;
-  background:rgba(0,113,227,.08);white-space:nowrap;
+  color:var(--blue);font-size:13px;padding:8px 14px;border-radius:999px;
+  background:rgba(0,113,227,.09);white-space:nowrap;
 }
-.help:hover{background:rgba(0,113,227,.14)}
+.help:hover{background:rgba(0,113,227,.15);transform:translateY(-1px)}
 
-.studio{display:grid;grid-template-columns:minmax(370px,.94fr) minmax(0,1.34fr);gap:24px;align-items:stretch}
-.settings,.showcase{border-radius:var(--radius);min-width:0}
+.studio{display:grid;grid-template-columns:minmax(380px,.92fr) minmax(0,1.38fr);gap:24px;align-items:stretch}
+.settings,.showcase{border-radius:var(--r-xl);min-width:0}
+
+/* Left Liquid Glass Control Card */
 .settings{
-  padding:24px 26px;background:var(--card);border:1px solid var(--line);
-  box-shadow:var(--shadow-card);
+  padding:22px 24px;background:var(--card);
+  backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:var(--glass-shadow);
 }
-.stack{display:flex;flex-direction:column;gap:16px}
+.stack{display:flex;flex-direction:column;gap:15px}
 .between{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.tiny{font-weight:600;font-size:13px;color:var(--blue);gap:6px}.tiny svg{width:15px;height:15px}
+.mono{font:600 10.5px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.tiny{font-weight:600;font-size:12.5px;color:var(--blue);gap:5px;padding:4px 8px;border-radius:8px}.tiny:hover{background:rgba(0,113,227,.08)}.tiny svg{width:14px;height:14px}
 
-.file{
-  margin-top:8px;border:1px dashed rgba(0,113,227,.32);border-radius:16px;
-  background:rgba(0,113,227,.03);display:flex;text-align:left;width:100%;padding:13px 14px;gap:12px;justify-content:flex-start;
+/* Inset Apple Settings Group */
+.group{
+  background:rgba(242,242,247,.72);border:1px solid var(--line);
+  border-radius:var(--r-lg);overflow:hidden;
 }
-.file:hover,.file.drop{background:rgba(0,113,227,.07);border-color:var(--blue);transform:translateY(-1px)}
-.outline{border:1px solid var(--line-strong);background:#fff}
-.outline:hover{background:#f9f9fb;border-color:rgba(0,0,0,.22)}
-.file span:nth-child(2){flex:1;min-width:0}
-.file b,.filename{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px}
-.file small{font-weight:400;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ico{height:40px;width:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(0,113,227,.1);color:var(--blue)}
-.ico svg{width:20px;height:20px}
+.row{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:11px 14px;border-bottom:1px solid var(--line);
+}
+.row:last-child{border-bottom:none}
+.row label{font-size:13.5px;font-weight:600;color:var(--ink)}
+.row small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
 
 select{
-  max-width:62%;border-radius:11px;background:#f9f9fb;border:1px solid var(--line);
-  padding:8px 11px;font-size:13px;font-weight:600;transition:border-color .15s,background .15s;
+  max-width:60%;border-radius:10px;background:#fff;border:1px solid var(--line-strong);
+  padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--ink);
+  box-shadow:0 1px 2px rgba(0,0,0,.04);transition:.15s;
 }
-select:hover{background:#fff;border-color:var(--line-strong)}
-select:focus{border-color:var(--blue);background:#fff}
+select:hover{border-color:rgba(0,113,227,.4)}
+select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,113,227,.14)}
 
-.action,.outline{border-radius:14px;min-height:46px;width:100%;font-size:15px}
-.action{
-  color:#fff;
-  background:linear-gradient(180deg,#0a84ff 0%,#0071e3 100%);
-  box-shadow:0 8px 20px -6px rgba(0,113,227,.45),inset 0 1px 0 rgba(255,255,255,.22);
+/* Quick Text Input & Chips */
+.qbox{display:flex;flex-direction:column;gap:10px}
+.qinput{
+  width:100%;border:1px solid var(--line-strong);border-radius:14px;padding:12px 14px;
+  font-size:14.5px;background:#fff;box-shadow:inset 0 1px 2px rgba(0,0,0,.03);
+  transition:border-color .16s,box-shadow .16s;
 }
-.action:hover:not(:disabled){background:linear-gradient(180deg,#2091ff 0%,#0077ed 100%);transform:translateY(-1px);box-shadow:0 12px 24px -6px rgba(0,113,227,.5)}
+.qinput:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,113,227,.13)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;
+  background:#fff;color:var(--ink-2);border:1px solid var(--line-strong);
+  box-shadow:0 1px 2px rgba(0,0,0,.03);
+}
+.chip:hover{background:var(--blue);color:#fff;border-color:var(--blue);transform:translateY(-1px)}
+
+/* File Dropzone */
+.file{
+  border:1.5px dashed rgba(0,113,227,.30);border-radius:16px;
+  background:rgba(0,113,227,.035);display:flex;text-align:left;width:100%;
+  padding:12px 14px;gap:12px;justify-content:flex-start;align-items:center;
+}
+.file:hover,.file.drop{background:rgba(0,113,227,.08);border-color:var(--blue);transform:translateY(-1px)}
+.file span:nth-child(2){flex:1;min-width:0}
+.file b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13.5px}
+.file small{font-weight:400;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ico{height:38px;width:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:rgba(0,113,227,.11);color:var(--blue)}
+.ico svg{width:19px;height:19px}
+
+/* Telemetry Glass Card */
+.telemetry{
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(240,247,255,.88));
+  border:1px solid rgba(0,113,227,.16);padding:13px 15px;border-radius:16px;
+  display:flex;flex-direction:column;gap:4px;
+}
+.telemetry:before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;background:linear-gradient(90deg,var(--cyan),var(--blue),var(--magenta))}
+.telemetry .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.telemetry .mono{color:var(--blue);font-size:10px}
+#modeHint{font-size:11px;font-weight:700;color:var(--blue);background:rgba(0,113,227,.10);border-radius:999px;padding:3px 9px}
+.telemetry b{font-size:14px;color:var(--ink)}
+.telemetry small{font-size:12px;color:var(--ink-2)}
+
+/* Primary & Secondary Apple Buttons */
+.btn-grid{display:grid;grid-template-columns:1fr auto;gap:8px}
+.action,.outline{border-radius:14px;min-height:46px;font-size:14.5px;padding:0 18px}
+.action{
+  width:100%;color:#fff;
+  background:linear-gradient(180deg,#0a84ff 0%,#0071e3 100%);
+  box-shadow:0 10px 22px -8px rgba(0,113,227,.52),inset 0 1px 0 rgba(255,255,255,.26);
+}
+.action:hover:not(:disabled){background:linear-gradient(180deg,#2091ff 0%,#0077ed 100%);transform:translateY(-1px);box-shadow:0 14px 28px -8px rgba(0,113,227,.58)}
 .action:active:not(:disabled){transform:translateY(0)}
+.outline{border:1px solid var(--line-strong);background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.outline:hover:not(:disabled){background:#fafafa;border-color:rgba(0,0,0,.22);transform:translateY(-1px)}
+.action.live-on{background:linear-gradient(180deg,#ff453a,#d70015);box-shadow:0 10px 22px -8px rgba(215,0,21,.5)}
+#verify.secondary{color:var(--blue);background:rgba(0,113,227,.09);box-shadow:none;min-height:42px;font-size:13.5px}
+#verify.secondary:hover{background:rgba(0,113,227,.15)}
 
 .note{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:12px;line-height:1.45}
-.note svg{width:15px;height:15px;margin-top:1px}.note strong{color:var(--ink)}
+.note svg{width:15px;height:15px;margin-top:1px;color:var(--muted)}.note strong{color:var(--ink)}
 
+/* ---- Right Dark Obsidian Exhibition Stage ---- */
 .showcase{
-  position:relative;padding:24px 26px;color:#f5f5f7;
-  background:linear-gradient(165deg,#0d1220 0%,#070a12 100%);
-  border:1px solid rgba(255,255,255,.08);
-  box-shadow:0 24px 55px -18px rgba(0,0,0,.45);
+  position:relative;padding:22px 24px;color:#f5f5f7;
+  background:linear-gradient(160deg,#111624 0%,#07090f 100%);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:0 30px 70px -24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);
   overflow:hidden;display:flex;flex-direction:column;isolation:isolate;
 }
 .showcase:before{
   content:'';position:absolute;inset:0;z-index:-1;
   background:
-    radial-gradient(480px 300px at 80% 10%,rgba(0,218,248,.12),transparent 70%),
-    radial-gradient(440px 280px at 15% 88%,rgba(234,16,204,.09),transparent 70%),
-    radial-gradient(rgba(255,255,255,.07) .8px,transparent 1px) center/20px 20px;
+    radial-gradient(520px 320px at 82% 8%,rgba(0,218,248,.14),transparent 70%),
+    radial-gradient(460px 300px at 14% 92%,rgba(234,16,204,.10),transparent 70%),
+    radial-gradient(rgba(255,255,255,.065) .8px,transparent 1px) center/22px 22px;
 }
 .status{
-  display:inline-flex;align-items:center;gap:7px;
-  background:rgba(255,255,255,.08);backdrop-filter:blur(12px);
-  padding:6px 12px;font-size:12px;font-weight:600;color:#f5f5f7;
-  border:1px solid rgba(255,255,255,.12);border-radius:999px;
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.09);backdrop-filter:blur(14px);
+  padding:6px 13px;font-size:12px;font-weight:600;color:#f5f5f7;
+  border:1px solid rgba(255,255,255,.14);border-radius:999px;
 }
-.status:before{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
-.tools{display:flex;align-items:center;gap:3px;padding:3px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px}
-.tools button,.iconbtn{width:32px;height:32px;border-radius:9px}
+.status:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.tools{display:flex;align-items:center;gap:2px;padding:3px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:999px}
+.tools button,.iconbtn{width:32px;height:32px;border-radius:999px}
 .tools button:hover{background:rgba(255,255,255,.16)}
 .tools .percent{font-size:12px;min-width:48px;font-weight:600;color:#e5e5ea}
 .tools .sep{height:14px;width:1px;background:rgba(255,255,255,.18);margin:0 4px}
-.stage{display:grid;place-items:center;flex:1;min-height:400px;padding:20px 0 22px}
-.mount{width:min(100%,440px);display:grid;place-items:center;position:relative}
-.mount canvas{background:#fff;width:100%;display:block;box-shadow:0 26px 60px -12px rgba(0,0,0,.78);border-radius:10px;touch-action:none}
+
+.stage{display:grid;place-items:center;flex:1;min-height:420px;padding:22px 0 24px}
+.mount{width:min(100%,460px);display:grid;place-items:center;position:relative}
+.mount canvas{background:#fff;width:100%;display:block;box-shadow:0 28px 65px -14px rgba(0,0,0,.82),0 0 0 1px rgba(255,255,255,.12);border-radius:14px;touch-action:none}
 .mount .pan{cursor:grab}.mount .pan:active{cursor:grabbing}
 .showcase:fullscreen{border-radius:0;height:100dvh}.showcase:fullscreen .mount{width:min(92vw,calc(100dvh - 185px))}.showcase:fullscreen .stage{min-height:0}
-.caption{display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);gap:12px;flex-wrap:wrap}
-.caption h2{font-size:16px;font-weight:650;color:#fff}
-.caption small{color:#a1a1aa;font:12px ui-monospace,SFMono-Regular,Consolas,monospace}
-.caption button{
-  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;
-  padding:9px 15px;border-radius:999px;font-size:13px;white-space:nowrap;
-}
-.caption button:hover{background:rgba(255,255,255,.22)}
 
-#feedback{margin-top:14px;font-size:13.5px;color:#dc2626;white-space:pre-wrap}
-footer{margin-top:20px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-footer b{font-weight:650;color:var(--ink)}
+.caption{display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid rgba(255,255,255,.10);gap:12px;flex-wrap:wrap}
+.caption h2{font-size:15.5px;font-weight:650;color:#fff}
+.caption small{color:#a1a1aa;font:12px var(--mono)}
+.caption button{
+  background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.20);color:#fff;
+  padding:9px 16px;border-radius:999px;font-size:13px;white-space:nowrap;
+}
+.caption button:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
+
+/* ---- Live Camera Viewfinder & Scan Stage ---- */
+.scan{margin:0 auto;width:min(100%,480px);text-align:center;align-self:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 10px}
+.scan p{color:#a1a1aa;font-size:14px;max-width:360px}
+.scan h2{font-size:23px;letter-spacing:-.035em;color:#fff}
+.scan img{width:100%;max-height:310px;object-fit:contain;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.scan>svg{width:72px;height:72px;stroke-width:.9;color:var(--cyan);opacity:.9}
+.scan .mono{color:#8e8e93;overflow-wrap:anywhere;max-width:100%}
+
+.cam-box{position:relative;width:100%;max-width:440px;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 54px rgba(0,0,0,.65)}
+.cam-box video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-reticle{
+  position:absolute;inset:14%;border-radius:16px;pointer-events:none;
+  box-shadow:0 0 0 999px rgba(0,0,0,.32);
+  border:2px solid rgba(0,218,248,.85);
+}
+.cam-reticle:after{
+  content:'';position:absolute;left:8%;right:8%;height:2px;top:15%;
+  background:linear-gradient(90deg,transparent,var(--cyan),#fff,var(--cyan),transparent);
+  box-shadow:0 0 12px var(--cyan);animation:scanline 2.2s ease-in-out infinite;
+}
+@keyframes scanline{0%,100%{top:12%;opacity:.55}50%{top:84%;opacity:1}}
+.cam-hud{
+  position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  padding:5px 12px;border-radius:999px;font:600 11px var(--mono);color:#fff;
+  background:rgba(10,14,24,.76);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);white-space:nowrap;
+}
+
+/* Controls & Feedback */
 .spaced{display:flex;flex-direction:column;gap:9px}
-input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
-output{color:var(--blue);font-weight:700;font-size:13px}
-.progress{height:6px;overflow:hidden;border-radius:999px;background:rgba(0,0,0,.07);margin:10px 0}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:999px;background:rgba(0,0,0,.11);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 2px 7px rgba(0,0,0,.22);cursor:pointer;transition:.15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12)}
+output{color:var(--blue);font:700 12.5px var(--mono);background:rgba(0,113,227,.09);padding:2px 8px;border-radius:999px}
+.progress{height:7px;overflow:hidden;border-radius:999px;background:rgba(0,0,0,.07);margin:8px 0}
 .progress i{height:100%;display:block;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .18s ease;border-radius:999px}
 
-.scan{margin:0 auto;width:min(100%,420px);text-align:center;align-self:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px 10px}
-.scan p{color:#a1a1aa;font-size:14px;max-width:310px}
-.scan h2{font-size:24px;letter-spacing:-.035em;color:#fff}
-.scan img{width:100%;max-height:290px;object-fit:contain;border-radius:12px}
-.scan>svg{width:80px;height:80px;stroke-width:.8;color:var(--cyan)}
-.scan .mono{color:#8e8e93;overflow-wrap:anywhere;max-width:100%}
-.ok{color:#047857}.alert{color:#b45309}
-.box{padding:14px 15px;background:#f5f5f7;border-radius:16px;overflow-wrap:anywhere;border:1px solid var(--line)}
-.box p{margin-top:5px;font-size:13px}
+.ok{color:var(--green)}.alert{color:#b45309}
+.box{padding:14px 15px;background:rgba(242,242,247,.8);border-radius:16px;overflow-wrap:anywhere;border:1px solid var(--line)}
+.box p{margin-top:5px;font-size:13px;color:var(--ink-2)}
 .digest{word-break:break-all;text-transform:none;font-weight:400;margin:8px 0;color:var(--muted)}
-
-.telemetry{
-  position:relative;overflow:hidden;
-  background:linear-gradient(135deg,rgba(0,113,227,.06),rgba(0,218,248,.07));
-  border:1px solid rgba(0,113,227,.16);
-  padding:13px 15px;border-radius:16px;display:flex;flex-direction:column;gap:3px;
-}
-.telemetry:before{
-  content:'';position:absolute;top:0;left:0;right:0;height:2.5px;
-  background:linear-gradient(90deg,var(--cyan),var(--magenta),var(--gold));
-}
-.telemetry .mono{font-size:10px;color:var(--blue)}
-.telemetry b{font-size:14.5px;color:var(--ink)}
-.telemetry small{font-size:12px;color:#3a3a3c}
-
-.qbox{display:flex;flex-direction:column;gap:9px}
-.qinput{width:100%;border:1px solid var(--line-strong);border-radius:13px;padding:11px 13px;font-size:14px;background:#f9f9fb;transition:all .15s}
-.qinput:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(0,113,227,.1)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;background:rgba(0,113,227,.08);color:var(--blue);border:1px solid transparent}
-.chip:hover{background:rgba(0,113,227,.14);transform:translateY(-1px)}
-
-.decodedText{font:600 13px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;word-break:break-all;user-select:all;color:var(--ink)}
-.trustBadge{font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:12px;margin:8px 0;border:1px solid transparent}
+.decodedText{font:600 13px/1.45 var(--mono);background:#fff;border:1px solid var(--line-strong);border-radius:11px;padding:10px 12px;margin:8px 0;word-break:break-all;user-select:all;color:var(--ink)}
+.trustBadge{font-size:12px;font-weight:700;padding:8px 12px;border-radius:12px;margin:8px 0;border:1px solid transparent}
 .trustBadge.ok{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
 .trustBadge.bad{background:#fef2f2;color:#991b1b;border-color:#fecaca}
 .trustBadge.warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
 
-.format{padding:14px 15px;border:1px solid var(--line);border-radius:16px;background:#fbfbfd}
-.format b{display:flex;align-items:center;gap:7px}.format b svg{color:var(--blue)}
-#modeHint{font-size:11.5px;font-weight:650;color:var(--blue);background:rgba(0,113,227,.1);border-radius:999px;padding:4px 10px}
-#fileGuide{margin:8px 0 0;font-size:12.5px}
-
-.cameraPose{font-size:13px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#fbfbfd}
+.cameraPose{font-size:13px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:rgba(242,242,247,.72)}
 .cameraPose summary{cursor:pointer;color:var(--blue);font-weight:650}
-.cameraPose summary span{float:right;font-weight:500}
+.cameraPose summary span{float:right;font-weight:500;color:var(--muted)}
 .cameraPose .between{margin-top:10px}
-#verify.secondary{color:var(--blue);background:rgba(0,113,227,.09);box-shadow:none;min-height:40px;font-size:14px}
-#verify.secondary:hover{background:rgba(0,113,227,.15)}
-#labPanel label{font-size:13px;font-weight:600}
-#labPanel input[type=checkbox]{vertical-align:middle}
+.check-row{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer}
+.check-row input{width:16px;height:16px;accent-color:var(--blue)}
 
-dialog{border:none;max-width:min(560px,94vw);padding:26px 28px;border-radius:26px;color:var(--ink);background:rgba(255,255,255,.94);backdrop-filter:blur(24px);box-shadow:0 24px 70px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(15,23,42,.52);backdrop-filter:blur(6px)}
-dialog p{margin:11px 0 14px;font-size:14px;line-height:1.55;color:#3a3a3c}
+#feedback{margin-top:14px;font-size:13.5px;color:var(--red);white-space:pre-wrap;font-weight:500}
+footer{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+footer b{font-weight:650;color:var(--ink)}
+
+dialog{border:none;max-width:min(580px,94vw);padding:26px 28px;border-radius:26px;color:var(--ink);background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(28px);box-shadow:0 30px 80px rgba(0,0,0,.32)}
+dialog::backdrop{background:rgba(15,23,42,.50);backdrop-filter:blur(8px)}
+dialog p{margin:11px 0 13px;font-size:14px;line-height:1.56;color:var(--ink-2)}
 dialog h2{font-size:21px;letter-spacing:-.03em}
-dialog .iconbtn{background:#f2f2f7;border-radius:999px}
-@media(max-width:960px){.bar,main{padding-left:18px;padding-right:18px}.studio{grid-template-columns:1fr}.showcase{order:-1}}
+dialog .iconbtn{background:#f2f2f7}
+@media(max-width:960px){.bar,main{padding-left:16px;padding-right:16px}.studio{grid-template-columns:1fr}.showcase{order:-1}.offline{display:none}}
 </style></head>
 <body>
-<header><div class="bar"><div class="logo">
+<header><div class="bar">
+<div class="logo">
 <svg viewBox="0 0 48 48" aria-hidden="true">
   <defs>
     <linearGradient id="qgBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141c2f"/><stop offset="1" stop-color="#070a12"/></linearGradient>
-    <linearGradient id="qgRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".24"/><stop offset="1" stop-color="#ffffff" stop-opacity=".05"/></linearGradient>
-    <linearGradient id="qgSpiral" x1="12" y1="32" x2="35" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00daf8"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd60a"/></linearGradient>
+    <linearGradient id="qgRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity=".06"/></linearGradient>
+    <linearGradient id="qgSpiral" x1="12" y1="32" x2="35" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00daf8"/><stop offset=".48" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd60a"/></linearGradient>
     <clipPath id="qgCell"><rect x="10.5" y="10.5" width="27" height="27" rx="4"/></clipPath>
   </defs>
   <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#qgBg)" stroke="url(#qgRing)" stroke-width="1.2"/>
-  <g clip-path="url(#qgCell)" opacity=".9">
-    <rect x="10" y="10" width="14" height="14" fill="#00daf8" fill-opacity=".26"/>
+  <g clip-path="url(#qgCell)" opacity=".92">
+    <rect x="10" y="10" width="14" height="14" fill="#00daf8" fill-opacity=".28"/>
     <rect x="24" y="10" width="14" height="14" fill="#ea10cc" fill-opacity=".26"/>
-    <rect x="10" y="24" width="14" height="14" fill="#ffd60a" fill-opacity=".22"/>
+    <rect x="10" y="24" width="14" height="14" fill="#ffd60a" fill-opacity=".24"/>
     <rect x="24" y="24" width="14" height="14" fill="#090d16"/>
-    <line x1="26.5" y1="10" x2="26.5" y2="38" stroke="#ffffff" stroke-opacity=".22" stroke-width="1"/>
-    <line x1="10" y1="26.5" x2="38" y2="26.5" stroke="#ffffff" stroke-opacity=".22" stroke-width="1"/>
   </g>
-  <rect x="10.5" y="10.5" width="27" height="27" rx="4" fill="none" stroke="#f8fafe" stroke-width="1.9" stroke-opacity=".9"/>
+  <rect x="10.5" y="10.5" width="27" height="27" rx="4" fill="none" stroke="#f8fafe" stroke-width="1.9" stroke-opacity=".92"/>
   <polyline points="8.5,19 8.5,8.5 19,8.5" fill="none" stroke="#ffd60a" stroke-width="2.6" stroke-linecap="square"/>
   <rect x="35.5" y="35.5" width="4.5" height="4.5" rx="1" fill="#00daf8"/>
   <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="#070a12" stroke-width="4.4" stroke-linecap="round"/>
   <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="url(#qgSpiral)" stroke-width="2.4" stroke-linecap="round"/>
   <circle cx="29.1" cy="27.1" r="1.7" fill="#ffd60a"/>
-</svg>Qlyph <span class="verpill">Studio</span></div>
-<nav aria-label="Strumenti"><button data-page="make" class="active"><i data-i="create"></i>Crea</button><button data-page="read"><i data-i="scan"></i>Ripristina</button><button data-page="lab"><i data-i="lab"></i>Prova</button></nav><span class="offline">Qlyph · Offline</span></div></header>
-<main><div class="intro"><div><h1 id="title">Qlyph · Il codice ottico universale.</h1><p id="subtitle">Auto-scaling 27×11 / 17×17 → 748×748 · Spirale Aurea Super-Bullseye, Tetraedro CMYK (+3 dB), Cornice Chirale D4 &amp; Anti-Quishing ECDSA P-256.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="help" href="Qlyph-Lab.html" style="text-decoration:none;font-weight:600">Qlyph Lab ↗</a><button class="help" id="help"><i data-i="help"></i>Come funziona</button></div></div>
+</svg>Qlyph <span class="verpill">Core v1</span></div>
+<nav aria-label="Strumenti">
+  <button data-page="make" class="active"><i data-i="create"></i>Crea</button>
+  <button data-page="read"><i data-i="scan"></i>Scansiona</button>
+  <button data-page="lab"><i data-i="lab"></i>Prova</button>
+</nav>
+<div class="hdr-right">
+  <a class="pill-btn" id="labLink" href="Qlyph-Lab.html">Lab Ottico ↗</a>
+  <span class="offline">100% Offline</span>
+</div>
+</div></header>
+
+<main>
+<div class="intro">
+  <div>
+    <h1 id="title">Qlyph · Il codice ottico universale.</h1>
+    <p id="subtitle">Auto-scaling 27×11 / 17×17 → 750×612 · Spirale Aurea di Fibonacci, Polar CA-SCLF, QC-LDPC + WASM-SIMD OSD &amp; Anti-Quishing ECDSA P-256.</p>
+  </div>
+  <div class="intro-actions">
+    <button class="help" id="help"><i data-i="help"></i>Come funziona</button>
+  </div>
+</div>
+
 <div class="studio">
 <section class="settings">
-<div class="stack" id="makePanel">
-<div class="qbox"><div class="between"><h2>Testo, URL o Barcode (Auto-Scale)</h2><span class="mono" style="color:var(--blue)">27×11 / 17×17 → 748×748</span></div>
-<input id="quickText" class="qinput" type="text" placeholder="Scrivi EAN-13, URL, Wi-Fi o testo… (si adatta da solo!)">
-<div class="chips"><button type="button" class="chip" data-q="8001234567890" data-s="strip">EAN-13 Fascia 27×11 (B&amp;W)</button><button type="button" class="chip" data-q="8001234567890" data-s="auto">EAN-13 Quadrato 17×17</button><button type="button" class="chip" data-q="https://id.gs1.org/01/08001234567890" data-s="strip">GS1 Supermercato (27×11)</button><button type="button" class="chip" data-q='{"t":"robot","id":"AGV-7","zone":"B4"}' data-s="auto">Robot / AI JSON (21×21)</button><button type="button" class="chip" data-q="https://github.com/noire342/qlyph" data-s="auto">URL GitHub (21×21)</button><button type="button" class="chip" id="demo">Backup Dual</button></div></div>
-<div><div class="between"><h2>Oppure scegli un file</h2><small>Fino a 500 MiB</small></div>
-<button class="file" id="choose"><span class="ico"><i data-i="doc"></i></span><span><b id="name">Esempio</b><small id="size">Fino a 500 MiB</small></span><i data-i="upload"></i></button>
-<input hidden id="source" type="file"></div>
-<div class="format" aria-live="polite"><div class="between"><b><i data-i="static"></i> Qlyph Engine</b><span id="modeHint"></span></div><p id="fileGuide" class="sm"></p>
-<div id="dualPanel" hidden>
-<div class="between" style="margin-top:12px"><label for="photoMode">Copia ottica Dual</label><select id="photoMode"><option value="0">Solo PNG</option><option value="16384">Libreria · 16 KiB</option><option value="49152">Completa · 48 KiB</option></select></div>
-<div id="photoNote" class="box" style="margin-top:10px" hidden><b>Foto · copia parziale Qlyph</b><p id="photoStats"></p><p id="photoTip" class="sm"></p></div>
-</div></div>
-<div class="telemetry"><div class="mono">Telemetria ottica &amp; compressione</div><b id="chosen">Qlyph</b><small id="archiveStat"></small><small id="fileStat"></small><small id="benchStat"></small></div>
-<div class="between"><label for="shape"><b>Geometria</b></label><select id="shape"><option value="auto" selected>Quadrata (17×17 → 748×748)</option><option value="strip">Fascia Barcode (27×11 · 47×11)</option></select></div>
-<div class="between"><label for="authMode"><b>Firma Anti-Quishing</b></label><select id="authMode"><option value="none" selected>Nessuna (compatta)</option><option value="hmac">HMAC-SHA256 Micro-Tag (+17 B · Retail/Robot)</option><option value="ecdsa">ECDSA P-256 Pubblica (+75 B · Anti-Quishing)</option></select></div>
-<div class="between"><label for="profile"><b>Profilo ottico</b></label><select id="profile"><option value="auto" selected>Automatico (Ottimale)</option><option value="c8">CMYK+RGB 8 colori · Stampa/JAB (3 b/m)</option><option value="c4">CMYK 4 colori · Stampa Pure Ink (2 b/m)</option><option value="c2">Bianco/Nero · Termica 203 dpi (1 b/m)</option></select></div>
-<div class="between"><label for="rate"><b>Ridondanza Cauchy</b></label><select id="rate"><option value="auto" selected>Automatica</option><option value=".20">Compatta · +20%</option><option value=".35">Bilanciata · +35%</option><option value=".60">Estrema · +60%</option></select></div>
-<div class="spaced"><button id="save" class="action"><i data-i="download"></i><span id="saveLabel">Scarica PNG</span></button>
-<div class="note"><i data-i="lock"></i><span><strong>Senza password.</strong> Chiunque abbia una copia leggibile può estrarre il file originale.</span></div></div>
-</div>
-<div class="stack" id="readPanel" hidden>
-<div><div class="between"><h2>Immagini del codice</h2><button class="tiny" id="reset">Ricomincia</button></div>
-<button class="file" id="import"><span class="ico"><i data-i="photo"></i></span><span><b>Carica PNG o foto (anche più scatti)</b><small>Supporta fusione multi-scatto e Burst SR</small></span><i data-i="upload"></i></button>
-<input hidden id="pictures" type="file" accept="image/*" multiple><input hidden id="cameraInput" type="file" accept="image/*" capture="environment"></div>
-<button class="outline" id="camera"><i data-i="camera"></i>Fotografa un Qlyph</button><button class="tiny" id="sampleRead">Prova con una foto-di-foto simulata</button>
-<label class="tiny" style="margin-top:4px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--ink)"><input type="checkbox" id="extremeRead" style="width:16px;height:16px;accent-color:var(--blue)"> Lettura estrema · Ising / BICM-ID / Fisica CMYK</label>
-<div><div class="between"><h2>Blocchi utili</h2><strong id="fraction">0 / —</strong></div><div class="progress"><i id="bar" style="width:0%"></i></div><p class="sm" id="details" aria-live="polite">Carica l’immagine per iniziare.</p></div>
-<div id="restored" class="box" hidden><b id="recoveredName"></b><div id="trustBadge" class="trustBadge" hidden></div><p class="alert" id="partialNotice" hidden>Copia parziale di emergenza. Importala solo in un profilo vuoto. Per il backup completo usa il PNG originale.</p><div id="decodedTextWrap" hidden><div id="decodedText" class="decodedText"></div><button type="button" class="tiny" id="copyText">Copia testo recuperato</button></div><div id="digest" class="mono digest"></div><small>SHA-256 verificato</small></div>
-<button id="get" class="action" disabled><i data-i="download"></i>Salva file recuperato</button><button class="outline" id="convert" hidden><i data-i="static"></i>Crea un nuovo Qlyph da questo file</button>
-<p class="note"><i data-i="help"></i>Tutto resta 100% offline in memoria locale. Puoi caricare più foto dello stesso codice per fonderle automaticamente.</p></div>
-<div class="stack" id="labPanel" hidden>
-<div><h2 id="labHeading">Laboratorio Foto-di-Foto</h2><p class="sm" id="labHint"></p></div>
-<div class="spaced" id="photoControls">
-<div class="between"><label for="resolution">Risoluzione scatto</label><select id="resolution"><option value="1080">1.080 px</option><option value="1440" selected>1.440 px</option><option value="2160">2.160 px</option><option value="3200">3.200 px</option></select></div>
-<div class="spaced"><div class="between"><label for="blur">Sfocatura</label><output id="blurNum"></output></div><input id="blur" type="range" min="0" max="6" value="1.2" step=".1"></div>
-<div class="spaced"><div class="between"><label for="tilt">Rotazione</label><output id="tiltNum"></output></div><input id="tilt" type="range" min="-180" max="180" value="4"></div>
-<div class="between" style="flex-wrap:wrap" role="group" aria-label="Prove rapide"><button class="tiny" id="poseCase">Tilt 40°+38° al 42%</button><button class="tiny" id="blurCase">Blur 4.5 px · 2× foto</button><button class="tiny" id="harshCase">Ombra + Angolo tagliato</button></div>
-<details class="cameraPose"><summary>Prospettiva e distanza <span id="poseLabel"></span></summary>
-<div class="between"><label for="coverSize">Copertura nel frame</label><output id="coverNum"></output></div><input id="coverSize" type="range" min="25" max="100" step="5" value="100">
-<div class="between"><label for="pitch">Inclinazione verticale</label><output id="pitchNum"></output></div><input id="pitch" type="range" min="-55" max="55" step="1" value="0">
-<div class="between"><label for="yaw">Inclinazione laterale</label><output id="yawNum"></output></div><input id="yaw" type="range" min="-55" max="55" step="1" value="0">
-</details>
-<label><input id="twice" type="checkbox" checked style="accent-color:var(--blue)"> Simula foto della foto (2× JPEG 4:2:0)</label>
-<label><input id="badLight" type="checkbox" style="accent-color:var(--blue)"> Luci pessime (ombra 0.42× + crosstalk colore)</label>
-<label><input id="cropCorner" type="checkbox" style="accent-color:var(--blue)"> Riflesso flash + angolo inferiore destro tagliato</label>
-</div>
-<div class="spaced" id="stress" hidden><div class="between"><label for="loss">Danno al PNG digitale</label><output id="lossNum">0%</output></div><input id="loss" type="range" min="0" max="30" value="0" step="1"><p class="sm">Azzera una fascia di byte nel PNG in memoria per testare il recupero Cauchy.</p></div>
-<button class="action" id="try"><i data-i="scan"></i>Ricostruisci dalla foto simulata</button>
-<button class="action" id="verify"><i data-i="scan"></i><span id="verifyText">Verifica PNG lossless</span></button>
-<div class="between"><button class="tiny" id="testPng">Scarica PNG di prova</button><button class="tiny" id="photoSave" hidden>Salva JPEG simulato</button></div>
-<div class="box" id="testResult" aria-live="polite"><b id="testTitle">Pronto per la prova</b><p id="testInfo">Il confronto finale avviene byte per byte su SHA-256.</p></div>
-</div>
+  <!-- CREA PANEL -->
+  <div class="stack" id="makePanel">
+    <div class="qbox">
+      <div class="between"><h2>Testo, URL, Barcode o JSON</h2><span class="mono" style="color:var(--blue)">Auto-Scale</span></div>
+      <input id="quickText" class="qinput" type="text" placeholder="Scrivi URL, EAN-13, Wi-Fi, JSON… il codice si adatta istantaneamente">
+      <div class="chips">
+        <button type="button" class="chip" data-q="https://github.com/noire342/Qlyph" data-s="auto">URL GitHub</button>
+        <button type="button" class="chip" data-q="8001234567890" data-s="strip">EAN-13 Fascia 27×11</button>
+        <button type="button" class="chip" data-q="https://id.gs1.org/01/08001234567890" data-s="auto">GS1 17×17</button>
+        <button type="button" class="chip" data-q='{"t":"robot","id":"AGV-7","zone":"B4"}' data-s="auto">Robot JSON</button>
+        <button type="button" class="chip" data-q="WIFI:T:WPA;S:QlyphLab;P:GoldenSpiral;;" data-s="auto">Wi-Fi</button>
+        <button type="button" class="chip" id="demo">Demo 81 KiB</button>
+      </div>
+    </div>
+
+    <div>
+      <button class="file" id="choose"><span class="ico"><i data-i="doc"></i></span><span><b id="name">Carica un file…</b><small id="size">Fino a ~125 KiB compressi (griglia ottica fino a 750×612)</small></span><i data-i="upload"></i></button>
+      <input hidden id="source" type="file">
+    </div>
+
+    <div class="telemetry" aria-live="polite">
+      <div class="top"><span class="mono">Telemetria ottica</span><span id="modeHint">Qlyph</span></div>
+      <b id="chosen">Qlyph</b>
+      <small id="archiveStat"></small>
+      <small id="fileStat"></small>
+      <small id="benchStat"></small>
+      <small id="fileGuide" style="color:var(--muted);margin-top:2px"></small>
+    </div>
+
+    <div class="group">
+      <div class="row"><label for="shape">Geometria<small>Quadrata o fascia barcode slim</small></label><select id="shape"><option value="auto" selected>Quadrata (17×17 → 750×612)</option><option value="strip">Fascia Slim (27×11 · 47×11)</option></select></div>
+      <div class="row"><label for="profile">Colore &amp; Stampa<small>B&amp;W termica, CMYK o 8 colori</small></label><select id="profile"><option value="auto" selected>Automatico (Ottimale)</option><option value="c8">8 colori RGB/CMYK (3 b/m)</option><option value="c4">CMYK 4 colori · Tetraedro (2 b/m)</option><option value="c2">Bianco/Nero · 203 dpi (1 b/m)</option></select></div>
+      <div class="row"><label for="authMode">Anti-Quishing<small>Firma crittografica integrata</small></label><select id="authMode"><option value="none" selected>Nessuna (compatta)</option><option value="ecdsa">ECDSA P-256 Pubblica (+75 B)</option><option value="hmac">HMAC-SHA256 Micro-Tag (+17 B)</option></select></div>
+      <div class="row"><label for="rate">Ridondanza Cauchy<small>Protezione strappi e macchie</small></label><select id="rate"><option value="auto" selected>Automatica</option><option value=".20">Compatta · +20%</option><option value=".35">Bilanciata · +35%</option><option value=".60">Estrema · +60%</option></select></div>
+    </div>
+
+    <div class="spaced">
+      <div class="btn-grid">
+        <button id="save" class="action"><i data-i="download"></i><span id="saveLabel">Scarica PNG</span></button>
+        <button id="copyImg" class="outline" title="Copia immagine negli appunti">Copia PNG</button>
+      </div>
+      <div class="note"><i data-i="lock"></i><span><strong>Zero server.</strong> Generazione, compressione Brotli/rANS e firma ECDSA P-256 100% locali.</span></div>
+    </div>
+  </div>
+
+  <!-- SCANSIONA PANEL (Live Camera + Photo Upload) -->
+  <div class="stack" id="readPanel" hidden>
+    <div class="between"><h2>Lettore Qlyph (Live &amp; Foto)</h2><button class="tiny" id="reset">Ricomincia</button></div>
+    <button class="action" id="liveCam"><i data-i="camera"></i><span id="liveCamLabel">Avvia fotocamera live</span></button>
+    <button class="file" id="import"><span class="ico"><i data-i="photo"></i></span><span><b>Carica PNG o foto (anche più scatti)</b><small>Fusione multi-scatto Soft-LLR &amp; Burst SR</small></span><i data-i="upload"></i></button>
+    <input hidden id="pictures" type="file" accept="image/*" multiple><input hidden id="cameraInput" type="file" accept="image/*" capture="environment">
+    <div class="between">
+      <button class="tiny" id="camera">Scatta foto singola</button>
+      <button class="tiny" id="sampleRead">Prova foto-di-foto demo</button>
+    </div>
+    <label class="check-row"><input type="checkbox" id="extremeRead"> Lettura estrema (Ising / BICM-ID / MPS)</label>
+
+    <div>
+      <div class="between"><h2>Blocchi utili</h2><strong id="fraction">0 / —</strong></div>
+      <div class="progress"><i id="bar" style="width:0%"></i></div>
+      <p class="sm" id="details" aria-live="polite">Inquadra un Qlyph con la fotocamera o trascina un’immagine.</p>
+    </div>
+
+    <div id="restored" class="box" hidden>
+      <b id="recoveredName"></b>
+      <div id="trustBadge" class="trustBadge" hidden></div>
+      <div id="decodedTextWrap" hidden>
+        <div id="decodedText" class="decodedText"></div>
+        <button type="button" class="tiny" id="copyText">Copia testo recuperato</button>
+      </div>
+      <div id="digest" class="mono digest"></div>
+      <small>SHA-256 verificato byte-for-byte</small>
+    </div>
+    <button id="get" class="action" disabled><i data-i="download"></i>Salva file recuperato</button>
+    <button class="outline" id="convert" hidden><i data-i="static"></i>Crea un nuovo Qlyph da questo file</button>
+  </div>
+
+  <!-- LAB PANEL -->
+  <div class="stack" id="labPanel" hidden>
+    <div><h2 id="labHeading">Laboratorio Foto-di-Foto</h2><p class="sm" id="labHint"></p></div>
+    <div class="spaced" id="photoControls">
+      <div class="group">
+        <div class="row"><label for="resolution">Risoluzione scatto</label><select id="resolution"><option value="1080">1.080 px</option><option value="1440" selected>1.440 px</option><option value="2160">2.160 px</option><option value="3200">3.200 px</option></select></div>
+      </div>
+      <div class="spaced"><div class="between"><label for="blur"><b>Sfocatura</b></label><output id="blurNum"></output></div><input id="blur" type="range" min="0" max="6" value="1.2" step=".1"></div>
+      <div class="spaced"><div class="between"><label for="tilt"><b>Rotazione</b></label><output id="tiltNum"></output></div><input id="tilt" type="range" min="-180" max="180" value="4"></div>
+      <div class="chips" role="group" aria-label="Prove rapide">
+        <button type="button" class="chip" id="poseCase">Tilt 40°+38° (42%)</button>
+        <button type="button" class="chip" id="blurCase">Blur 4.5 px · 2× foto</button>
+        <button type="button" class="chip" id="harshCase">Ombra + Angolo tagliato</button>
+      </div>
+      <details class="cameraPose"><summary>Prospettiva e distanza <span id="poseLabel"></span></summary>
+        <div class="between"><label for="coverSize">Copertura nel frame</label><output id="coverNum"></output></div><input id="coverSize" type="range" min="25" max="100" step="5" value="100">
+        <div class="between"><label for="pitch">Inclinazione verticale</label><output id="pitchNum"></output></div><input id="pitch" type="range" min="-55" max="55" step="1" value="0">
+        <div class="between"><label for="yaw">Inclinazione laterale</label><output id="yawNum"></output></div><input id="yaw" type="range" min="-55" max="55" step="1" value="0">
+      </details>
+      <label class="check-row"><input id="twice" type="checkbox" checked> Foto della foto (2× JPEG 4:2:0)</label>
+      <label class="check-row"><input id="badLight" type="checkbox"> Luci difficili (ombra 0.42× + crosstalk colore)</label>
+      <label class="check-row"><input id="cropCorner" type="checkbox"> Riflesso flash + angolo strappato (20%)</label>
+    </div>
+    <button class="action" id="try"><i data-i="scan"></i>Ricostruisci dalla foto simulata</button>
+    <button class="action secondary" id="verify"><i data-i="scan"></i><span id="verifyText">Verifica PNG lossless</span></button>
+    <div class="between"><button class="tiny" id="testPng">Scarica PNG di prova</button><button class="tiny" id="photoSave" hidden>Salva JPEG simulato</button></div>
+    <div class="box" id="testResult" aria-live="polite"><b id="testTitle">Pronto per la prova</b><p id="testInfo">Il confronto finale avviene byte per byte su SHA-256.</p></div>
+  </div>
 </section>
-<section class="showcase" id="board"><div class="between" id="boardHead"><span class="status" id="badge">Qlyph</span><div class="tools" id="tools"><button id="minus" aria-label="Riduci"><i data-i="minus"></i></button><button class="percent" id="fit" title="Adatta">100%</button><button id="plus" aria-label="Ingrandisci"><i data-i="plus"></i></button><span class="sep"></span><button id="full" aria-label="Schermo intero"><i data-i="full"></i></button></div></div>
-<div class="stage" id="stage"><div class="mount" id="mount"><canvas id="output" width="640" height="640" aria-label="Anteprima del codice ottico Qlyph"></canvas></div></div>
-<div class="scan" hidden id="scan"><i data-i="scan"></i><img id="shot" hidden alt="Foto caricata"><h2 id="scanTitle">In attesa di un’immagine</h2><p id="scanText">Trascina qui un PNG Qlyph oppure una foto (o più scatti).</p><span id="scanId" class="mono"></span></div>
-<div class="caption" id="caption"><div><h2 id="artName">Qlyph Ottico</h2><small id="dims"></small></div><button id="next"><i data-i="lab"></i><span id="nextLabel">Prova foto</span></button></div></section>
+
+<section class="showcase" id="board">
+  <div class="between" id="boardHead">
+    <span class="status" id="badge">Qlyph</span>
+    <div class="tools" id="tools">
+      <button id="minus" aria-label="Riduci"><i data-i="minus"></i></button>
+      <button class="percent" id="fit" title="Adatta">100%</button>
+      <button id="plus" aria-label="Ingrandisci"><i data-i="plus"></i></button>
+      <span class="sep"></span>
+      <button id="full" aria-label="Schermo intero"><i data-i="full"></i></button>
+    </div>
+  </div>
+  <div class="stage" id="stage"><div class="mount" id="mount"><canvas id="output" width="640" height="640" aria-label="Anteprima del codice ottico Qlyph"></canvas></div></div>
+  <div class="scan" hidden id="scan">
+    <div class="cam-box" id="camBox" hidden>
+      <video id="camVideo" playsinline autoplay muted></video>
+      <div class="cam-reticle"></div>
+      <div class="cam-hud" id="camHud">Ricerca Qlyph…</div>
+    </div>
+    <i data-i="scan" id="scanIco"></i>
+    <img id="shot" hidden alt="Foto caricata">
+    <h2 id="scanTitle">In attesa di un codice</h2>
+    <p id="scanText">Avvia la fotocamera live oppure trascina qui un PNG o una foto Qlyph.</p>
+    <span id="scanId" class="mono"></span>
+  </div>
+  <div class="caption" id="caption">
+    <div><h2 id="artName">Qlyph Ottico</h2><small id="dims"></small></div>
+    <button id="next"><i data-i="lab"></i><span id="nextLabel">Prova foto</span></button>
+  </div>
+</section>
 </div>
+
 <p id="feedback" aria-live="polite" hidden></p>
-<footer><span><b>Qlyph</b> · STRIP 27×11 · NANO 17×17..37×37 · MACRO 60×60..750×612 · Dense 500 MiB</span><span>100% locale · Spirale Aurea · Tetraedro CMYK · Polar + QC-LDPC + rANS + Stream</span></footer>
+<footer>
+  <span><b>Qlyph Core v1</b> · STRIP 27×11 · NANO 17×17..37×37 · MACRO 60×60..750×612</span>
+  <span>100% locale · Spirale Aurea · Polar CA-SCLF · QC-LDPC + WASM-SIMD OSD · ECDSA P-256</span>
+</footer>
 </main>
-<dialog id="guide"><div class="between"><h2>Come funziona Qlyph</h2><button class="iconbtn" id="close" aria-label="Chiudi"><i data-i="close"></i></button></div>
-<p><b>Auto-Scaling Universale (da 13 cifre a 500 MiB).</b> Qlyph adatta automaticamente geometria e codifica: per EAN-13, GS1 Digital Link, URL, Wi-Fi e tag Robot/AI genera <b>Qlyph STRIP</b> (<code>27×11</code> / <code>47×11</code>) o <b>Qlyph NANO</b> (<code>17×17</code>..<code>37×37</code>) con <b>Codici Polari CA-SCL L=1→8 + ORBGRAND</b> e coset chirale <b>RM(16,5)</b>.</p>
-<p><b>Spirale Aurea Super-Bullseye &amp; Tetraedro CMYK (+3 dB).</b> Niente cerchi da QR o blocchi da JAB: i piloti scolpiscono la Grande Spirale di Fibonacci in Bianco Puro e guidano allineamento sub-pixel, ordine dei bit, fallback Log-Polar senza cornice e Super-Risoluzione Burst multi-scatto. `C4` sfrutta il tetraedro regolare CMYK (`K, M, Y, C`) per stampa pulita ad alto margine.</p>
-<p><b>Sicurezza ECDSA / HMAC &amp; Dual 500 MiB.</b> Supporto WebCrypto per firme anti-quishing <code>ECDSA P-256</code> / <code>HMAC-SHA256</code> con varint `LEB128`, flag `HAS_EXP`/`HAS_NONCE` e contenitore lossless `Dense` fino a 500 MiB (testato a 64 MiB su Node).</p>
+
+<dialog id="guide">
+  <div class="between"><h2>Come funziona Qlyph</h2><button class="iconbtn" id="close" aria-label="Chiudi"><i data-i="close"></i></button></div>
+  <p><b>Codice Ottico Universale (da 13 cifre a ~125 KiB).</b> Qlyph scala automaticamente da <b>STRIP</b> (<code>27×11</code> / <code>47×11</code>) e <b>NANO</b> (<code>17×17</code>..<code>37×37</code>) con <b>Polar 5G CA-SCL L=8 + Critical-Set CA-SCLF</b>, fino a <b>MACRO</b> (<code>60×60</code>..<code>750×612</code>) con <b>QC-LDPC (N=1944) + WASM-SIMD BP-OSD</b> e <b>Cauchy MDS 2D Golden-Stride</b>.</p>
+  <p><b>Spirale Aurea &amp; Cornice Chirale D4.</b> Nessun bullseye da QR: i piloti di stima del canale (6.43% dei moduli) disegnano la Grande Spirale di Fibonacci per l’allineamento sub-pixel, mentre la cornice asimmetrica rompe tutte le 8 simmetrie (rotazioni e specchio/selfie) e recupera angoli strappati.</p>
+  <p><b>Anti-Quishing &amp; Fotocamera Live.</b> Le firme <code>ECDSA P-256</code> prevengono la forgiatura di URL malevoli senza alcuna connessione a server esterni. Usa il tab <b>Scansiona</b> per inquadrare Qlyph in tempo reale con la fotocamera del dispositivo.</p>
 </dialog>

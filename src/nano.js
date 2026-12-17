@@ -632,16 +632,19 @@ async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
   }
   return {llrs,err:(vR+vG+vB)/3};
  };
- const decodeWithList=(llrs,tierIdx,cm,listSize)=>{
+ const decodeWithList=(llrs,tierIdx,cm,listSize,allowGrand=false)=>{
   const p=nanoPolarParams(tierIdx,cm);
   const outBytes=new B(p.nCw*p.cwBytes);
   let maxList=1;
   for(let w=0;w<p.nCw;w++){
    let d=polarDecodeFast(llrs[w],p.cwN,p.cwK,listSize);
-   // ORBGRAND universal soft fallback (Pass B only; gated on LLR reliability so noise-only false quads skip it).
-   if(!d&&listSize>1&&typeof orbgrandPolar==='function'){
+   // Critical-Set Dynamic CA-SCLF (2.4x lower FER on NANO Polar) + ORBGRAND fallback on top-ranked candidates!
+   if(!d&&allowGrand&&listSize>1){
     let ma=0;for(let i=0;i<llrs[w].length;i++)ma+=Math.abs(llrs[w][i]);ma/=llrs[w].length;
-    if(ma>0.8)d=orbgrandPolar(llrs[w],p.cwN,p.cwK,4000);
+    if(ma>0.8){
+     if(typeof polarDecodeSCLFlip==='function'&&p.cwN<=512)d=polarDecodeSCLFlip(llrs[w],p.cwN,p.cwK,{L:listSize,maxFlips:8,pairs:false});
+     if(!d&&p.cwN<=512&&typeof orbgrandPolar==='function')d=orbgrandPolar(llrs[w],p.cwN,p.cwK,1500);
+    }
    }
    if(!d)return null;
    outBytes.set(d.bytes,w*p.cwBytes); if((d.list||1)>maxList)maxList=d.list||1;
@@ -711,21 +714,21 @@ async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
  cands.sort((a,b)=>a.score-b.score);
 
  // Pass A: Fast Successive Cancellation (L=1) first across best-ranked hypotheses (eliminates List-8 random CRC-16 false hits!).
- const tryCand=async(c,listSize,doWiener)=>{
+ const tryCand=async(c,listSize,doWiener,allowGrand=false)=>{
   const {tier,map,cm,sampleGrid,ex0}=c, Nw=tier.Sw+2, Nh=tier.Sh+2;
-  let decObj=decodeWithList(ex0.llrs,tier.idx,cm,listSize), usedDeblur=false;
+  let decObj=decodeWithList(ex0.llrs,tier.idx,cm,listSize,allowGrand&&ex0.err<0.85), usedDeblur=false;
   if(!decObj&&doWiener){
    const exW=extractLlrsFor(wienerNano(sampleGrid(cm,0,0,false),map,cm,Nw,Nh,PAD),tier,cm);
    if(collector&&(!bestFrameSoft||exW.err<bestFrameSoft.err)){
     bestFrameSoft={tierIdx:tier.idx,cm,grid:tier.Gw+'×'+tier.Gh,strip:tier.strip,llrs:exW.llrs,err:exW.err};
    }
-   decObj=decodeWithList(exW.llrs,tier.idx,cm,listSize);
+   decObj=decodeWithList(exW.llrs,tier.idx,cm,listSize,allowGrand&&exW.err<0.85);
    usedDeblur=!!decObj;
   }
   if(!decObj&&doWiener&&listSize>1){
    for(const [du,dv] of [[-0.22,0],[0.22,0],[0,-0.22],[0,0.22]]){
     const exS=extractLlrsFor(wienerNano(sampleGrid(cm,du,dv,false),map,cm,Nw,Nh,PAD),tier,cm);
-    decObj=decodeWithList(exS.llrs,tier.idx,cm,listSize);
+    decObj=decodeWithList(exS.llrs,tier.idx,cm,listSize,false);
     if(decObj){usedDeblur=true;break;}
    }
   }
@@ -742,9 +745,14 @@ async function scanNanoFromQuads(rgba,Y,W,H,frameQuads,collector=null){
   }
   return null;
  };
- for(let i=0;i<Math.min(cands.length,16);i++){const hit=await tryCand(cands[i],1,true);if(hit)return hit;}
+ for(let i=0;i<Math.min(cands.length,14);i++){const hit=await tryCand(cands[i],1,true,false);if(hit)return hit;}
  // Pass B: Full CA-SCL (L=8) fallback ONLY if SC (L=1) found nothing, in strict pilot-MSE rank order!
- for(let i=0;i<Math.min(cands.length,10);i++){const hit=await tryCand(cands[i],8,true);if(hit)return hit;}
+ // Only enable ORBGRAND fallback on the top-2 best candidates so unreadable images never stall on false quads.
+ for(let i=0;i<Math.min(cands.length,6);i++){
+  if(cands[i].ex0.err>1.25&&i>=2)break;
+  const hit=await tryCand(cands[i],8,true,i<2);
+  if(hit)return hit;
+ }
  // Quantum-inspired Coherent Soft-LLR Multi-Shot Fusion (MRC) across individually unreadable Nano/Strip shots!
  if(collector&&bestFrameSoft){
   const comb=collector.addNanoSoft(bestFrameSoft.tierIdx,bestFrameSoft.cm,bestFrameSoft.llrs);

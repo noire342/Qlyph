@@ -29,10 +29,6 @@ jobs:
           python3 web/lab.py
       - name: Run Qlyph round-trip, photo-of-photo, aged/torn and multi-shot tests
         run: python3 web/check.py --full
-      - name: Check partial archives, High-Contrast Dual and Studio UI
-        run: |
-          node --test web/essentials.test.cjs
-          python3 web/check_dual.py --full --ui
       - name: Run Qlyph benchmark and conformance vectors
         run: |
           python3 web/benchmark.py

@@ -97,6 +97,16 @@ function ldpcSyndromeOk(g,hard){
  }
  return true;
 }
+function ldpcSyndromeWeight(g,hard){
+ const {M,rowPtr,varIdx}=g;
+ let w=0;
+ for(let c=0;c<M;c++){
+  let p=0;
+  for(let e=rowPtr[c],end=rowPtr[c+1];e<end;e++)p^=hard[varIdx[e]];
+  w+=p;
+ }
+ return w;
+}
 // Reusable scratch buffers eliminate per-block GC allocation (~24 MB saved on 616x616 C8!).
 const _ldpcPost=new Float32Array(LDPC_N);
 const _ldpcHard=new Uint8Array(LDPC_N);
@@ -120,6 +130,7 @@ function ldpcDecode(channelLlrs,rateIdx,maxIter=32,returnSoft=false){
  if(ldpcSyndromeOk(g,hard))return {bytes:extract(),iters:0,post:returnSoft?toChPost():post};
  msg.fill(0,0,varIdx.length);
  const alpha=0.78;
+ let syn8=0;
  for(let it=1;it<=maxIter;it++){
   for(let c=0;c<M;c++){
    const s=rowPtr[c], end=rowPtr[c+1], deg=end-s;
@@ -143,6 +154,15 @@ function ldpcDecode(channelLlrs,rateIdx,maxIter=32,returnSoft=false){
   }
   for(let i=0;i<LDPC_N;i++)hard[i]=post[i]<0?1:0;
   if(ldpcSyndromeOk(g,hard))return {bytes:extract(),iters:it,post:returnSoft?toChPost():post};
+  // Stagnation early-cutoff on hopeless pure-noise blocks (only when soft posterior is not requested):
+  // if >42% of checks are still violated at iter 12 with <10% drop since iter 8, BP cannot converge.
+  if(!returnSoft&&maxIter>=20){
+   if(it===8)syn8=ldpcSyndromeWeight(g,hard);
+   else if(it===12&&syn8>M*0.42){
+    const syn12=ldpcSyndromeWeight(g,hard);
+    if(syn12>M*0.42&&syn12>=syn8*0.90)return null;
+   }
+  }
  }
  if(!returnSoft)return null;
  // Return soft posteriors mapped back into channel order for Turbo ISI & BICM-ID!
@@ -157,10 +177,23 @@ for(let x=0;x<4096;x++){
  GOLAY_CW[x]=(x<<12)|p;
 }
 function golayEncode(val12){return GOLAY_CW[val12&4095]}
+const _golayLut=new Float32Array(6*16);
 function golayDecodeSoft(llrs24){
- // Exact ML: maximize sum_i (bit_i ? -L_i : +L_i).
- // Split into high 12 bits and low 12 bits via two 6-bit tables? 4096 is tiny: use 4-bit LUTs (6 lookups/cw -> <0.08ms).
- const lut=new Float32Array(6*16);
+ // Fast exact-ML shortcut: if hard decision is already a valid Golay(24,12) codeword,
+ // its correlation equals sum_i |L_i|, the strict mathematical upper bound over all 4096 codewords!
+ let hWord=0, maxPossible=0, minAbs=1e9;
+ for(let i=0;i<24;i++){
+  const v=llrs24[i], a=v<0?-v:v;
+  maxPossible+=a;
+  if(a<minAbs)minAbs=a;
+  if(v<0)hWord|=(1<<(23-i));
+ }
+ const hVal=(hWord>>>12)&4095;
+ if(GOLAY_CW[hVal]===hWord){
+  return {val:hVal,score:maxPossible,margin:minAbs*16,ratio:maxPossible>0?1:0};
+ }
+ // Exact ML via 4-bit LUTs (6 lookups/cw -> <0.05ms, zero allocation).
+ const lut=_golayLut;
  for(let g=0;g<6;g++){
   const o=g*4, l0=llrs24[o], l1=llrs24[o+1], l2=llrs24[o+2], l3=llrs24[o+3];
   for(let m=0;m<16;m++){
@@ -174,7 +207,5 @@ function golayDecodeSoft(llrs24){
   if(sc>bestScore){secondScore=bestScore;bestScore=sc;bestVal=x;}
   else if(sc>secondScore)secondScore=sc;
  }
- let maxPossible=0;
- for(let i=0;i<24;i++)maxPossible+=Math.abs(llrs24[i]);
  return {val:bestVal,score:bestScore,margin:bestScore-secondScore,ratio:maxPossible>0?bestScore/maxPossible:0};
 }

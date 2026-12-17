@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src'
 LICENSES = ROOT / 'licenses'
 WEB = ROOT / 'web'
-SOURCES = ('ldpc', 'wasmcore', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'raster',
-           'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'tnet', 'logpolar',
+SOURCES = ('ldpc', 'wasmcore', 'osd', 'polar', 'autpolar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'raster',
+           'superposition', 'grand', 'ising', 'bicm', 'physics', 'tnet', 'logpolar',
            'spiralradar', 'burst', 'qstream', 'vision', 'nano')
 
 
@@ -31,8 +31,7 @@ def build():
     return '\n'.join([
         read(WEB / 'index.template.html'),
         '<script id="pakoScript">', read(SRC / 'pako_deflate.min.js'), '</script>',
-        '<script id="qlyphLibrary">', prefix, *opts,
-        read(WEB / 'essentials.js'), read(WEB / 'dual.js'), '</script>',
+        '<script id="qlyphLibrary">', prefix, *opts, '</script>',
         '<script>', read(WEB / 'studio.js'), '</script>',
         '<!--', *notices, '-->',
         '</body></html>',

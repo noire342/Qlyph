@@ -489,10 +489,9 @@ function optical(p,l){
  }
  return {...l,w,h,scale,grid,paint,png};
 }
-// Direct lossless PNG reader for Qlyph v4 Golden-Ratio indexed PNGs (and Dense RGB8/RGB16 PNGs).
+// Direct lossless PNG reader for Qlyph v4 Golden-Ratio indexed PNGs (STRIP, NANO & MACRO).
 async function nativeRead(file,collector,progress=()=>{}){
  const start=new B(await file.slice(0,256).arrayBuffer());
- if(isDenseHeader(start))return denseRead(file,start,collector,progress);
  if(typeof nativeReadNano==='function'){
   const nanoRes=await nativeReadNano(file,start);
   if(nanoRes){collector.setNano(nanoRes);progress(1);return true;}

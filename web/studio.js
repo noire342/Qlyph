@@ -49,7 +49,6 @@ async function looksLikeCode(file){
  if(!file||file.size<95)return false;
  const a=new B(await file.slice(0,128).arrayBuffer()), v=view(a);
  if(v.getUint32(0)!==0x89504e47)return false;
- if(isDenseHeader(a))return true;
  return a[24]===4&&a[25]===3&&v.getUint32(33)===48&&a[83]===66&&a[84]===67&&(a[85]===3||a[85]===4);
 }
 async function receiveFiles(files,drop=false){
@@ -66,12 +65,12 @@ const icons={create:'M12 5v14M5 12h14',scan:'M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0
 document.querySelectorAll('[data-i]').forEach(n=>{n.outerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[n.dataset.i]+'"/></svg>'});
 const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0], fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(2)+' MiB';
 let pkg, edition=rnd(), model, page='make', busy=false, collector=new Collector(), answer, latestURL, zoom=1, centerX, centerY, drag;
-let companion=null, sliderTimer, labFile=null, labModel=null;
+let sliderTimer, labFile=null, labModel=null;
 const out=$('output');
 const meta=[
- ['Qlyph · Il codice ottico universale.','Auto-scaling 27×11 / 17×17 → 748×748 · Cornice Ortogonale Chirale D4, Polar CA-SCL L=8, QC-LDPC & Anti-Quishing ECDSA P-256.'],
- ['Ripristina da PNG o foto Qlyph.','Carica il PNG originale oppure una o più foto (supporta riflessi vetro/selfie, rotazione 360° e fusione coerente Soft-LLR).'],
- ['Laboratorio Foto-di-Foto Qlyph.','Simula doppia cattura JPEG 4:2:0, prospettiva 40°, blur, ombre e angoli tagliati.']
+ ['Qlyph · Il codice ottico universale.','Auto-scaling 27×11 / 17×17 → 750×612 · Spirale Aurea di Fibonacci, Polar CA-SCLF, QC-LDPC + WASM-SIMD OSD & Anti-Quishing ECDSA P-256.'],
+ ['Scansiona da fotocamera live, PNG o foto.','Inquadra un Qlyph in tempo reale oppure carica una o più foto (supporta specchio/selfie, rotazione 360° e fusione Soft-LLR).'],
+ ['Laboratorio Foto-di-Foto Qlyph.','Simula doppia cattura JPEG 4:2:0, prospettiva 40°, blur, ombre e angoli tagliati con verifica SHA-256.']
 ];
 const msg=t=>{$('feedback').textContent=t;$('feedback').hidden=!t};
 async function task(fn){
@@ -83,11 +82,12 @@ async function task(fn){
 }
 function switchPage(p){
  if(busy||!pkg)return;
+ if(p!=='read')stopLiveCamera();
  msg('');page=p;const ix=['make','read','lab'].indexOf(p);
  $('title').textContent=meta[ix][0];$('subtitle').textContent=meta[ix][1];
  document.querySelectorAll('[data-page]').forEach(b=>{const on=b.dataset.page===p;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);$(b.dataset.page+'Panel').hidden=!on});
  $('tools').hidden=p!=='make';$('stage').hidden=$('caption').hidden=p==='read';$('scan').hidden=p!=='read';
- $('boardHead').hidden=p==='read';$('nextLabel').textContent=p==='lab'?'Azzera difetti':model?.dense&&!model.dual?'Prova il PNG':'Prova foto';
+ $('boardHead').hidden=p==='read';$('nextLabel').textContent=p==='lab'?'Azzera difetti':'Prova foto';
  if(p==='lab'){simulate();previewAdjust()}if(p==='make'){render(true)}
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
@@ -96,36 +96,26 @@ function redundancy(){const v=$('rate').value;return v==='auto'?null:+v}
 function profilePref(){return $('profile').value}
 function shapePref(){return $('shape')?.value||'auto'}
 function authPref(){return $('authMode')?.value||'none'}
-const canReduce=p=>!p.quick&&layout(p,null,'auto').dense&&/\.nyabk$/i.test(p.name)&&!isPartialName(p.name);
 function redraw(){
- const l=model=dualImage(pkg,redundancy(),companion,profilePref(),shapePref());
- $('dualPanel').hidden=!canReduce(pkg);
- $('photoNote').hidden=!l.dual;
- $('modeHint').textContent=l.dual?'Qlyph Dual · Ottico + PNG':l.dense?'Qlyph Dense PNG':l.strip?'Qlyph STRIP · Barcode 5G':l.nano?'Qlyph NANO · 5G Polar':'Qlyph MACRO · Ottico';
+ const l=model=optical(pkg,layout(pkg,redundancy(),profilePref(),'auto',false,shapePref()));
+ if($('dualPanel'))$('dualPanel').hidden=true;
+ if($('photoNote'))$('photoNote').hidden=true;
+ $('modeHint').textContent=l.strip?'Qlyph STRIP · Barcode 5G':l.nano?'Qlyph NANO · 5G Polar':'Qlyph MACRO · Ottico';
  $('archiveStat').textContent=pkg.quick?(pkg.label+' · '+pkg.packedLength+' B'):(codecLabel[pkg.mode]+' · '+fmt(pkg.packedLength)+' compressi');
  $('fileStat').textContent=pkg.quick?(pkg.size+' caratteri/byte → '+pkg.packedLength+' B codificati'):(pkg.packedLength===pkg.size?'Dimensioni originali':'Risparmio '+(100*(1-pkg.packedLength/pkg.size)).toFixed(1).replace('.',',')+'%'+(pkg.nestedCount?' · '+pkg.nestedCount+' flussi ricostruiti':''));
- const opt=l.copy?.board||(!l.dense?l:null);
- if(opt&&opt.nano){
-  $('chosen').textContent=COLOR_NAMES[opt.colorMode]+' · Polar 5G CA-SCL L=8';
-  $('benchStat').textContent='Griglia '+opt.w+'×'+opt.h+' mod ('+opt.payload.length+'/'+opt.polarCap+' B) · '+(opt.strip?'7,7× più piccolo di EAN-13 (fascia slim!)':opt.w===21?'7,5× più piccolo di EAN-13 / < QR V1':'Auto-scaled · batte QR & DataMatrix');
- }else if(opt){
-  const qrX=(pkg.size/2953).toFixed(1).replace('.',',');
-  $('chosen').textContent=COLOR_NAMES[opt.colorMode]+' · LDPC '+LDPC_RATE_NAMES[opt.ldpcRate];
-  $('benchStat').textContent='Griglia '+opt.w+'×'+opt.h+' ('+opt.cols+'×'+opt.rows+' tile) · '+qrX+'× QR V40 (dati reali)';
+ if(l.nano){
+  $('chosen').textContent=COLOR_NAMES[l.colorMode]+' · Polar 5G CA-SCL L=8';
+  $('benchStat').textContent='Griglia '+l.w+'×'+l.h+' mod ('+l.payload.length+'/'+l.polarCap+' B) · '+(l.strip?'Fascia slim 27×11/47×11':'Auto-scaled · Core Profile v1');
  }else{
-  $('chosen').textContent='Dense PNG '+l.bits+' bit/pixel';
-  $('benchStat').textContent='Carrier digitale lossless '+l.w+'×'+l.h+' px · '+fmt(l.bytesPNG);
+  const qrX=(pkg.size/2953).toFixed(1).replace('.',',');
+  $('chosen').textContent=COLOR_NAMES[l.colorMode]+' · LDPC '+LDPC_RATE_NAMES[l.ldpcRate];
+  $('benchStat').textContent='Griglia '+l.w+'×'+l.h+' ('+l.cols+'×'+l.rows+' tile) · '+qrX+'× QR V40 (dati reali)';
  }
- $('fileGuide').textContent=l.dual?'Il PNG da '+fmt(l.bytesPNG)+' contiene tutto il backup. Una foto legge lo strato Qlyph ad alto contrasto.':
-  l.dense?'File sopra la soglia ottica (~100 KiB compressi): usa il PNG lossless da '+fmt(l.bytesPNG)+'.':
-  l.nano?'Micro-codice Qlyph NANO con Codici Polari 5G CA-SCL List-8, Walsh-Hadamard RM(16,5) e piloti Fibonacci. Fotografia istantanea anche in B&W!':
-  (isPartialName(pkg.name)?'Questa è già una copia parziale. ':'')+'Fotografabile anche da foto-di-foto, luci difficili, inclinazione 40° o angolo tagliato.';
- if(l.dual){
-  $('photoStats').textContent=companion.summary+'.';
-  $('photoTip').textContent='Strato Qlyph '+COLOR_NAMES[companion.board.colorMode]+' ('+companion.board.w+'×'+companion.board.h+' mod).';
- }
- $('nextLabel').textContent=l.dense&&!l.dual?'Prova il PNG':'Prova foto';
- $('artName').textContent=opt?(opt.strip?('Qlyph STRIP · '+opt.w+'×'+opt.h):opt.nano?('Qlyph NANO · '+opt.w+'×'+opt.h):('Qlyph · '+COLOR_NAMES[opt.colorMode])):'Qlyph · PNG Denso';
+ $('fileGuide').textContent=l.nano
+  ?'Micro-codice Qlyph NANO con Codici Polari 5G CA-SCL L=8, coset chirale RM(16,5) e piloti Fibonacci.'
+  :'Codice ottico Qlyph MACRO con QC-LDPC (N=1944), WASM-SIMD BP-OSD, Cauchy MDS 2D Golden-Stride e Spirale Aurea.';
+ $('nextLabel').textContent='Prova foto';
+ $('artName').textContent=l.strip?('Qlyph STRIP · '+l.w+'×'+l.h):l.nano?('Qlyph NANO · '+l.w+'×'+l.h):('Qlyph MACRO · '+COLOR_NAMES[l.colorMode]);
  render(true);
 }
 function render(reset=false){
@@ -135,13 +125,13 @@ function render(reset=false){
  const span=w/zoom, high=Math.min(h,span*h/w);
  centerX=Math.max(span/2,Math.min(w-span/2,centerX));centerY=Math.max(high/2,Math.min(h-high/2,centerY));
  let width=Math.min(1860,Math.max(960,Math.round($('mount').clientWidth*2)));
- if(!model.dense&&zoom===1)width=Math.ceil(width/w)*w;
+ if(zoom===1)width=Math.ceil(width/w)*w;
  if(document.fullscreenElement&&span<width)width=Math.max(1,Math.floor($('mount').clientWidth*devicePixelRatio/span))*Math.round(span);
  out.width=width;out.height=Math.round(width*high/span);
  model.paint(out,centerX-span/2,centerY-high/2,span);
  out.classList.toggle('pan',zoom>1);$('fit').textContent=Math.round(zoom*100)+'%';
- $('dims').textContent=w*scale+' × '+h*scale+' px · '+(model.dense?model.bits+' bit/px':model.nano?(w+'×'+h+' mod · Polar 5G L=8'):(model.cols+'×'+model.rows+' tile · LDPC '+LDPC_RATE_NAMES[model.ldpcRate]));
- $('badge').textContent=model.dual?'Qlyph Dual':model.dense?'Qlyph Dense':model.strip?('Qlyph STRIP · '+w+'×'+h):model.nano?('Qlyph NANO · '+w+'×'+h):'Qlyph · Foto-di-Foto';
+ $('dims').textContent=w*scale+' × '+h*scale+' px · '+(model.nano?(w+'×'+h+' mod · Polar 5G L=8'):(model.cols+'×'+model.rows+' tile · LDPC '+LDPC_RATE_NAMES[model.ldpcRate]));
+ $('badge').textContent=model.strip?('Qlyph STRIP · '+w+'×'+h):model.nano?('Qlyph NANO · '+w+'×'+h):'Qlyph · Foto-di-Foto';
 }
 function zoomBy(f){if(page!=='make'||!model)return;zoom=Math.max(1,Math.min(Math.max(4,model.cols*1.4),zoom*f));render()}
 $('plus').onclick=()=>zoomBy(1.5);$('minus').onclick=()=>zoomBy(1/1.5);$('fit').onclick=()=>render(true);
@@ -156,33 +146,20 @@ out.onpointerup=out.onpointercancel=out.onlostpointercapture=()=>drag=null;
 $('profile').onchange=()=>redraw();
 $('shape').onchange=()=>redraw();
 $('authMode').onchange=()=>{const v=$('quickText').value.trim();if(v&&!busy)task(()=>loadQuickText(v));};
-$('photoMode').onchange=()=>task(async()=>{
- const budget=+$('photoMode').value;
- try{
-  if(budget){
-   requireOk(pkg.size<=photoInputLimit,'La copia fotografica supporta archivi fino a 64 MiB.');
-   $('saveLabel').textContent='Preparazione copia Qlyph…';
-  }
-  const next=budget?await photoCopy(pkg,await unpackOriginal(),budget,profilePref()):null;
-  if(budget&&!next)throw Error('Libreria troppo grande o formato non supportato per Dual.');
-  companion=next&&{...next,budget};
-  redraw();
- }finally{$('photoMode').value=String(companion?.budget||0)}
-});
-$('next').onclick=()=>{if(page==='make')switchPage('lab');else{$('blur').value=1.2;$('tilt').value=4;$('twice').checked=true;$('badLight').checked=$('cropCorner').checked=false;$('coverSize').value=100;$('pitch').value=$('yaw').value=0;$('loss').value=0;simulate();previewAdjust()}};
+$('next').onclick=()=>{if(page==='make')switchPage('lab');else{$('blur').value=1.2;$('tilt').value=4;$('twice').checked=true;$('badLight').checked=$('cropCorner').checked=false;$('coverSize').value=100;$('pitch').value=$('yaw').value=0;simulate();previewAdjust()}};
 $('testPng').onclick=()=>task(async()=>saveBlob(await labModel.png(),'Qlyph-Prova-'+hex(pkg.id).slice(0,8)+'.png'));
-async function loadPayload(file,example=false){
- requireOk(file.size<=cap,'Supporto fino a 500 MiB.');
+async function loadPayload(file){
+ requireOk(file.size<=cap,'Supporto ottico fino a 24 MiB non compressi (~125 KiB compressi).');
  $('saveLabel').textContent='Analisi e compressione…';await delay();
  const p=await packInBrowser(file,s=>$('saveLabel').textContent=s);
- const copy=example?await photoCopy(p,new B(await file.arrayBuffer()),16384):null;
- pkg=p;edition=rnd();companion=copy&&{...copy,budget:16384};$('photoMode').value=copy?'16384':'0';
+ layout(p,redundancy(),profilePref(),'auto',false,shapePref()); // validate fits optical capacity before switching!
+ pkg=p;edition=rnd();
  $('name').textContent=file.name;$('size').textContent=fmt(p.size)+' · Cambia file';
  redraw();
 }
 async function loadQuickText(txt){
  const p=await packQuickText(txt,authPref());
- pkg=p;edition=rnd();companion=null;$('photoMode').value='0';
+ pkg=p;edition=rnd();
  $('name').textContent=p.quick?p.label:p.name;$('size').textContent=p.size+' B · Auto-scaled';
  redraw();
 }
@@ -199,8 +176,8 @@ document.querySelectorAll('.chip[data-q]').forEach(btn=>btn.onclick=()=>{
  $('quickText').value=v;
  task(()=>loadQuickText(v));
 });
-function demo(){return loadPayload(new File([syntheticNya()],'Nyanime-demo.pb'))}
-$('demo').onclick=()=>task(()=>loadPayload(new File([dualExample()],'Nyanime-demo.nyabk'),true));
+function demo(){return loadPayload(new File([syntheticNya()],'Qlyph-demo.pb'))}
+if($('demo'))$('demo').onclick=()=>task(()=>demo());
 $('choose').onclick=()=>$('source').click();
 $('source').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)receiveFiles([f])};
 function saveBlob(blob,name){
@@ -209,14 +186,78 @@ function saveBlob(blob,name){
  $('save').onclick=()=>task(async()=>{
  $('saveLabel').textContent='Esportazione…';await delay();
  const png=await model.png(p=>$('saveLabel').textContent='Esportazione '+Math.floor(100*p)+'%');
- saveBlob(png,(model.dual?'Qlyph-Dual-':model.strip?'Qlyph-STRIP-':model.nano?'Qlyph-NANO-':'Qlyph-')+hex(pkg.id).slice(0,8)+'.png');
+ saveBlob(png,(model.strip?'Qlyph-STRIP-':model.nano?'Qlyph-NANO-':'Qlyph-')+hex(pkg.id).slice(0,8)+'.png');
 });
+if($('copyImg'))$('copyImg').onclick=()=>task(async()=>{
+ const png=await model.png();
+ if(navigator.clipboard&&window.ClipboardItem){
+  await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+  $('copyImg').textContent='Copiato ✓';setTimeout(()=>$('copyImg').textContent='Copia PNG',1400);
+ }else{
+  saveBlob(png,'Qlyph-'+hex(pkg.id).slice(0,8)+'.png');
+ }
+});
+// ---- Live Camera Continuous QR-Style Scanner (getUserMedia) ----
+let camStream=null, camRunning=false, camCanvas=null;
+function stopLiveCamera(){
+ camRunning=false;
+ if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+ if($('camBox'))$('camBox').hidden=true;
+ if($('camVideo'))$('camVideo').srcObject=null;
+ if($('liveCam')){$('liveCam').classList.remove('live-on');$('liveCamLabel').textContent='Avvia fotocamera live';}
+ if($('scanIco')&&$('shot').hidden)$('scanIco').removeAttribute('hidden');
+}
+async function startLiveCamera(){
+ if(camRunning){stopLiveCamera();return;}
+ if(!navigator.mediaDevices?.getUserMedia){msg('Fotocamera non disponibile in questo contesto (usa HTTPS o GitHub Pages, oppure carica una foto).');return;}
+ if(answer){$('reset').click();}
+ try{
+  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});
+  const vid=$('camVideo');
+  vid.srcObject=camStream;await vid.play();
+  camRunning=true;
+  $('camBox').hidden=false;$('shot').hidden=true;
+  if($('scanIco'))$('scanIco').setAttribute('hidden','');
+  $('liveCam').classList.add('live-on');$('liveCamLabel').textContent='Ferma fotocamera';
+  $('scanTitle').textContent='Inquadra un Qlyph…';
+  $('scanText').textContent='Allinea la cornice nel mirino; la decodifica parte in automatico.';
+  if(!camCanvas)camCanvas=document.createElement('canvas');
+  const ctx=camCanvas.getContext('2d',{willReadFrequently:true});
+  let frameNo=0;
+  while(camRunning&&page==='read'){
+   if(vid.readyState>=2&&vid.videoWidth>0){
+    const s=Math.min(1,1280/Math.max(vid.videoWidth,vid.videoHeight));
+    const w=Math.floor(vid.videoWidth*s), h=Math.floor(vid.videoHeight*s);
+    if(camCanvas.width!==w||camCanvas.height!==h){camCanvas.width=w;camCanvas.height=h;}
+    ctx.drawImage(vid,0,0,w,h);
+    const im=ctx.getImageData(0,0,w,h);
+    const t0=performance.now();
+    const res=await scanPixels(im,collector,()=>{},{_fastProbe:true});
+    const ms=Math.round(performance.now()-t0);
+    frameNo++;
+    $('camHud').textContent=collector.have?('Aggancio '+collector.have+'/'+collector.k+' · '+ms+' ms'):('Live · frame #'+frameNo+' · '+ms+' ms');
+    state();
+    if(collector.k&&collector.have===collector.k){
+     stopLiveCamera();
+     $('scanTitle').textContent='Verifica SHA-256…';
+     answer=await collector.recover();
+     $('scanTitle').textContent='Qlyph letto in '+ms+' ms ✓';
+     $('scanText').textContent='Contenuto ricostruito byte per byte con SHA-256 identico.';
+     $('details').textContent=collector.nano?('Qlyph NANO · Polar 5G CA-SCL L='+(collector.errors||1)+' · '+ms+' ms.'):(collector.have+' blocchi · '+ms+' ms.');
+     state();break;
+    }
+   }
+   await new Promise(r=>setTimeout(r,60));
+  }
+ }catch(e){stopLiveCamera();msg('Impossibile avviare la fotocamera: '+(e.message||e));}
+}
+if($('liveCam'))$('liveCam').onclick=()=>startLiveCamera();
 function state(){
  const c=collector;$('fraction').textContent=c.have+' / '+(c.k||'—');$('bar').style.width=(c.k?100*c.have/c.k:0)+'%';
  $('scanId').textContent=c.id?'ID  '+c.id.slice(0,16):'';
  $('get').disabled=!answer||busy;$('restored').hidden=$('convert').hidden=!answer;
  if(answer){
-  $('partialNotice').hidden=!isPartialName(answer.name);
+  if($('partialNotice'))$('partialNotice').hidden=true;
   $('recoveredName').textContent=answer.name+' · '+fmt(answer.file.length);
   $('digest').textContent=hex(answer.digest);
   const showTxt=typeof answer.text==='string'&&answer.text.length>0;
@@ -254,9 +295,10 @@ $('sampleRead').onclick=()=>task(async()=>{
  await ingest([photo],true);$('sampleRead').hidden=true;
 });
 $('reset').onclick=()=>{
+ stopLiveCamera();
  $('sampleRead').hidden=false;collector=new Collector();answer=null;state();msg('');
- $('scanTitle').textContent='In attesa di un’immagine';$('scanText').textContent='Trascina qui un PNG Qlyph oppure una foto (o più scatti).';
- $('details').textContent='Carica l’immagine per iniziare.';$('shot').removeAttribute('src');$('shot').hidden=true;$('scan').querySelector('svg').removeAttribute('hidden');
+ $('scanTitle').textContent='In attesa di un codice';$('scanText').textContent='Avvia la fotocamera live oppure trascina qui un PNG o una foto Qlyph.';
+ $('details').textContent='Inquadra un Qlyph con la fotocamera o trascina un’immagine.';$('shot').removeAttribute('src');$('shot').hidden=true;if($('scanIco'))$('scanIco').removeAttribute('hidden');
  if(latestURL)URL.revokeObjectURL(latestURL);latestURL='';
 };
 $('get').onclick=()=>{if(answer)saveBlob(new Blob([answer.file],{type:'application/octet-stream'}),answer.name)};
@@ -279,8 +321,8 @@ async function ingest(files,example=false){
    if(!res.native)photoFiles.push(file);
    if(!res.found)failures++;
    if(latestURL)URL.revokeObjectURL(latestURL);latestURL='';
-   $('shot').hidden=true;$('scan').querySelector('svg').removeAttribute('hidden');
-   if(!res.native&&file.size<20000000){latestURL=URL.createObjectURL(file);$('shot').src=latestURL;$('shot').hidden=false;$('scan').querySelector('svg').setAttribute('hidden','')}
+   $('shot').hidden=true;if($('scanIco'))$('scanIco').removeAttribute('hidden');
+   if(!res.native&&file.size<20000000){latestURL=URL.createObjectURL(file);$('shot').src=latestURL;$('shot').hidden=false;if($('scanIco'))$('scanIco').setAttribute('hidden','')}
   }catch(e){lastError=e.message;failures++}
   state();if(c.k&&c.have===c.k)break;
  }
@@ -293,9 +335,8 @@ async function ingest(files,example=false){
  if(c.k&&c.have===c.k){
   $('scanTitle').textContent='Verifica SHA-256…';$('details').textContent='Ricostruzione Cauchy e decompressione…';
   answer=await c.recover();
-  const partial=isPartialName(answer.name);
-  $('scanTitle').textContent=partial?'Copia parziale verificata':'File identico verificato';
-  $('scanText').textContent=partial?'Recuperata la copia ottica Qlyph dalla foto. Conserva il PNG originale per il backup integrale.':'Contenuto ricostruito byte per byte con SHA-256 identico.';
+  $('scanTitle').textContent='File identico verificato';
+  $('scanText').textContent='Contenuto ricostruito byte per byte con SHA-256 identico.';
   $('details').textContent=c.nano?('Qlyph NANO · Polar 5G CA-SCL L='+(c.errors||1)+' · RM(16,5) verificato.'):(c.have.toLocaleString('it-IT')+' blocchi utili · '+(c.digital?(c.rejected||0)+' scartati.':c.errors+' iterazioni LDPC.'));state();
  }else{
   $('scanTitle').textContent=c.have?'Recupero parziale — aggiungi un altro scatto':'Nessun blocco leggibile';
@@ -350,12 +391,9 @@ async function capturePass(input,sw,angle,blur,tilt,q,noise,opts={}){
  return asJpeg(frame,q);
 }
 async function captureSeries(m,width,angle,blur,double,opts={},pct=100,pitch=0,yaw=0){
- const w=m.dual?Math.min(m.w,4096):Math.max(m.w*4,Math.floor(Math.max(width,2200)/m.w)*m.w);
+ const w=Math.max(m.w*4,Math.floor(Math.max(width,2200)/m.w)*m.w);
  const base=canvasOf(w,Math.round(w*m.h/m.w));
- if(m.dual){
-  const bmp=await createImageBitmap(await m.png(),{resizeWidth:w,resizeHeight:base.height,resizeQuality:'high'});
-  try{base.getContext('2d').drawImage(bmp,0,0)}finally{bmp.close()}
- }else m.paint(base);
+ m.paint(base);
  if(opts.cropCorner){
   const ctx=base.getContext('2d');ctx.fillStyle='#242737';
   ctx.fillRect(w*0.80,base.height*0.80,w*0.20,base.height*0.20);
@@ -367,31 +405,25 @@ async function captureSeries(m,width,angle,blur,double,opts={},pct=100,pitch=0,y
 }
 function resetTest(){
  const [cov,x,y]=poseSettings();$('coverNum').textContent=cov+'%';$('pitchNum').textContent=x+'°';$('yawNum').textContent=y+'°';$('poseLabel').textContent=cov+'% · '+x+'° · '+y+'°';
- $('lossNum').textContent=$('loss').value+'%';clearTimeout(sliderTimer);labFile=null;$('photoSave').hidden=true;
+ clearTimeout(sliderTimer);labFile=null;$('photoSave').hidden=true;
  $('blurNum').textContent=(+$('blur').value).toFixed(1)+' px';$('tiltNum').textContent=$('tilt').value+'°';
- if(model.dense&&!model.dual){
-  $('badge').textContent='Dense · PNG';$('dims').textContent=model.w+' × '+model.h+' px · '+fmt(model.bytesPNG);
-  labResult('Verifica PNG','Legge direttamente i pixel lossless del PNG generato.');return;
- }
  $('badge').textContent=$('twice').checked?'Foto-di-Foto (2× JPEG)':'Foto singola (1× JPEG)';
- const b=model.copy?.board||model;
- $('dims').textContent=(model.dual?'Dual Qlyph · ':b.nano?'Qlyph NANO · ':'Qlyph · ')+COLOR_NAMES[b.colorMode]+' · '+(b.nano?(b.w+'×'+b.h+' mod · Polar 5G'):(b.cols+'×'+b.rows+' tile'));
+ const b=model;
+ $('dims').textContent=(b.nano?'Qlyph NANO · ':'Qlyph · ')+COLOR_NAMES[b.colorMode]+' · '+(b.nano?(b.w+'×'+b.h+' mod · Polar 5G'):(b.cols+'×'+b.rows+' tile'));
  labResult('Pronto per la prova','Il decoder riceverà solo il JPEG finale degradato.');
 }
 function simulate(){
  resetTest();labModel=model;
  out.classList.remove('pan');out.width=960;out.height=Math.round(960*model.h/model.w);labModel.paint(out);
- const d=model.dense&&!model.dual;
- $('photoControls').hidden=$('try').hidden=d;$('stress').hidden=!model.dense;
- $('verify').classList.toggle('secondary',!d);
- $('labHeading').textContent=d?'Verifica PNG Denso':model.dual?'Test Dual (Foto + PNG)':'Laboratorio Foto-di-Foto';
- $('labHint').textContent=d?'Verifica il recupero del PNG lossless anche con danno simulato.':'Simula una doppia fotografia JPEG 4:2:0 e verifica il recupero byte-for-byte.';
- $('verifyText').textContent=d?'Genera e verifica PNG':'Verifica anche il PNG lossless';
- const side=(model.copy?.board||model).w;
- if(!d&&side>280&&+$('resolution').value<2160)$('resolution').value=side>480?'3200':'2160';
+ $('photoControls').hidden=$('try').hidden=false;if($('stress'))$('stress').hidden=true;
+ $('verify').classList.add('secondary');
+ $('labHeading').textContent='Laboratorio Foto-di-Foto';
+ $('labHint').textContent='Simula una doppia fotografia JPEG 4:2:0 e verifica il recupero byte-for-byte.';
+ $('verifyText').textContent='Verifica anche il PNG lossless';
+ const side=model.w;
+ if(side>280&&+$('resolution').value<2160)$('resolution').value=side>480?'3200':'2160';
 }
 function previewAdjust(){
- if(model.dense&&!model.dual)return;
  resetTest();
  const a=+$('tilt').value, r=a*Math.PI/180, co=Math.abs(Math.cos(r)), si=Math.abs(Math.sin(r));
  const w=880, h=Math.round(880*model.h/model.w), base=canvasOf(w,h);
@@ -416,36 +448,32 @@ $('try').onclick=()=>task(async()=>{
  $('dims').textContent='JPEG · '+out.width+' × '+out.height+' px';
  const c=new Collector();labResult('Decodifica Qlyph…','Unmixing locale 3×3, Wiener semi-blind e QC-LDPC.');await delay();
  const t0=performance.now();
- const res=await scanFile(labFile,c,()=>{});
+ const res=await scanFile(labFile,c,()=>{},{singleShot:true});
  const ms=Math.round(performance.now()-t0);
- const expected=labModel.copy?.pkg||pkg;
- const wantK=labModel.copy?.board?.k||labModel.k;
- if(!c.k||c.have!==c.k||(!c.nano&&c.shortId!==expected.shortId)){
-  labResult('Recupero incompleto',c.have+' di '+(c.k||wantK)+' blocchi utili ('+ms+' ms). Aumenta la risoluzione o passa a Tetraedro 4 colori.',false);return;
+ const wantK=labModel.k;
+ if(!c.k||c.have!==c.k||(!c.nano&&c.shortId!==pkg.shortId)){
+  labResult('Recupero incompleto',c.have+' di '+(c.k||wantK)+' blocchi utili ('+ms+' ms). Aumenta la risoluzione o passa a CMYK 4 colori.',false);return;
  }
- const rec=await c.recover(), original=labModel.copy?.file||await unpackOriginal();
+ const rec=await c.recover(), original=await unpackOriginal();
  requireOk(original.length===rec.file.length&&original.every((v,i)=>rec.file[i]===v),'Confronto fallito');
- labResult(isPartialName(rec.name)?'Copia parziale identica, byte per byte':'File identico, byte per byte!',
-  c.nano?('Qlyph NANO '+res.grid+'×'+res.grid+' · Polar 5G CA-SCL L='+(res.polarList||1)+(res.deblurred?' · Wiener 3×3':'')+' · '+ms+' ms.'):
+ labResult('File identico, byte per byte!',
+  c.nano?('Qlyph NANO '+res.grid+' · Polar 5G CA-SCL L='+(res.polarList||1)+(res.deblurred?' · Wiener 3×3':'')+' · '+ms+' ms.'):
   (c.have+' blocchi utili · '+res.anchors+' ancore · '+res.deblurred+' con Wiener/Turbo · '+ms+' ms.'),true);
 });
 $('poseCase').onclick=()=>{$('resolution').value='1440';$('blur').value=0.5;$('tilt').value=-172;$('twice').checked=true;$('badLight').checked=$('cropCorner').checked=false;$('coverSize').value=42;$('pitch').value=40;$('yaw').value=38;$('coverSize').closest('details').open=true;simulate();previewAdjust()};
 $('blurCase').onclick=()=>{$('resolution').value='1440';$('blur').value=4.5;$('tilt').value=4;$('twice').checked=true;$('badLight').checked=$('cropCorner').checked=false;$('coverSize').value=100;$('pitch').value=$('yaw').value=0;simulate();previewAdjust()};
 $('harshCase').onclick=()=>{$('resolution').value='2160';$('blur').value=1.0;$('tilt').value=-12;$('twice').checked=true;$('badLight').checked=$('cropCorner').checked=true;$('coverSize').value=100;$('pitch').value=$('yaw').value=0;simulate();previewAdjust()};
-$('loss').oninput=resetTest;
 $('verify').onclick=()=>task(async()=>{
- resetTest();const m=labModel, loss=m.dense?+$('loss').value:0;
+ resetTest();const m=labModel;
  const stage=(t,p)=>labResult(t,Math.round(100*p)+'% · '+fmt(pkg.size));
  stage('Creazione PNG…',0);await delay();
- const png=await m.png(p=>stage('Creazione PNG…',p)), n=Math.floor(png.size*loss/100);
- const at=Math.floor((png.size-n)/2);
- const file=n?new Blob([png.slice(0,at),emptyBlob(n),png.slice(at+n)],{type:'image/png'}):png;
+ const png=await m.png(p=>stage('Creazione PNG…',p));
  const c=new Collector();stage('Lettura lossless…',0);
- await nativeRead(file,c,p=>stage('Lettura lossless…',p));
+ await nativeRead(png,c,p=>stage('Lettura lossless…',p));
  if(!c.k||c.have!==c.k){labResult('Dati insufficienti',c.have+' di '+c.k+' blocchi.',false);return}
  const rec=await c.recover(p=>stage('Ricostruzione…',p));
  requireOk(rec.file.length===pkg.size&&hex(rec.digest)===hex(pkg.digest),'Contenuto differente.');
- labResult('File identico, byte per byte!',fmt(rec.file.length)+' recuperati dal PNG da '+fmt(png.size)+(n?' ('+fmt(n)+' azzerati, '+c.rejected+' blocchi scartati).':'.'),true);
+ labResult('File identico, byte per byte!',fmt(rec.file.length)+' recuperati dal PNG lossless da '+fmt(png.size)+'.',true);
 });
 async function unpackOriginal(){if(pkg.quick)return enc.encode(pkg.text);const b=pkg.body;return extractPayload(b.subarray(39+view(b).getUint16(1)),b[0],pkg.size)}
 async function init(){

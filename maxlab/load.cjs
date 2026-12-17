@@ -1,8 +1,8 @@
 // Loads the full Qlyph-ULTRA stack in Node (canvas-free) for benchmarks.
 const {readFileSync}=require('node:fs');const {join}=require('node:path');
 const A=join(__dirname,'../src');
-const SOURCES=['ldpc','wasmcore','osd','lsd','polar','core','codec','nested','dp','rans','lattice','shaping','nbldpc','costas','raster',
- 'superposition','dense','grand','ising','bicm','physics','tnet','logpolar','spiralradar','cazac','riesz','redesign','burst','qstream','holo','cdp','gue','projective','vision','nano'];
+const SOURCES=['ldpc','wasmcore','osd','relaybp','lsd','polar','autpolar','core','codec','nested','dp','rans','lattice','shaping','nbldpc','costas','raster',
+ 'superposition','grand','ising','bicm','physics','tnet','logpolar','spiralradar','cazac','riesz','redesign','burst','qstream','holo','cdp','gue','projective','topology','agcode','vision','nano'];
 function loadStack(extra=''){
  const pako=require(join(A,'pako_deflate.min.js'));
  const code=SOURCES.map(n=>readFileSync(join(A,n+'.js'),'utf8')).join('\n');
@@ -35,7 +35,12 @@ function loadStack(extra=''){
   'NANO_TIERS','NANO_MAPS','nanoTotalPayloadBytes','nanoPolarParams','polarEncode','polarDecodeSCL',
   'crc','sha','join','bytes','view','hex','B','enc','dec','requireOk','PHI','golayEncode','golayDecodeSoft',
   'tileSlotAt','goldenStride','encodeModuleColor','formatCodeword','parseFormat12','swatchColor','pilotColor','TILE_SWATCHES',
-  'wasmCoreInit','wasmGf2Rref','wasmWht','wasmGf256Mul','wasmMinsumCheck','QLYPH_WASM_CFG'];
+  'wasmCoreInit','wasmGf2Rref','wasmWht','wasmGf256Mul','wasmMinsumCheck','QLYPH_WASM_CFG',
+  'QLYPH_RELAY_CFG','relayBpInternal','ldpcDecodeRelayBP','ldpcSyndromeWeight',
+  'polarCriticalSet','polarAutomorphisms','polarDecodeSCLFlip','polarDecodeAutEnsemble',
+  'cubicalPersistence2d','tropicalRailTrace','topoFindCurvedFrame',
+  'GF16','GF256_AG','hermitianPoints','riemannRochBasis','agHermitianCreate','agHermitianEncode','agHermitianRecover',
+  'ransCorpusSha256','QLYPH_FORMAT_VERSION','QLYPH_NANO_VERSION','QLYPH_RANS_CORPUS_VERSION'];
  const expose=`const __out={};for(const __n of ${JSON.stringify(names)}){try{__out[__n]=eval(__n);}catch(e){__out[__n]=undefined;}}return __out;`;
  const {sha256js}=require('./sha256js.cjs');
  const shaOverride='\n;sha=async function(b){return __sha(b);};\n';
@@ -49,7 +54,12 @@ function loadBaseline(){
  const pako=require(join(BASE,'pako_deflate.min.js'));
  const code=BASE_SOURCES.map(n=>readFileSync(join(BASE,n+'.js'),'utf8')).join('\n');
  const names=['packQuickText','unpackQuickPayload','chooseNanoLayout','nanoOptical','buildNanoGrid','optical','layout','pack','Collector','chooseOpticalConfig','buildOpticalGrid','getBoardTileMaps','opticalTileCodewords','unpackOpticalTile','ldpcEncode','ldpcDecode','LDPC_N','LDPC_INFO_BYTES','MACRO_GRIDS','TILE_PITCH','BOARD_BORDER','TILE_PILOTS','RGB8','C4_COLORS','sampleTileRgb','unmixTile','measurePilotStats','demapTileLlrs','wienerEqualize','decodeTileFromQuad','quadHomography','buildIntegral','binarizeIntegral','sampleLum','sampleRgb','cauchySymbol','stripes','groupLen','tileInfoBytes','tileSymSize','qlyphTileCrc','NANO_TIERS','NANO_MAPS','nanoTotalPayloadBytes','nanoPolarParams','polarEncode','polarDecodeSCL','crc','sha','join','bytes','view','hex','B','enc','dec','requireOk','PHI','golayEncode','golayDecodeSoft','tileSlotAt','goldenStride','encodeModuleColor','formatCodeword','parseFormat12','swatchColor','pilotColor','TILE_SWATCHES',
-  'wasmCoreInit','wasmGf2Rref','wasmWht','wasmGf256Mul','wasmMinsumCheck','QLYPH_WASM_CFG'];
+  'wasmCoreInit','wasmGf2Rref','wasmWht','wasmGf256Mul','wasmMinsumCheck','QLYPH_WASM_CFG',
+  'QLYPH_RELAY_CFG','relayBpInternal','ldpcDecodeRelayBP','ldpcSyndromeWeight',
+  'polarCriticalSet','polarAutomorphisms','polarDecodeSCLFlip','polarDecodeAutEnsemble',
+  'cubicalPersistence2d','tropicalRailTrace','topoFindCurvedFrame',
+  'GF16','GF256_AG','hermitianPoints','riemannRochBasis','agHermitianCreate','agHermitianEncode','agHermitianRecover',
+  'ransCorpusSha256','QLYPH_FORMAT_VERSION','QLYPH_NANO_VERSION','QLYPH_RANS_CORPUS_VERSION'];
  const expose=`const __out={};for(const __n of ${JSON.stringify(names)}){try{__out[__n]=eval(__n);}catch(e){__out[__n]=undefined;}}return __out;`;
  return new Function('pako',"const localBrotli={};function brotliBytes(){throw Error('x')}let busy=false;\n"+code+'\n'+expose)(pako);
 }

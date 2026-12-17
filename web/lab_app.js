@@ -279,18 +279,64 @@ async function runSuper(){
  superBusy=false;
 }
 
-/* ---------- #1 Radar ---------- */
+/* ---------- #1 Radar (Live 360° Polar Rose + True vs Estimated Vector + Synced Controls) ---------- */
 function runRadarViz(){
  const r=masterResult&&masterResult.radar;
- const c=$('#radarCanvas'),ctx=c.getContext('2d');const sz=240;c.width=sz;c.height=sz;
- ctx.clearRect(0,0,sz,sz);const cx=sz/2,cy=sz/2;
- for(let i=1;i<=4;i++){ctx.strokeStyle='rgba(152,162,179,'+(0.12+i*0.03)+')';ctx.beginPath();ctx.arc(cx,cy,i*26,0,7);ctx.stroke();}
- ctx.strokeStyle='rgba(152,162,179,0.22)';ctx.beginPath();ctx.moveTo(cx-104,cy);ctx.lineTo(cx+104,cy);ctx.moveTo(cx,cy-104);ctx.lineTo(cx,cy+104);ctx.stroke();
- const t=performance.now()/1000;const sweep=(t*0.8)%(Math.PI*2);
- ctx.save();ctx.translate(cx,cy);ctx.rotate(sweep);const g=ctx.createLinearGradient(0,0,104,0);g.addColorStop(0,'rgba(0,218,248,0.38)');g.addColorStop(1,'rgba(0,218,248,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,104,-0.5,0);ctx.closePath();ctx.fill();ctx.restore();
- if(r&&S.motionLen>0){ctx.save();ctx.translate(cx,cy);ctx.rotate(r.angle);ctx.strokeStyle=CSS.gold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-90,0);ctx.lineTo(90,0);ctx.stroke();ctx.fillStyle=CSS.gold;ctx.beginPath();ctx.moveTo(90,0);ctx.lineTo(78,-7);ctx.lineTo(78,7);ctx.closePath();ctx.fill();ctx.restore();
-  $('#radarRead').textContent='Direzione stimata '+Math.round(r.angle*180/Math.PI)+'° · confidenza '+r.conf.toFixed(2)+' · anisotropia '+(r.aniso||0).toFixed(2);
- }else{$('#radarRead').textContent='Muovi il cursore "Mosso" nel banco per vedere il vettore stimato dalla spirale.';}
+ const cyl=masterResult&&masterResult.cyl;
+ const c=$('#radarCanvas');if(!c)return;
+ const ctx=c.getContext('2d');const sz=260;c.width=sz;c.height=sz;
+ ctx.clearRect(0,0,sz,sz);const cx=sz/2,cy=sz/2,Rmax=108;
+ // Concentric rings & crosshairs
+ for(let i=1;i<=4;i++){
+  ctx.strokeStyle='rgba(161,161,170,'+(0.11+i*0.03)+')';
+  ctx.beginPath();ctx.arc(cx,cy,Rmax*i/4,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.strokeStyle='rgba(161,161,170,0.20)';
+ ctx.beginPath();ctx.moveTo(cx-Rmax,cy);ctx.lineTo(cx+Rmax,cy);ctx.moveTo(cx,cy-Rmax);ctx.lineTo(cx,cy+Rmax);ctx.stroke();
+ // Rotating soft radar sweep
+ const t=performance.now()/1000,sweep=(t*0.75)%(Math.PI*2);
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(sweep);
+ const g=ctx.createLinearGradient(0,0,Rmax,0);g.addColorStop(0,'rgba(50,215,255,0.24)');g.addColorStop(1,'rgba(50,215,255,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,Rmax,-0.55,0);ctx.closePath();ctx.fill();ctx.restore();
+ // LIVE 360-deg Golden-Spiral Gradient Energy Polar Rose (ALWAYS visible, even at 0 px!)
+ if(r&&r.rose&&r.rose.length===36){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.beginPath();
+  for(let b=0;b<36;b++){
+   const a=(b+0.5)/36*Math.PI*2;
+   const rad=22+r.rose[b]*(Rmax-28);
+   const x=Math.cos(a)*rad,y=Math.sin(a)*rad;
+   if(b===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(50,215,255,0.18)';ctx.fill();
+  ctx.strokeStyle='rgba(50,215,255,0.85)';ctx.lineWidth=1.8;ctx.stroke();
+  ctx.restore();
+ }
+ // True blur vector (dashed cyan) + Estimated Spiral vector (solid gold arrow)
+ if(r&&S.motionLen>0){
+  const trueRad=(S.motionAng*Math.PI)/180;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(trueRad);
+  ctx.strokeStyle='rgba(50,215,255,0.75)';ctx.lineWidth=1.8;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(-92,0);ctx.lineTo(92,0);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(r.angle);
+  ctx.strokeStyle=CSS.gold;ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-88,0);ctx.lineTo(88,0);ctx.stroke();
+  ctx.fillStyle=CSS.gold;ctx.beginPath();ctx.moveTo(92,0);ctx.lineTo(79,-7);ctx.lineTo(79,7);ctx.closePath();ctx.fill();
+  ctx.restore();
+  const estDeg=Math.round(r.angle*180/Math.PI);
+  let errDeg=Math.abs(((estDeg-S.motionAng)%180+180)%180);if(errDeg>90)errDeg=180-errDeg;
+  const cylTxt=(cyl&&!cyl.flat&&isFinite(cyl.R))?(' · R≈'+Math.round(cyl.R)+'px'):'';
+  $('#radarRead').innerHTML='<span style="color:var(--gold)">Stima '+estDeg+'°</span> vs <span style="color:var(--cyan)">vero '+S.motionAng+'°</span> (Δ'+errDeg+'°) · aniso '+(r.aniso||0).toFixed(2)+cylTxt;
+ }else if(cyl&&!cyl.flat&&isFinite(cyl.R)){
+  // Draw cylinder curvature arc right on radar
+  ctx.save();ctx.translate(cx,cy);ctx.strokeStyle=CSS.gold;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(0,40,78,-Math.PI*0.78,-Math.PI*0.22);ctx.stroke();ctx.restore();
+  $('#radarRead').innerHTML='<span style="color:var(--gold)">Cilindro rilevato · R ≈ '+Math.round(cyl.R)+' px</span> (ratio '+cyl.ratio.toFixed(2)+')';
+ }else if(r){
+  $('#radarRead').innerHTML='<span style="color:var(--cyan)">Immagine nitida</span> · rosa isotropa (aniso '+(r.aniso||0).toFixed(2)+') · premi "Simula mosso" per testare';
+ }
 }
 
 /* ---------- #4 Reticolo D6 ---------- */
@@ -462,6 +508,9 @@ function syncControls(){
  $('#downRange').value=S.down;$('#downRangeVal').textContent=S.down;
  $('#occlRange').value=S.occl;$('#occlRangeVal').textContent=S.occl;
  $('#v5Toggle').checked=S.v5;$('#d6Toggle').checked=S.d6;$('#radarToggle').checked=S.radar;
+ if($('#rLenRange')){$('#rLenRange').value=S.motionLen;$('#rLenVal').textContent=S.motionLen+' px';}
+ if($('#rAngRange')){$('#rAngRange').value=S.motionAng;$('#rAngVal').textContent=S.motionAng+'°';}
+ if($('#rCylRange')){$('#rCylRange').value=S.cylR;$('#rCylVal').textContent=S.cylR?S.cylR+' px':'0';}
 }
 async function renderNanoMaster(){
  try{const pkg=await U.packQuickText(S.text||' ');const l=U.chooseNanoLayout(pkg,'auto','auto');
@@ -638,9 +687,108 @@ function initAdvanced(){
 }
 
 
+function initFrontier(){
+ // Sync local Radar controls 2-way with sidebar bench!
+ const syncRadar=(k,v)=>{S[k]=v;syncControls();scheduleMaster();runRadarViz();};
+ if($('#rLenRange'))$('#rLenRange').addEventListener('input',e=>syncRadar('motionLen',+e.target.value));
+ if($('#rAngRange'))$('#rAngRange').addEventListener('input',e=>syncRadar('motionAng',+e.target.value));
+ if($('#rCylRange'))$('#rCylRange').addEventListener('input',e=>syncRadar('cylR',+e.target.value));
+ if($('#rPresMotion'))$('#rPresMotion').addEventListener('click',()=>{S.motionLen=8;S.motionAng=35;S.cylR=0;S.radar=true;syncControls();Sound.click();buildMaster();runRadarViz();});
+ if($('#rPresCyl'))$('#rPresCyl').addEventListener('click',()=>{S.motionLen=0;S.cylR=180;S.radar=true;syncControls();Sound.click();buildMaster();runRadarViz();});
+ if($('#rPresClear'))$('#rPresClear').addEventListener('click',()=>{S.motionLen=0;S.cylR=0;S.radar=false;syncControls();Sound.click();buildMaster();runRadarViz();});
+ // Also keep radar sliders synced when sidebar moves
+ ['motionLenRange','motionAngRange','cylRange'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('input',syncControls);});
+
+ // 1. Polar Critical-Set CA-SCLF live demo
+ const btnSclf=$('#btnRunSclf');
+ if(btnSclf&&U.polarDecodeSCLFlip)btnSclf.addEventListener('click',()=>{
+  Sound.click();
+  const N=128,K=80,pb=(K-16)>>3,msg=Uint8Array.from({length:pb},(_,i)=>(i*41+9)&255);
+  const cw=U.polarEncode(msg,N,K),same=b=>b&&b.length===pb&&b.every((v,i)=>v===msg[i]);
+  const r=advRng(2026),g=()=>{let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  const sig=0.76,sc=2/(sig*sig),NF=60;let okScl=0,okFlip=0,tFlip=0,fails=0;
+  for(let f=0;f<NF;f++){
+   const llr=new Float32Array(N);for(let i=0;i<N;i++)llr[i]=((cw[i]?-1:1)+g()*sig)*sc;
+   const d0=U.polarDecodeSCL(llr,N,K,8);
+   if(d0&&same(d0.bytes)){okScl++;okFlip++;continue;}
+   fails++;const t0=performance.now();
+   const dF=U.polarDecodeSCLFlip(llr,N,K,{L:8,maxFlips:8,pairs:false});
+   tFlip+=performance.now()-t0;if(dF&&same(dF.bytes))okFlip++;
+  }
+  const auts=U.polarAutomorphisms(N,K,8),crit=U.polarCriticalSet(N,K);
+  $('#sclfRead').innerHTML='60 frame (σ=0.76): CA-SCL8 FER <b>'+((NF-okScl)/NF*100).toFixed(1)+'%</b> → <b style="color:var(--green)">CA-SCLF '+((NF-okFlip)/NF*100).toFixed(1)+'%</b> (+'+(okFlip-okScl)+' salvati, '+(fails?(tFlip/fails).toFixed(1):'0')+' ms/fail) · |Crit|='+crit.length+' · |Aut<sub>LTA</sub>|≥'+auts.length;
+ });
+
+ // 2. Z_2 Persistent Homology + Tropical Rail live canvas demo
+ const runTopo=()=>{
+  if(!U.topoFindCurvedFrame)return;
+  const c=$('#topoCanvas');if(!c)return;
+  const W=240,H=240;c.width=W;c.height=H;
+  const Y=new Uint8Array(W*H).fill(236),cx0=120,cy0=120,half=78,railW=7;
+  const warp=(x,y)=>{const nx=(x-cx0)/half,ny=(y-cy0)/half;return[x+14*Math.sin(ny*Math.PI*0.85)+9*ny*ny,y+18*Math.sin(nx*Math.PI*0.9)-7*nx*nx];};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   let ux=x,uy=y;for(let it=0;it<3;it++){const[wx,wy]=warp(ux,uy);ux+=x-wx;uy+=y-wy;}
+   const dm=Math.max(Math.abs(ux-cx0),Math.abs(uy-cy0));
+   if(dm>=half-railW&&dm<=half)Y[y*W+x]=18;
+   else if(dm<half-railW-8){const mx=Math.floor((ux-cx0)/6),my=Math.floor((uy-cy0)/6);Y[y*W+x]=((mx*37+my*17)&3)?228:68;}
+  }
+  const t0=performance.now(),topo=U.topoFindCurvedFrame(Y,W,H,{maxDim:140,nTheta:96,nR:44}),ms=performance.now()-t0;
+  const ctx=c.getContext('2d'),im=ctx.createImageData(W,H);
+  for(let i=0;i<W*H;i++){const v=Y[i];im.data[i*4]=v;im.data[i*4+1]=v;im.data[i*4+2]=v;im.data[i*4+3]=255;}
+  ctx.putImageData(im,0,0);
+  if(topo.found){
+   ctx.strokeStyle='#FFD60A';ctx.lineWidth=2.4;ctx.beginPath();
+   topo.rail.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();
+   ctx.fillStyle='#32D7FF';ctx.beginPath();ctx.arc(topo.loop.cx,topo.loop.cy,4.5,0,Math.PI*2);ctx.fill();
+   let e2=0;for(const p of topo.rail.pts){let ux=p.x,uy=p.y;for(let it=0;it<3;it++){const[wx,wy]=warp(ux,uy);ux+=p.x-wx;uy+=p.y-wy;}const e=Math.max(Math.abs(ux-cx0),Math.abs(uy-cy0))-(half-railW*0.5);e2+=e*e;}
+   const rms=Math.sqrt(e2/topo.rail.pts.length);
+   $('#topoRead').innerHTML='β₁ cicli='+topo.ph.beta1.length+' (pers. <b style="color:var(--cyan)">'+topo.loop.persistence+'/255</b>) · rail tropicale RMS <b style="color:var(--gold)">'+rms.toFixed(2)+' px</b> in '+ms.toFixed(1)+' ms';
+  }
+ };
+ runTopo();
+ if($('#btnRunTopo'))$('#btnRunTopo').addEventListener('click',()=>{Sound.click();runTopo();});
+
+ // 3. Hermitian AG Codes live burst demo
+ if($('#btnRunAg')&&U.agHermitianCreate)$('#btnRunAg').addEventListener('click',()=>{
+  Sound.click();
+  const p16=U.hermitianPoints(16),p256=U.hermitianPoints(256);
+  const ag=U.agHermitianCreate(256,512,439);
+  const msg=Array.from({length:ag.k},(_,i)=>Uint8Array.from({length:16},(_,j)=>(i*31+j*13+5)&255));
+  const enc=U.agHermitianEncode(ag,msg);
+  const mask=new Uint8Array(512).fill(1);let er=0;
+  for(let s=0;s<35;s++){if(mask[s*7]){mask[s*7]=0;er++;}}
+  for(let p=100;p<512&&er<140;p++){if(mask[p]){mask[p]=0;er++;}}
+  const ng=U.stripes(320);let cOk=true;
+  for(let g=0;g<ng;g++){let sv=0;for(let sl=g;sl<512;sl+=ng)if(mask[sl])sv++;if(sv<U.groupLen(320,g)){cOk=false;break;}}
+  const t0=performance.now(),rec=U.agHermitianRecover(ag,enc,mask),ms=performance.now()-t0;
+  const ok=!!rec&&rec.every((s,i)=>s.every((v,j)=>v===msg[i][j]));
+  $('#agRead').innerHTML='Hasse–Weil: F₁₆ <b>'+p16.count+'</b> pt · F₂₅₆ <b style="color:var(--gold)">'+p256.count+'</b> pt · burst 140/512 (27.3%): Cauchy G=48 <b style="color:var(--red)">'+(cOk?'✓':'✗')+'</b> vs Hermitian AG <b style="color:var(--green)">'+(ok?'✓ '+ms.toFixed(1)+' ms':'✗')+'</b>';
+ });
+
+ // 4. Relay-BP vs WASM-SIMD OSD live demo
+ if($('#btnRunRelay')&&U.relayBpInternal)$('#btnRunRelay').addEventListener('click',async()=>{
+  Sound.click();
+  if(U.wasmCoreInit&&U.QLYPH_WASM_CFG&&!U.QLYPH_WASM_CFG.ready)await U.wasmCoreInit();
+  const rateIdx=3,nB=U.LDPC_INFO_BYTES[rateIdx],info=Uint8Array.from({length:nB},(_,i)=>(i*53+17)&255);
+  const cw=U.ldpcEncode(info,rateIdx),g=U.ldpcGraphs[rateIdx];
+  const r=advRng(909),gn=()=>{let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  const sig=0.55,sc=2/(sig*sig);let osdMs=0,relMs=0,fails=0;
+  for(let f=0;f<12;f++){
+   const llr=new Float32Array(U.LDPC_N);for(let i=0;i<U.LDPC_N;i++)llr[i]=((cw[i]?-1:1)+gn()*sig)*sc;
+   const bp=U.ldpcDecode(llr,rateIdx,32,true);if(bp&&bp.bytes)continue;
+   fails++;const intP=new Float32Array(U.LDPC_N),intC=new Float32Array(U.LDPC_N);
+   for(let i=0;i<U.LDPC_N;i++){let v=bp.post[U.ldpcPerm[i]];if(U.ldpcWhite[i])v=-v;intP[i]=clamp(v,-24,24);let vc=llr[U.ldpcPerm[i]];if(U.ldpcWhite[i])vc=-vc;intC[i]=clamp(vc,-24,24);}
+   let t0=performance.now();U.osdDecodeInternal(g,intP,rateIdx,1);osdMs+=performance.now()-t0;
+   t0=performance.now();U.relayBpInternal(g,intC,rateIdx,{legs:5,itersPerLeg:36});relMs+=performance.now()-t0;
+  }
+  $('#relayRead').innerHTML='Su '+fails+' blocchi BP-falliti (R=5/6, σ=0.55): WASM-SIMD OSD <b style="color:var(--green)">'+(fails?(osdMs/fails).toFixed(2):'0')+' ms/fail</b> vs Relay-BP <b style="color:var(--amber)">'+(fails?(relMs/fails).toFixed(1):'0')+' ms/fail</b> (0 rescue extra su girth ≥ 6).';
+ });
+}
+
 /* ---------- boot ---------- */
 async function boot(){
- initControls();initNav();initAdvanced();initRedesign();
+ if(U.wasmCoreInit)try{await U.wasmCoreInit();}catch(e){}
+ initControls();initNav();initAdvanced();initRedesign();initFrontier();
  await resetFountain();
  drawSpider();drawBer();fillTileDiagrams();
  runRans();

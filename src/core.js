@@ -1,7 +1,8 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
 // Qlyph v4 core: envelope, Cauchy erasure GF(256), and QC-LDPC tile framing.
 const B=Uint8Array, enc=new TextEncoder(), dec=new TextDecoder('utf-8',{fatal:true});
-const cap=typeof mobileLimit==='number'?mobileLimit:500*1024*1024, SIZE=320, G=48, MAGIC=0x42430301;
+const cap=typeof mobileLimit==='number'?mobileLimit:24*1024*1024, SIZE=320, G=48, MAGIC=0x42430301;
+const QLYPH_FORMAT_VERSION=2, QLYPH_NANO_VERSION=1, QLYPH_RANS_CORPUS_VERSION=1;
 const TILE_PITCH=46, BOARD_BORDER=7, TILE_HDR=10;
 // 16 Fibonacci Golden-Ratio rectangular MACRO grids (cols x rows, indexed by 4-bit gridIdx 0..15 in Golay(24,12)!):
 // Aspect ~1.44..1.64 matches 16:9/4:3 smartphone cameras (+40-60% effective pixels!) & hosts the Grand Fibonacci Spiral!
@@ -53,7 +54,7 @@ function qlyphTileCrc(buf,colorMode,ldpcRate){
 }
 // Envelope: SHA-256 of original file inside, 16-byte archive ID from envelope SHA-256.
 async function pack(raw,name,report=()=>{}){
- requireOk(raw.length<=cap,'Massimo 500 MiB per file in questa versione.');
+ requireOk(raw.length<=cap,'File oltre il limite di ingresso ottico (24 MiB non compressi).');
  let nameBytes=enc.encode(name); requireOk(nameBytes.length>0&&nameBytes.length<=1024,'Nome file troppo lungo');
  const {data:packed,mode,isGzip,nestedCount}=await compressBest(raw,name,report);
  let digest=await sha(raw),body=join(new B([mode,nameBytes.length>>>8,nameBytes.length&255]),bytes(raw.length),digest,nameBytes,packed);
@@ -101,40 +102,23 @@ function chooseOpticalConfig(streamLen,erasureRate,pref='auto',ratePref='auto'){
  for(const r of [2,3]){const c=tryCfg(2,r);if(c)return c}
  return null;
 }
-function layout(pkg,rate=null,pref='auto',ratePref='auto',forceDense=false,shape='auto'){
- if(!forceDense&&typeof chooseNanoLayout==='function'){
+function layout(pkg,rate=null,pref='auto',ratePref='auto',_unused=false,shape='auto'){
+ if(typeof chooseNanoLayout==='function'){
   const nano=chooseNanoLayout(pkg,pref,shape);
   if(nano)return nano;
  }
- const opt=!forceDense?chooseOpticalConfig(pkg.stream.length,rate,pref,ratePref):null;
- if(opt){
-  const {gridIdx,cols,rows,count,colorMode,ldpcRate,symSize,k,erasureRate}=opt;
-  const w=cols*TILE_PITCH+BOARD_BORDER*2, h=rows*TILE_PITCH+BOARD_BORDER*2;
-  // Exact integer pixel-per-module scaling (razor-sharp on 203 dpi thermal printers & pixel displays!).
-  const scale=Math.max(3,Math.min(16,Math.floor(Math.max(1600,4*Math.max(w,h))/Math.max(w,h))));
-  const usefulBits=pkg.body.length*8, totalMods=w*h;
-  const effectiveBpm=usefulBits/totalMods;
-  return {
-   dense:false,optical:true,gridIdx,cols,rows,count,w,h,scale,
-   colorMode,ldpcRate,symSize,k,rate:erasureRate,effectiveBpm
-  };
- }
- const denseRate=rate!=null?rate:(pkg.k<1600?.25:1/12);
- const target=Math.max(4,Math.ceil(pkg.k*(1+denseRate)));
- const small=target<480,depth=small?8:16,bits=small?12:40,dx=small?18:13,dy=small?12:5;
- let n=Math.max(small?216:0,Math.sqrt((target+Math.max(3,Math.ceil(target/232)))*dx*dy)),cols=Math.ceil(n/dx),rows=Math.ceil(n/dy),count=cols*rows;
- while(count-headerCount(count)<target){rows++;count+=cols}
- if(!small){
-  let best=Infinity,centre=n/dx;
-  for(let x=Math.max(1,Math.floor(centre*.965));x<=Math.ceil(centre*1.04);x++){
-   let y=Math.ceil(target/x);while(x*y-headerCount(x*y)<target)y++;
-   let ratio=x*dx/(y*dy),score=x*y*(1+(ratio-1)**2*.9);
-   if(score<best){best=score;cols=x;rows=y;count=x*y}
-  }
- }
- let w=cols*dx,h=rows*dy,pitch=w*(depth===16?6:3)+1;
- let bytesPNG=45+6+rows*(12+pitch*dy+5*Math.ceil(pitch*dy/65535));
- return {dense:true,optical:false,cols,rows,dx,dy,w,h,count,rate:denseRate,scale:1,depth,bits,bytesPNG}
+ const opt=chooseOpticalConfig(pkg.stream.length,rate,pref,ratePref);
+ requireOk(!!opt,'Payload compresso oltre la capacità ottica massima (~125 KiB su griglia 16×13 C8). Riduci il file o usa Qlyph Fountain Stream.');
+ const {gridIdx,cols,rows,count,colorMode,ldpcRate,symSize,k,erasureRate}=opt;
+ const w=cols*TILE_PITCH+BOARD_BORDER*2, h=rows*TILE_PITCH+BOARD_BORDER*2;
+ // Exact integer pixel-per-module scaling (razor-sharp on 203 dpi thermal printers & pixel displays!).
+ const scale=Math.max(3,Math.min(16,Math.floor(Math.max(1600,4*Math.max(w,h))/Math.max(w,h))));
+ const usefulBits=pkg.body.length*8, totalMods=w*h;
+ const effectiveBpm=usefulBits/totalMods;
+ return {
+  optical:true,gridIdx,cols,rows,count,w,h,scale,
+  colorMode,ldpcRate,symSize,k,rate:erasureRate,effectiveBpm
+ };
 }
 // Systematic Cauchy erasure code over GF(256), parameterized by symbol size S.
 const stripes=k=>Math.ceil(k/G);
@@ -200,8 +184,6 @@ function unpackOpticalTile(llrsList,colorMode,ldpcRate,maxIter=32,allowOsd=false
   k, slot, symSize, colorMode, ldpcRate, part:buf.slice(TILE_HDR), err:iters
  };
 }
-// Dense parity symbol helper (used by dense.js).
-function denseParitySymbol(p,slot){return cauchySymbol(p.body,p.k,SIZE,slot)}
 
 class Collector{
  constructor(){

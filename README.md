@@ -3,7 +3,7 @@
 <img src="docs/qlyph-hero.svg" alt="Qlyph — Unified Optical Code" width="880"/>
 
 <p>
-  <img src="docs/qlyph-pills.svg" alt="Qlyph Core Capabilities: Polar CA-SCL L=8, QC-LDPC N=1944, CMYK D6 Lattice, Static rANS 0x04, Edge CI 38/38 PASS, Auth ECDSA P-256" width="880"/>
+  <img src="docs/qlyph-pills.svg" alt="Qlyph Core Capabilities: Polar CA-SCLF, QC-LDPC N=1944, CMYK D6 Lattice, Static rANS 0x04, Edge CI 36/36 PASS, Auth ECDSA P-256" width="880"/>
 </p>
 
 # Qlyph
@@ -20,10 +20,16 @@
   <a href="#4-symbol-geometry-chiral-d4-frame--calibration-research">IV. Geometry</a> &nbsp;&middot;&nbsp;
   <a href="#5-modulation-physics-cmyk-tetrahedron-lattices--superposition">V. Physics &amp; Lattices</a> &nbsp;&middot;&nbsp;
   <a href="#6-entropy-coding-0x04-rans--dual-regime-fec">VI. Entropy &amp; FEC</a> &nbsp;&middot;&nbsp;
-  <a href="#7-five-pass-decoder-streaming-qlyph-auth--dense-png">VII. Decoder &amp; AUTH</a> &nbsp;&middot;&nbsp;
+  <a href="#7-five-pass-decoder-live-camera-streaming--qlyph-auth">VII. Decoder &amp; AUTH</a> &nbsp;&middot;&nbsp;
   <a href="#8-verification-matrix-honest-limits--adoption-roadmap">VIII. Evaluation</a> &nbsp;&middot;&nbsp;
   <a href="#9-reproducibility--module-map">IX. Reproduce</a> &nbsp;&middot;&nbsp;
   <a href="#10-references--citation">X. References</a>
+</p>
+
+<p>
+  <b>Live Browser Demo (Camera + Offline Studio):</b>
+  <a href="https://noire342.github.io/Qlyph/">Qlyph Studio (Live Camera)</a> &nbsp;&middot;&nbsp;
+  <a href="https://noire342.github.io/Qlyph/lab.html">Qlyph Optical &amp; Math Lab</a>
 </p>
 
 </div>
@@ -32,12 +38,12 @@
 
 ## Abstract
 
-We present **Qlyph**, an open, self-adapting optical matrix architecture unifying compact retail strips (`STRIP`), short structured tags (`NANO`), multi-kilobyte resilient boards (`MACRO`), hierarchical two-layer broadcast (`Superposition`), rateless screen-to-camera transfer (`Qlyph Stream`), and high-density archival PNG containers (`Dense` / `Dual`). Rather than decoupling acquisition, channel estimation, entropy compression, and hard-decision Reed–Solomon FEC, Qlyph integrates all layers into one deterministic offline pipeline (**[Qlyph Studio](dist/Qlyph.html)** and **[Qlyph Lab](dist/Qlyph-Lab.html)**).
+We present **Qlyph**, an open, pure-optical, self-adapting 2D matrix symbology unifying compact retail strips (`STRIP`), short structured tags (`NANO`), multi-kilobyte resilient boards (`MACRO`), hierarchical two-layer broadcast (`Superposition`), and rateless screen-to-camera transfer (`Qlyph Stream`). *(Non-optical `Dense PNG` steganography has been removed so Qlyph remains strictly a printable/scannable optical code with a frozen **Core Profile v1**.)* Rather than decoupling acquisition, channel estimation, entropy compression, and hard-decision Reed–Solomon FEC, Qlyph integrates all layers into one deterministic offline pipeline (**[Qlyph Studio](docs/index.html)** with live `getUserMedia` camera scanning and **[Qlyph Lab](docs/lab.html)**).
 
-Across normalized comparisons against ISO/IEC standards, Qlyph combines chiral $D_4$ corner framing with `RM(16,5)`/`Golay(24,12)` format headers; `0%`-overhead channel-estimation pilots along the logarithmic spiral $r(\theta)=r_0\varphi^{2\theta/\pi}$; pure-ink CMYK regular-tetrahedron (`C4`) and `D6` checkerboard lattice modulation; shared-corpus `rANS` entropy coding (`tag 0x04`); numeric **`C4`-first routing** (`EAN-13 → 17×17 C4`); dual-regime soft-decision FEC (`Polar CA-SCL + ORBGRAND` at $N\in[128,2048]$, `QC-LDPC N=1944` with **WASM-SIMD accelerated `BP-OSD`** + row-wise **MPS Tensor-Network equalizer** fallback + `GF(256)` Cauchy MDS via 2D coprime Kronecker interleaving); and offline cryptographic `Qlyph-AUTH` envelopes. Alongside production components, `Qlyph-Lab` and `maxlab/` provide a strict *lab-only* mathematical-frontier suite (**E8** / **Leech $\Lambda_{24}$** Construction-A & full-rate Voronoi shaping, **BP-LSD**, **NB-QC-LDPC GF(4/8)**, **Welch–Costas** / **GUE log-gas** / **CAZAC** pilots, **Riesz** phase, **Holographic WHT**, **CDP/paper-PUF**, and **Projective cross-ratio**). Following a *"never worse"* rule, **no research hook is enabled in production without a measured end-to-end gain**.
+Across normalized comparisons against ISO/IEC standards, Qlyph combines chiral $D_4$ corner framing with versioned `RM(16,5)` / `Golay(24,12)` headers; channel-estimation pilots (`6.43%` of tile modules, zero additional finder overhead) along the logarithmic spiral $r(\theta)=r_0\varphi^{2\theta/\pi}$; pure-ink CMYK regular-tetrahedron (`C4`) and `D6` checkerboard lattice modulation; hash-pinned shared-corpus `rANS` entropy coding (`tag 0x04`); numeric **`C4`-first routing** (`EAN-13 → 17×17 C4`); dual-regime soft-decision FEC (`Polar CA-SCL L=8 + Critical-Set Dynamic CA-SCLF + ORBGRAND` at $N\in[128,2048]$, `QC-LDPC N=1944` with **WASM-SIMD accelerated `BP-OSD`** + gated **MPS Tensor-Network equalizer** + `GF(256)` Cauchy MDS via 2D coprime Kronecker interleaving); and offline cryptographic `Qlyph-AUTH` envelopes. Alongside Core Profile v1, `Qlyph-Lab` and `maxlab/` provide a strict *lab-only* mathematical-frontier suite (**E8** / **Leech $\Lambda_{24}$** Construction-A & full-rate Voronoi shaping, **$\mathbb{Z}_2$ Cubical Persistent Homology ($\beta_0/\beta_1$) + Tropical Min-Plus $(\mathbb{R},\min,+)$ rail tracing**, **Hermitian Algebraic-Geometry codes** saturating Hasse–Weil at `4,096` points over $\mathbb{F}_{256}$, **Quantum QEC `Relay-BP`**, **BP-LSD**, **NB-QC-LDPC GF(4/8)**, **Welch–Costas** / **GUE log-gas** / **CAZAC** pilots, **Riesz** phase, **Holographic WHT**, **CDP/paper-PUF**, and **Projective cross-ratio**). Following a *"never worse"* rule, **no research hook is enabled in production without a measured end-to-end gain**.
 
 > [!NOTE]
-> **Normative Wire Specification & Offline Builds:** Exact bit-level frame geometry, generator polynomials, `LEB128` tag rules, and conformance vectors are pinned in **[FORMAT.md](FORMAT.md)**. Single-file offline builds (`dist/Qlyph.html` Studio and `dist/Qlyph-Lab.html` interactive laboratory) run 100% locally offline.
+> **Frozen Core Profile v1, Versioning &amp; Live Demo:** Exact wire rules, `Golay ver=2` / `RM(16,5)` version reservation, the frozen `rANS 0x04` corpus hash (`0e72b7df159f17be…`), and deterministic conformance vectors are pinned in **[FORMAT.md](FORMAT.md)**. Single-file offline apps (`docs/index.html` / `dist/Qlyph.html` and `docs/lab.html` / `dist/Qlyph-Lab.html`) run 100% locally with zero network calls.
 
 ---
 
@@ -45,21 +51,19 @@ Across normalized comparisons against ISO/IEC standards, Qlyph combines chiral $
 
 | # | Mechanism | Layer | Measured Effect &amp; Scope | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | Chiral $D_4$ frame + Golay/RM format strips | Acquisition | Disambiguates all 8 mirror/rotation symmetries; 5-gon torn-corner hull recovery | **Production** |
-| **2** | Log-spiral pilots $r(\theta)=r_0\varphi^{2\theta/\pi}$ | Acquisition | `0%` extra bullseye cost; IRLS snap, 360° blur radar, $\sin(k)/k$ cylinder unwarp | **Production** |
-| **3** | CMYK regular-tetrahedron (`C4`) | Modulation | $\Delta d^2_{\min}=+3.01\text{ dB}$ vs cubic neighbors; Pure White `#F8FAFE` reserved for geometry | **Production** |
-| **4** | **`C4`-first numeric routing** (`nano.js`) | Modulation | `EAN-13 → 17×17 C4` (`7 B`): survives `blur3 + down2` at QR-M parity (`289` vs `441` mod) | **Production** |
-| **5** | `D6` checkerboard set-partitioning (`lattice.js`) | Modulation | $d^2_{\min}=8$ (`32` pairs, `2.5 b/mod`), measured $\approx+1.3\text{ dB}$ net at BER $10^{-3}\!-\!10^{-5}$ | **Production** |
-| **6** | **E8 / Leech $\Lambda_{24}$ Construction A** | Modulation | $d^2_{\min}=16/32$; $+1.3/+2.4\text{ dB}$ measured vs BPSK at equal $E_b/N_0$ (`rate 1/2` trade-off) | **Lab (`rate 1/2`)** |
-| **7** | Shared-corpus **`rANS`** (`tag 0x04`) | Entropy | `10/10` shorter than Deflate/prefix (`URL-60 → 28 B`, `JSON-80 → 26 B`, `0 B` transmitted CDF) | **Production** |
-| **8** | Polar CA-SCL + ORBGRAND / QC-LDPC + MDS | FEC | Dual-regime soft-decision FEC + `30%` correlated burst dispersion via Kronecker bijection | **Production** |
-| **9** | **`BP-OSD` (`WASM SIMD` + SWAR 32×32)** | FEC | Deterministic $\mathbb{F}_2$ RREF in C99/WASM (`1.47 ms` OSD-1/2 vs `25.8–29.2 ms` legacy JS; `2.8 ms` JS fallback) | **Production** |
-| **10** | **MPS Tensor-Network EQ (`tnet.js`)** | Equalizer | Row-wise BCJR ($\chi=q^2$) + inter-row Potts field; rescues `blur 3.5` cleanly after pilot/PSF fixes | **Production (gated)** |
-| **11** | Hierarchical Superposition (`superposition.js`) | Multiplex | Cover broadcast: `1.10 b/mod` near-field (`base + fine`) degrading gracefully to `0.55` far-field | **Production** |
-| **12** | Rateless `Qlyph Stream` + top-rail vernier | Streaming | Recovers $k$-symbol stream in $k+2$ arbitrary frames (`30%` frame loss tolerant) | **Production** |
-| **13** | **Welch–Costas** / **GUE log-gas** / **CAZAC** pilots | Calibration | Costas `1.43–1.62×` moiré (`>46` tiling no E2E gain); GUE no Bragg peak (`max S=1.448`); CAZAC `0.000–0.003 px` | **Lab benchmark** |
-| **14** | **Riesz phase** + **pilot flat-field** (`redesign.js`) | Calibration | Phase $10\times$ shade-stable; flat-field on known pilots beats payload box-blur $1.22\!-\!14\times$ | **Lab benchmark** |
-| **15** | **Frontier Modes (Lab & `maxlab/`)** | Research | Full-rate Voronoi `E8/Λ24` (`+0.49..0.96 dB`), `NB-QC-LDPC GF(4)` (`~0.7 dB` on `C4`), `WHT` holo, `CDP`, cross-ratio | **Lab (`Qlyph-Lab`)** |
+| **1** | Chiral $D_4$ frame + versioned Golay/RM strips | Acquisition | Disambiguates all 8 mirror/rotation symmetries; 5-gon torn-corner hull recovery; `ver=2` / 14 reserved RM codepoints | **Core Profile v1** |
+| **2** | Log-spiral pilots $r(\theta)=r_0\varphi^{2\theta/\pi}$ | Acquisition | Zero additional finder overhead beyond `6.43%` channel pilots; IRLS snap, 360° blur radar, $\sin(k)/k$ cylinder unwarp | **Core Profile v1** |
+| **3** | CMYK regular-tetrahedron (`C4`) | Modulation | $\Delta d^2_{\min}=+3.01\text{ dB}$ vs cubic neighbors; Pure White `#F8FAFE` reserved for geometry | **Core Profile v1** |
+| **4** | **`C4`-first numeric routing** (`nano.js`) | Modulation | `EAN-13 → 17×17 C4` (`7 B`): survives `blur3` at `6 px/mod` (`289` vs `441` mod) | **Core Profile v1** |
+| **5** | Hash-pinned shared-corpus **`rANS`** (`tag 0x04`) | Entropy | `10/10` shorter than Deflate on the 10-payload short-message suite (`URL-60 → 28 B`, `JSON-80 → 26 B`; dynamic fallback on incompressible inputs); frozen v1 SHA-256 pinned | **Core Profile v1** |
+| **6** | **Polar `CA-SCL L=8` + Critical-Set `CA-SCLF`** (`autpolar.js`) | FEC | Cuts `NANO-1 C2` FER **`0.136 → 0.056` (`2.43×`, `20/34` rescued in `10 ms/fail`)** and `NANO-2 C4` **`0.056 → 0.028` (`2.00×`)** vs `0` for `ORBGRAND-2k`; verifies `|Aut_LTA| ≥ 8` SC-absorption | **Core Profile v1** |
+| **7** | **`QC-LDPC N=1944` + `WASM-SIMD BP-OSD` + `Cauchy MDS`** | FEC | End-to-end WASM SIMD `gf2_rref` + SWAR `32×32` + 8-bit LUT: **`1.47 ms`** OSD (`17.6–19.8×` vs legacy JS; `2.8 ms` JS fallback); `30%` correlated burst dispersion | **Core Profile v1** |
+| **8** | **MPS Tensor-Network EQ (`tnet.js`)** + **Fast Vision Cutoff** | Equalizer / Vision | Gated row-wise BCJR ($\chi=q^2$) rescues `blur 3.5`; downsampled integral + exact-ML Golay + Shannon pilot cutoff cut unreadable-blur stalls up to `4–10×` + enable live camera scanning | **Core Profile v1** |
+| **9** | `D6` lattice, `Superposition`, `Qlyph Stream` + Vernier | Extensions | Optional optical profiles: `D6` (`~+1.3 dB` pre-LDPC), `1.10 b/mod` near/far broadcast, `k+2` rateless screen→camera transfer | **Optional Profile** |
+| **10** | **$\mathbb{Z}_2$ Persistent Homology ($\beta_0/\beta_1$) + Tropical `(min,+)`** | Topology | Exact Alexander-duality $\beta_1$ loop detection (`pers. 220/255`) + curved rail tracing (**`2.46 px` RMS in `15.5 ms`**) on banana-warped frames | **Lab (`topology.js`)** |
+| **11** | **Hermitian AG Codes ($\mathbb{F}_{16}/\mathbb{F}_{256}$, Hasse–Weil)** | Number Theory | Exact Hasse–Weil `64 / 4,096` pts (`16×` RS length wall) + Riemann–Roch `[512,320]`: survives `140/512` (`27.3%`) correlated burst in **`77.1 ms`** where 7-stripe `G=48` Cauchy fails | **Lab (`agcode.js`)** |
+| **12** | **Quantum QEC `Relay-BP + SCMS`** (`relaybp.js`) | FEC (Negative) | Disordered spin-glass memory tested over `1,600` Edge V8 frames: **`0` rescues** over BP on classical girth-6 802.11n QC-LDPC (`31 ms/fail` vs `1.47 ms` WASM-OSD) — kept Lab-only | **Lab (negative)** |
+| **13** | **E8/Leech Voronoi, `BP-LSD`, `NB-LDPC`, `Costas/GUE/CAZAC`, `Riesz`, `Holo`, `CDP`, `Projective`** | Frontier Lab | Full reproducible benchmark suite in `Qlyph-Lab` &amp; `maxlab/` with honest scope &amp; negative controls | **Lab (`Qlyph-Lab`)** |
 
 ---
 
@@ -82,30 +86,30 @@ flowchart LR
 
   IN(["Payload Input<br/>EAN / URL / JSON / Bin"]):::slate --> PACK{"Router"}:::gold
 
-  subgraph MICRO ["Micro Tier · Production"]
+  subgraph MICRO ["Core Profile v1 · Micro"]
     direction LR
-    ENC1(["rANS 0x04 / C4 Numeric<br/>+ Qlyph-AUTH 0xE2"]):::cyan --> FEC1(["Polar CA-SCL L=8<br/>+ Chiral RM 16,5"]):::cyan
-    FEC1 --> NANO(["STRIP / NANO<br/>27x11..37x37"]):::cyanHi
+    ENC1(["rANS 0x04 / C4 Numeric<br/>+ Qlyph-AUTH 0xE2"]):::cyan --> FEC1(["Polar CA-SCL + CA-SCLF<br/>+ Chiral RM 16,5"]):::cyan
+    FEC1 --> NANO(["NANO / STRIP<br/>17x17..37x37 / 27x11"]):::cyanHi
   end
 
-  subgraph MACRO_G ["Macro Tier · Production"]
+  subgraph MACRO_G ["Core Profile v1 · Macro"]
     direction LR
-    ENC2(["Brotli / Nested FEC<br/>+ ECDSA 0xE2"]):::mag --> FEC2(["QC-LDPC + BP-OSD<br/>+ Cauchy MDS G=48"]):::mag
-    FEC2 --> MACRO(["MACRO Boards<br/>C4 / C8 / D6 / Stream"]):::magHi
+    ENC2(["Brotli / Nested FEC<br/>+ ECDSA 0xE2"]):::mag --> FEC2(["QC-LDPC + WASM BP-OSD<br/>+ Cauchy MDS G=48"]):::mag
+    FEC2 --> MACRO(["MACRO Boards<br/>C2 / C4 / C8"]):::magHi
   end
 
-  subgraph DENSE_G ["Digital Archive"]
+  subgraph EXT_G ["Optional Optical Extensions"]
     direction LR
-    DENSE(["Dense PNG<br/>12 / 40 b/px"]):::blue
+    EXT(["Qlyph Stream Fountain<br/>Superposition / D6"]):::blue
   end
 
   PACK -->|"<= 234 B"| ENC1
-  PACK -->|"235 B..120 KiB"| ENC2
-  PACK -->|"Up to 500 MiB"| DENSE
+  PACK -->|"235 B..125 KiB"| ENC2
+  PACK -->|"Screen -> Camera"| EXT
 
   style MICRO fill:#081624,stroke:#00daf8,stroke-width:1.5px,color:#00daf8
   style MACRO_G fill:#1e0a24,stroke:#ea10cc,stroke-width:1.5px,color:#ea10cc
-  style DENSE_G fill:#09152b,stroke:#0a84ff,stroke-width:1.5px,color:#0a84ff
+  style EXT_G fill:#09152b,stroke:#0a84ff,stroke-width:1.5px,color:#0a84ff
 
   linkStyle 0 stroke:#94a3b8,stroke-width:2px
   linkStyle 1,2,5 stroke:#00daf8,stroke-width:2.5px
@@ -114,7 +118,7 @@ flowchart LR
 ```
 
 > [!TIP]
-> **Execution &amp; Sandbox Profile:** In `Qlyph-Lab.html` and `maxlab/`, `sha256js.cjs` + `pako` + embedded `rANS` run with **zero `crypto.subtle` or `CompressionStream` requirements** (functioning even inside restricted sandboxed iframes). In the full `Qlyph` Studio offline runtime, Brotli WASM compression runs offline alongside WebCrypto (`crypto.subtle`) when minting or verifying `Qlyph-AUTH` `ECDSA P-256` (`0xE2`) signatures (which requires a browser Secure Context).
+> **Conformance Profiles &amp; Sandbox Execution:** To avoid mode explosion for third-party implementers, **Core Profile v1** freezes only `NANO` (`C2/C4/C8`), `MACRO` (`C2/C4/C8`), `rANS 0x04` (frozen v1 hash), and `ECDSA 0xE2`. `STRIP`, `HMAC 0xE1`, `Qlyph Stream`, `Superposition`, and `D6`/Zero-Swatch are explicit optional extension profiles. In `Qlyph-Lab.html` and `maxlab/`, `sha256js.cjs` + `pako` + `rANS` run without `crypto.subtle` or `CompressionStream`; `Qlyph Studio` uses Brotli WASM + WebCrypto (`crypto.subtle`) and `getUserMedia` live camera scanning locally in any browser Secure Context (including GitHub Pages HTTPS).
 
 ---
 
@@ -128,7 +132,7 @@ Comparing 2D symbologies by raw pixel count without normalizing for **payload le
 | **DataMatrix ECC200 `16×16`** | `16×16` (`256`) | `1` mod outside (`18×18`) | `324` | `12` *(+12 ECC)* | **`21.3` / `27.0`** | **Outperforms `Qlyph NANO-1 B&W`** in pure B&amp;W $\text{mod}^2/B$ (no calibration swatches or soft pilots). |
 | **QR Code V1-L** *(7% ECC)* | `21×21` (`441`) | `4` mod outside (`29×29`) | `841` | `19` *(byte)* | **`23.2` / `44.3`** | Hard-decision RS at low 7% redundancy. |
 | **QR Code V1-H** *(30% ECC)* | `21×21` (`441`) | `4` mod outside (`29×29`) | `841` | `9` *(byte)* | **`49.0` / `93.4`** | Comparable ECC tier to `NANO-1`: **`NANO-1 B&W` is `1.64×` denser active-vs-active (`30.0` vs `49.0`)** and `2.59×` total *(built-in `0.76`-mod QZ vs QR `4`-mod)*. |
-| **`Qlyph NANO-1` B&amp;W** | `15.5×15.5` (`240`) | `~0.76` mod built-in (`17×17`) | `289` | `8` *(Polar `5/8`)* | **`30.0` / `36.1`** | Includes 8 calibration swatches, chiral frame, and spiral pilots at zero payload overhead. |
+| **`Qlyph NANO-1` B&amp;W** *(native `0.76` QZ)* | `15.5×15.5` (`240`) | `~0.76` mod built-in (`17×17`) | `289` | `8` *(Polar `5/8`)* | **`30.0` / `36.1`** | Built-in `0.76`-mod QZ (`2.59×` vs QR V1-H total). On cluttered packaging, adding `2` mod (`21×21=441 → 55.1`) or equal **`4` mod (`23.5×23.5=552 → 69.0 mod²/B`)** reduces total gain vs QR V1-H (`93.4`) from `2.59×` to **`1.35×`** (active-vs-active remains **`1.64×`**). |
 | **`Qlyph NANO-1` C4** *(2 b/m)* | `15.5×15.5` (`240`) | `~0.76` mod built-in (`17×17`) | `289` | `18` | **`13.3` / `16.1`** | CMYK `[K,M,Y,C]` tetrahedron + `rANS 0x04` fits GitHub URLs (`17 B`), Robot JSON (`14 B`) &amp; `EAN-13` (`blur3` OK) in `17×17`. |
 | **QR Code V40-L** *(7% ECC)* | `177×177` (`31,329`) | `4` mod outside (`185×185`) | `34,225` | `2,953` | **`10.6` / `11.6`** | Hard-decision B&amp;W ceiling (`0.754` net bits/mod active). |
 | **JAB Code C8** *(ISO/IEC 23634)* | `~3 b/m` raw | `0–2` mod | varies | `~1.35–1.75` net b/m | **`4.6–5.9` total** | Multi-color LDPC reference (ISO rates `0.45–0.65`). Qlyph's net density gain at equal 8-color depth is **~20–35%**—from lower intra-tile overhead (`8.13%`), Wiener/Turbo ISI, and Cauchy MDS—not `20×`. |
@@ -145,7 +149,7 @@ Using `maxlab/bench_versus_qr.cjs` and `maxlab/bench_numeric.cjs` with identical
 | **URL `60 ch` / JSON `80 B` / UUID** | `33²–37²` | `33²–37²` | `41²–49²` | **`21×21` (`441`)** | Consistent `2.5–4.4×` active area savings |
 | **EAN-13 (`13 digits`)** | `21²` (`441`) | `21²` (`441`) | — | **`17×17 C4` (`289`) — `1.5×` smaller** | Edge `6 px/mod`: **`NANO B&W` fails `blur3`**, whereas **`NANO C4` passes `clean/σ30/blur2/blur3`** (`STRIP 27×11 C4` also passes `down2`; `NANO C4` fails `51 px` integer-box `down2` in Edge while Node `bench_numeric.cjs` uses bilinear-offset scaling) |
 
-> **Honest Scope:** `JAB Code` and `DataMatrix` are not head-to-head decoded in `maxlab/` due to lacking pure-JS reference decoders (`bench_versus_qr.cjs` tests `qrcode`/`jsqr`, while Linux `web/versus.py` checks `zbarimg`). On raw headerless bits/digit for very short decimal strings (`6–13` digits), QR numeric mode (`3.33 b/digit`) beats Qlyph's byte-aligned 1-byte tag (`4.31 b/digit`), whereas Qlyph `C4` color still produces the smaller physical grid (`17×17` vs `21×21`). Note that thermal B&amp;W printers without grayscale/color require opting into monochrome mode (`pref='c2'`).
+> **Honest Scope:** Head-to-head tests in `maxlab/bench_versus_qr.cjs` evaluate **symbology + decoder jointly** against `qrcode` + `jsqr` (a single pure-JS baseline decoder, not `ZXing-C++`/`zbar` or commercial deblurring readers); `JAB Code` and `DataMatrix` are not head-to-head decoded in `maxlab/` due to lacking pure-JS reference decoders. On raw headerless bits/digit for very short decimal strings (`6–13` digits), QR numeric mode (`3.33 b/digit`) beats Qlyph's byte-aligned 1-byte tag (`4.31 b/digit`), whereas Qlyph `C4` color still produces the smaller physical grid (`17×17` vs `21×21`). Thermal B&amp;W printers without color/grayscale require opting into monochrome mode (`pref='c2'`).
 
 ### Physical Pixel Pitch ($\text{px/mod}$), Aspect Ratio &amp; Print Constraints
 
@@ -197,9 +201,9 @@ flowchart LR
 
 On `NANO`/`STRIP`, $D_4$-chiral Walsh–Hadamard coset masking (`RM16_MASK = 0x0b24`, $d_{\min} = 8$) enforces pairwise Hamming separation $d_H \ge 6$ across wrong rotations or reflections inside a tier and $d_H \ge 2$ cross-tier. On `MACRO`, four clockwise `Golay(24,12)` format strips ($d_{\min}=8$) resolve `sideId` and `gridIdx`.
 
-### Channel Pilots Along $r(\theta) = r_0 \varphi^{2\theta/\pi}$ (`0%` Extra Module Cost)
+### Channel Pilots Along $r(\theta) = r_0 \varphi^{2\theta/\pi}$ (Zero Extra Finder Overhead)
 
-Qlyph organizes each tile's **existing `136` channel-estimation pilots** (`6.43%` of `2,116` modules) along Golden-Section axes and $r(\theta) = r_0 \cdot \varphi^{2\theta/\pi}$, extracting five measurements at `0%` extra bullseye area: *(1)* IRLS sub-pixel mesh snapping (`snapGoldenSpiralGuides`) + `4` corner `2×2` saddle crossings (`0.19%`), *(2)* radial bit ordering (`dataU, dataV`) dispersing localized smears across codewords, *(3)* Huber-weighted Wiener noise estimation (`wt = 1/(1 + max(0, e² - 1.5)*2)`), *(4)* Log-Polar frameless acquisition (`logpolar.js`) recovering targets with `~3` cropped borders, and *(5)* 360° structure-tensor motion blur &amp; cylinder aspect inversion (`spiralradar.js`).
+Qlyph organizes each tile's **existing `136` channel-estimation pilots** (`6.43%` of `2,116` modules) along Golden-Section axes and $r(\theta) = r_0 \cdot \varphi^{2\theta/\pi}$, extracting five measurements without allocating separate QR-style bullseye finders: *(1)* IRLS sub-pixel mesh snapping (`snapGoldenSpiralGuides`) + `4` corner `2×2` saddle crossings (`0.19%`), *(2)* radial bit ordering (`dataU, dataV`) dispersing localized smears across codewords, *(3)* Huber-weighted Wiener noise estimation (`wt = 1/(1 + max(0, e² - 1.5)*2)`), *(4)* Log-Polar frameless acquisition (`logpolar.js`) recovering targets with `~3` cropped borders, and *(5)* 360° structure-tensor motion blur &amp; cylinder aspect inversion (`spiralradar.js`).
 
 ### Calibration Frontier Benchmarks (*Lab-Only — `never worse` Gate*)
 
@@ -272,10 +276,10 @@ Deflate/Brotli headers expand strings below `~80 B`. `rans.js` deterministically
   <img src="docs/qlyph-rans.svg" alt="Short-Payload Compression: Raw vs Prefix vs Deflate vs rANS 0x04" width="880"/>
 </p>
 
-### Short Blocklengths ($N = 128..2048$): `Polar CA-SCL + ORBGRAND`
+### Short Blocklengths ($N = 128..2048$): `Polar CA-SCL + Critical-Set CA-SCLF + ORBGRAND`
 
 - **Exact Bhattacharyya Ordering &amp; Rate `5/8`:** Log-domain Bhattacharyya recursion (`zLog`, underflow-free up to $N = 2048$) pairs with exact code rate **$K/N = 5/8 = 0.625$** (`16`-bit `CRC-16-CCITT`): joint `2N` in `C4`, 3 channel-independent codewords in `C8`.
-- **Cascaded Soft Recovery &amp; Multi-Shot Combining:** Candidates try fast `SC` (`L=1`) first, escalating to `CA-SCL` (`L=8`) and `ORBGRAND` (`grand.js`, up to `4,000–6,000` queries) only on unresolved candidates; sequential captures sum variance-weighted soft LLRs (`Collector.addNanoSoft`).
+- **Cascaded Soft Recovery &amp; Critical-Set Dynamic `CA-SCLF` (`autpolar.js`, Production):** Candidates try fast `SC` (`L=1`) first, escalating to `CA-SCL` (`L=8`), then **Critical-Set Dynamic `CA-SCLF`** (identifying the first info bit of each maximal Rate-1 subtree of `polarInfoMask`, ranking by minimum SCL path-metric pruning gap, and flipping up to `8` critical nodes) and bounded `ORBGRAND` (`1,500` queries) on only the top-2 pilot-ranked candidates (`0 ms` overhead on clean frames). In real-clock Edge V8 AWGN benchmarks (`250` frames/point), `CA-SCLF` cuts FER by **`2.43×`** on `NANO-1 C2 (128,80)` ($\sigma=0.76$: **`0.136 → 0.056`**, `20/34` rescued in `10.0 ms/fail` vs `0` for `ORBGRAND-2k`), **`1.50×`** on `NANO-1 C4 (256,160)` ($\sigma=0.74$: **`0.108 → 0.072`**, `25.6 ms/fail`), and **`2.00×`** on `NANO-2 C4 (512,320)` ($\sigma=0.71$: **`0.056 → 0.028`**, `74.7 ms/fail`). Algebraic verification also confirms `|Aut_LTA(C)| ≥ 8` lower-triangular shears on `polarInfoMask`, empirically reproducing Geiselhart et al.'s (2021) theorem that `LTA` automorphisms are SC-absorbing (`0` extra AED diversity), so production skips `LTA` ensemble passes and runs pure `CA-SCLF`. Sequential captures sum variance-weighted soft LLRs (`Collector.addNanoSoft`).
 
 ### Multi-KiB Boards ($N = 1944$): `QC-LDPC` + `BP-OSD` + `Cauchy MDS`
 
@@ -310,9 +314,9 @@ To push statistical bounds below $10^{-4}$: `python web/fer.py --rate 3 --snr 4.
 
 ---
 
-## 7. Five-Pass Decoder, Streaming, `Qlyph-AUTH` & `Dense PNG`
+## 7. Five-Pass Decoder, Live Camera, Streaming & `Qlyph-AUTH`
 
-`scanPixels()` (`vision.js` + `spiralradar.js`) executes a tiered cascade so clean frames exit at **Pass 1** with zero overhead while heavy blur, sepia fade, motion streaks, or cylindrical curvature escalate deterministically:
+`scanPixels()` (`vision.js` + `spiralradar.js`) executes an embedded-ready tiered cascade with downsampled integral binarization, unrolled 8-connected CCL, exact-ML Golay fast-path, priority-sorted failed-tile recovery (highest pilot SNR first), board-quad deduplication across passes, and Shannon pilot-correlation early cutoffs — so clean captures decode in **`~100–200 ms`** (powering real-time **`getUserMedia` live camera scanning** in `Qlyph Studio`) while unreadable extreme blur aborts cleanly instead of hanging:
 
 ```mermaid
 ---
@@ -385,12 +389,7 @@ sequenceDiagram
   end
 ```
 
-*(Security boundary: signatures stop forgery offline, whereas physical 1:1 cloning/sticker-swap of a genuine code requires binding a printed serial/fixture ID verified by the host app; `HAS_EXP` assumes a trusted device clock; CRL/OCSP revocation lives above the wire format.)*
-
-### Digital Archival Container (`Dense PNG` & `Dual`)
-
-> [!WARNING]
-> **Strictly Not an Optical Code:** `Dense PNG` (`dense.js`, `12` bpp RGB8 / `40` bpp RGB16, `G=48` Cauchy MDS) is a lossless digital steganographic container (`MAGIC = 0x42435304`). Re-saving a `48-bit RGB16` PNG through 8-bit image editors or messaging apps discards the 13 LSBs per channel and destroys the embedded payload. Verified ceilings: **`16 MiB`** streaming in Edge (`125 MiB` peak heap) and **`64 MiB`** byte-for-byte in V8 (`500 MiB` format cap, bounded by host RAM).
+*(Security boundary: signatures stop forgery offline, whereas physical 1:1 cloning/sticker-swap of a genuine code requires binding a printed serial/fixture ID verified by the host app; `0xE1` 64-bit `mac8` provides $2^{-64}$ per-attempt forgery resistance requiring rate-limiting, so `0xE2` ECDSA P-256 is recommended for public/fleet use; `HAS_EXP` assumes a trusted device clock; CRL/OCSP revocation lives above the wire format.)*
 
 ---
 
@@ -398,14 +397,13 @@ sequenceDiagram
 
 | Suite | Scope &amp; Parameters | Latest Verified Result | Provenance |
 | :--- | :--- | :--- | :--- |
-| **`web/check.py --full`** | `STRIP`, `NANO` (`EAN-13 auto C4` + `B&W c2`, `8–56 ppm`, Mirror/$D_4$, `5 px` blur, `AUTH`), `MACRO S1–S15` (`30%` bursts), `Dense 1 MiB` | **`38 / 38 PASS`** | Headless Microsoft Edge |
-| **`web/check_dual.py --full --ui`** | High-Contrast Dual (`94.1%` Michelson) + optical photo copy + Restore UI workflow | **`7 / 7 PASS`** | Headless Microsoft Edge |
-| **`web/benchmark.py` & `web/vectors.py`** | Multi-scale `2× JPEG 4:2:0` (`27×11..750×612`, `4.8–56.5 ppm`) + `9` deterministic conformance PNGs | **`14 / 14 PASS` · `9 / 9 VERIFIED`** | Headless Microsoft Edge |
-| **`web/soak.py` (`16 MiB`) & `Qlyph-Lab.html`** | `16 MiB` RGB16 (`40 b/px`, `1937×1915`, `21.2 MiB` PNG) + `Qlyph-Lab.html` DOM boot (`1×1 C8 · LDPC 2/3`) | **`1 / 1 PASS` · `0` console errors** | Headless Microsoft Edge |
-| **WASM-SIMD `BP-OSD` & `tnet.js`** | Built `Qlyph.html` `osdDecodeInternal` (`order=1/2`, `30/30` bit-exact, `gf256` intact) + gated `tnEqualizeTile` (`blur 3.5` rescue) | **`1.47 ms` WASM / `2.8 ms` SWAR JS · `blur3.5 ✓`** | Headless Microsoft Edge V8 (real clock) |
-| **Anti-Regression (`bench_antiregress.cjs`)** | Production hooks (`C4` numeric + `BP-OSD`, lab hooks OFF) vs baseline `60×60` MACRO suite | **`0` regressions · density invariant** | Upstream Node 20 log (`maxlab/VERSUS-ANTIREFRESS.txt`) |
-| **QR Head-to-Head (`bench_versus_qr`, `bench_numeric`)** | Same `6 px/mod` canvas vs real `qrcode` + `jsqr` (URL/JSON/`EAN-13`) | **`2.9–4.7×` smaller · `blur3` MACRO/EAN ✓** *(Node; Edge `6 px/mod`: `NANO C4 blur3 ✓`, `STRIP C4 down2 ✓`)* | Upstream Node 20 scripts (`maxlab/bench_versus_qr.cjs`, `bench_numeric.cjs`) + Edge `6 px/mod` |
-| **Lab Frontier (`bench_{shaping,lsd,tnet,nbldpc,gue,holo,cdp,projective,wasm}`)** | Voronoi `E8/Λ24`, `BP-LSD`, `MPS`, `NB-QC-LDPC`, `GUE`, `Holo`, `CDP`, cross-ratio, `WASM SIMD` | **All logged in `maxlab/RESULTS.txt`** *(honest limits below)* | Upstream Node 20 logs (`maxlab/RESULTS.txt`) + Edge V8 |
+| **`web/check.py --full`** | `STRIP`, `NANO` (`EAN-13 auto C4` + `B&W c2`, `8–56 ppm`, Mirror/$D_4$, `5 px` blur, `AUTH`), `MACRO S1–S15` (`30%` bursts) | **`36 / 36 PASS`** | Headless Microsoft Edge |
+| **`web/benchmark.py` &amp; `web/vectors.py`** | Multi-scale `2× JPEG 4:2:0` (`27×11..750×612`, `4.8–56.5 ppm`) + `7` deterministic optical conformance PNGs + `rANS` v1 SHA-256 pin | **`14 / 14 PASS` · `7 / 7 VERIFIED`** | Headless Microsoft Edge |
+| **`Qlyph.html` &amp; `Qlyph-Lab.html` UI** | Live boot, `wasmReady: true`, Live Camera DOM, 360° Polar-Rose Radar (`31° vs 35° Δ4°`), all 4 Frontier interactive demos | **`0` console errors · `wasmReady: true`** | Headless Microsoft Edge V8 (real clock) |
+| **WASM-SIMD `BP-OSD` &amp; `CA-SCLF`** | Built `Qlyph.html` `osdDecodeInternal` (`1.47 ms`, `30/30` bit-exact) + `polarDecodeSCLFlip` (`FER 0.136 → 0.056` on `NANO-1 C2`) | **`17.6–19.8×` OSD · `2.43×` lower Polar FER** | Headless Microsoft Edge V8 (real clock) |
+| **Anti-Regression (`bench_antiregress.cjs`)** | Production hooks vs baseline `60×60` MACRO suite | **`0` regressions · density invariant** | Upstream Node 20 log (`maxlab/VERSUS-ANTIREFRESS.txt`) |
+| **QR Head-to-Head (`bench_versus_qr`, `bench_numeric`)** | Same `6 px/mod` canvas vs `qrcode` + `jsqr` (URL/JSON/`EAN-13`) | **`2.9–4.7×` smaller · `blur3` MACRO/EAN ✓** *(vs `jsqr` baseline)* | Upstream Node 20 scripts + Edge `6 px/mod` |
+| **Frontier Suite (`maxlab/bench_*.cjs`)** | Topology `β₁` + Tropical, Hermitian AG `F16/F256`, `Relay-BP`, Voronoi `E8/Λ24`, `BP-LSD`, `MPS`, `NB-LDPC`, `GUE`, `Holo`, `CDP`, `Projective` | **Measured live in Edge V8** *(honest limits &amp; negative results below)* | Edge V8 real clock + `maxlab/` |
 
 ### Lab-Only Mathematical Frontier Suite (`maxlab/` & `Qlyph-Lab`, Wire Format Unchanged)
 
@@ -413,6 +411,9 @@ The experimental research modules below live cleanly in `src/`, `web/lab.py`, an
 
 | Area | Module &amp; Bench | Measured Effect &amp; Honest Limits |
 | :--- | :--- | :--- |
+| **$\mathbb{Z}_2$ Persistent Homology + Tropical `(min,+)`** | `topology.js`, `bench_topology.cjs` | Exact planar Alexander-duality $\beta_1$ loop detection (`1` loop, persistence `220/255`) + Tropical min-plus curved rail tracer: recovers banana-warped `24 px`-deflected Qlyph frames at **`2.46 px` RMS error in `15.5 ms`**. |
+| **Hermitian AG Codes (Hasse–Weil / Riemann–Roch)** | `agcode.js`, `bench_agcode.cjs` | Saturates Hasse–Weil bound (`64` affine pts on $\mathbb{F}_{16}$, **`4,096` affine pts on $\mathbb{F}_{256}$ = `16×` past RS/Cauchy wall $n \le 256$**); exact Riemann–Roch dim $k=m-g+1$. On `[512,320]` under `140/512` (`27.3%`) correlated burst: 7-stripe Cauchy `G=48` fails (`✗`), **unstriped Hermitian AG recovers 100% in `77.1 ms` (`✓`)**. |
+| **Quantum QEC `Relay-BP + SCMS`** *(Negative Control)* | `relaybp.js`, `bench_relaybp.cjs` | IBM Quantum 2025 disordered spin-glass memory tested over `1,600` Edge V8 AWGN frames (`R=3/4, 5/6`): **`0` rescues** over plain BP (`31 ms/fail` vs `1.47 ms` WASM-OSD). Honest insight: classical girth-6 802.11n QC-LDPC waterfall failures are not symmetric QLDPC split-belief oscillations — kept Lab-only. |
 | **Voronoi Shaping** (`E8`/`Λ24`, full rate) | `shaping.js`, `bench_shaping.cjs` | `1000/1000` lossless HNF roundtrip (`0` rate loss); NSM gain **`0.49–0.63 dB`** (`E8`) and **`0.87–0.96 dB`** ($\Lambda_{24}$ vs `1.53 dB` asymptotic limit); $\Lambda_{24}$ $\rho=2.5$ @12 dB beats PAM (`3.38e-3` vs `6.61e-3`). Multilevel OLED→camera only; not for binary print. |
 | **Localized Statistics (`BP-LSD`)** | `lsd.js`, `bench_lsd.cjs` | Cluster mini-OSD (`qLDPC`); cuts JS OSD-2 cost `1.7–2.4×` (`68 → 29 ms`), whereas in production WASM-SIMD full OSD (`1.47 ms`) is faster than cluster JS (`~34 ms`), so `QLYPH_LSD_CFG.useInOsd = false` by default. |
 | **MPS Tensor-Network Equalizer** | `tnet.js`, `bench_tnet.cjs` | Exact intra-row BCJR ($\chi=q^2$) + inter-row Potts exchange; cuts LLR MSE `34%` vs mean-field (`6.70` vs `10.18` at $\sigma=0.25$). Production gated fallback in `vision.js` rescues `blur 3.5` cleanly after pilot sign &amp; regression fixes. |
@@ -425,24 +426,23 @@ The experimental research modules below live cleanly in `src/`, `web/lab.py`, an
 
 > [!IMPORTANT]
 > **Roadmap Before Standardization:**
-> 1. **Physical Camera Benchmarks:** Capture multi-phone camera sets over real **`203/300 dpi` thermal and CMYK laser prints** (curved cans, glossy packaging, low light) directly against `ZXing`, `zbarimg`, `libdmtx`, and `jabcode`, and calibrate `cdp.js` against physical copiers.
-> 2. **Full-Pipeline C99 / Rust WASM:** Extend `wasm/qlyph_core.c` beyond `gf2_rref`/`wht_f64`/`gf256` to cover `LDPC` BP + `Polar CA-SCL` + homography sampling for sub-25 ms mobile decode.
+> 1. **Physical Camera &amp; Cross-Engine Benchmarks:** Capture multi-phone camera sets over real **`203/300 dpi` thermal and CMYK laser prints** directly against `ZXing-C++`, `zbarimg`, `libdmtx`, and `jabcode`, and add **Firefox (SpiderMonkey) &amp; WebKit (JavaScriptCore)** CI jobs alongside Edge V8 to verify cross-engine floating-point determinism.
+> 2. **Full-Pipeline C99 / Rust WASM &amp; Native Reader SDK:** Extend `wasm/qlyph_core.c` beyond `gf2_rref`/`wht_f64`/`gf256` to cover `LDPC` BP + `Polar CA-SCLF` + homography sampling for sub-25 ms embedded scanner / mobile decode.
+> 3. **Beachhead &amp; Live Deployment:** Enable GitHub Pages from `/docs` (`docs/index.html` + `docs/lab.html`) for instant HTTPS live-camera scanning, focusing adoption on niches where standard QR is structurally weak: **offline `0xE2`-authenticated anti-quishing labels** and **rateless screen-to-camera streaming**.
 
 ---
 
 ## 9. Reproducibility & Module Map
 
 ```sh
-# Offline web builds
-python web/build.py                   # -> dist/Qlyph.html (lean production studio + BP-OSD)
-python web/lab.py                     # -> dist/Qlyph-Lab.html (interactive lab + E8/Leech/Costas/CAZAC/Riesz)
+# Offline web builds (pure optical Core Profile v1 + Lab)
+python web/build.py                   # -> dist/Qlyph.html (Studio + Live Camera + WASM-SIMD OSD + CA-SCLF)
+python web/lab.py                     # -> dist/Qlyph-Lab.html (interactive optical & frontier math lab)
 
 # Browser E2E test suites (Chromium / Microsoft Edge)
-python web/check.py --full            # 38 end-to-end synthetic checks
-python web/check_dual.py --full --ui  # 7 Dual PNG + Studio UI checks
+python web/check.py --full            # 36 end-to-end synthetic optical checks
 python web/benchmark.py               # 14-case multi-scale 2x JPEG benchmark
-python web/vectors.py                 # Generate & verify 9 deterministic conformance PNGs
-python web/soak.py --mib 16           # Dense PNG browser soak (<= 24 MiB)
+python web/vectors.py                 # Generate & verify 7 deterministic optical conformance PNGs + rANS SHA-256 pin
 
 # Node 20 maxlab bench
 bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Frontier bench (needs Node >= 20; QR tests need qrcode, jsqr)
@@ -453,11 +453,12 @@ bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Frontier
 
 | File | Responsibility | Scope |
 | :--- | :--- | :--- |
-| `core.js`, `ldpc.js`, `wasmcore.js`, `osd.js` | Envelope, `GF(256)` Cauchy MDS, `QC-LDPC`, WASM SIMD RREF (`wasm/qlyph_core.wasm`) + SWAR `BP-OSD` | Production |
-| `polar.js`, `grand.js`, `nano.js`, `rans.js` | `CA-SCL (L=8)`, `ORBGRAND`, `NANO`/`STRIP`, `rANS 0x04`, numeric **`C4`-first** routing, `AUTH` | Production |
-| `raster.js`, `vision.js`, `tnet.js`, `spiralradar.js`, `logpolar.js` | Spirals &amp; $D_4$ rendering, 5-pass unmix/Wiener/Turbo, gated MPS equalizer, motion FFT &amp; cylinder unwarp | Production |
-| `superposition.js`, `qstream.js`, `burst.js`, `dense.js` | Broadcast superposition, rateless fountain stream, burst SR, `12/40 bpp` Dense PNG | Production |
-| `lattice.js`, `costas.js`, `cazac.js`, `riesz.js`, `redesign.js` | `D6` (`prod`) + `E8`/`Leech` Construction A, `Costas p=47`, `CAZAC 2D`, `Riesz`, `pilot flat-field` | `D6` prod · rest Lab |
+| `core.js`, `ldpc.js`, `wasmcore.js`, `osd.js` | Envelope, `GF(256)` Cauchy MDS, `QC-LDPC`, WASM SIMD RREF (`wasm/qlyph_core.wasm`) + SWAR `BP-OSD` | Core Profile v1 |
+| `polar.js`, `autpolar.js`, `grand.js`, `nano.js`, `rans.js` | `CA-SCL (L=8)`, Critical-Set `CA-SCLF`, `ORBGRAND`, `NANO`/`STRIP`, hash-pinned `rANS 0x04`, `AUTH` | Core Profile v1 |
+| `raster.js`, `vision.js`, `tnet.js`, `spiralradar.js`, `logpolar.js` | Spirals &amp; $D_4$ rendering, fast 5-pass unmix/Wiener/Turbo, gated MPS EQ, motion radar &amp; cylinder unwarp | Core Profile v1 |
+| `superposition.js`, `qstream.js`, `burst.js` | Broadcast superposition, rateless fountain stream + vernier, multi-shot burst SR | Optional Profile |
+| `lattice.js`, `costas.js`, `cazac.js`, `riesz.js`, `redesign.js` | `D6` (`opt`) + `E8`/`Leech` Construction A, `Costas p=47`, `CAZAC 2D`, `Riesz`, `pilot flat-field` | `D6` opt · rest Lab |
+| `topology.js`, `agcode.js`, `relaybp.js` | $\mathbb{Z}_2$ Persistent Homology + Tropical rail tracer, Hermitian AG codes ($\mathbb{F}_{16}/\mathbb{F}_{256}$), `Relay-BP` | Lab (`Qlyph-Lab` &amp; `maxlab/`) |
 | `shaping.js`, `lsd.js`, `nbldpc.js`, `holo.js`, `cdp.js`, `gue.js`, `projective.js` | Voronoi shaping, `BP-LSD`, `NB-QC-LDPC GF(4/8)`, holographic WHT, `CDP/PUF`, `GUE` pilots, cross-ratio unwarp | Lab (`Qlyph-Lab` &amp; `maxlab/`) |
 
 </details>
@@ -485,6 +486,11 @@ bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Frontier
 17. I. Dumitriu &amp; A. Edelman, *Matrix models for beta ensembles*, J. Math. Phys. **43** (2002); S. Torquato, *Hyperuniform states of matter*, Phys. Rep. **745** (2018).
 18. G. D. Forney &amp; L.-F. Wei, *Multidimensional constellations — Part I: Introduction, figures of merit, and generalized cross constellations*, IEEE JSAC **7** (1989).
 19. R. Hartley &amp; A. Zisserman, *Multiple View Geometry in Computer Vision*, Cambridge University Press, 2004.
+20. L. Chandesris, V. Savin &amp; D. Declercq, *Dynamic-SCFlip decoding of polar codes*, IEEE Trans. Commun. **66** (2018).
+21. M. Geiselhart et al., *Automorphism ensemble decoding of Reed–Muller and polar codes*, IEEE Trans. Commun. **69** (2021).
+22. H. Edelsbrunner &amp; J. Harer, *Computational Topology: An Introduction*, AMS, 2010; D. Maclagan &amp; B. Sturmfels, *Introduction to Tropical Geometry*, AMS, 2015.
+23. V. D. Goppa, *Codes on algebraic curves*, Soviet Math. Dokl. **24** (1981); H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Springer, 2009.
+24. T. Müller et al. (IBM Quantum), *Improved belief propagation is sufficient for real-time decoding of quantum memory* (`Relay-BP`), arXiv:2506.01779 (2025).
 
 ```bibtex
 @software{qlyph2026,

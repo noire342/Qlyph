@@ -20,7 +20,7 @@
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const assets = join(__dirname, '../android/src/main/assets/beyondcode');
+const assets = join(__dirname, '../android/src/main/assets/qlyph');
 const SOURCES = ['ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'raster', 'dense', 'vision', 'nano'];
 const pako = require(join(assets, 'pako_deflate.min.js'));
 const code = SOURCES.map(n => readFileSync(join(assets, n + '.js'), 'utf8')).join('\n');

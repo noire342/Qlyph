@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "BeyondCode"
+rootProject.name = "Qlyph"
 include(":android")

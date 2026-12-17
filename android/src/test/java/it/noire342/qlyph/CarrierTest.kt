@@ -1,5 +1,5 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-package it.noire342.beyondcode
+package it.noire342.qlyph
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals

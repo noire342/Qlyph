@@ -1,5 +1,5 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-package it.noire342.beyondcode
+package it.noire342.qlyph
 
 import org.brotli.dec.BrotliInputStream
 import java.io.ByteArrayInputStream
@@ -18,7 +18,7 @@ internal const val EXTRA = 39 + 1024
 internal const val SYMBOL = 320
 
 internal fun valid(condition: Boolean) {
-    if (!condition) throw IOException("Incomplete or corrupt Beyond Code")
+    if (!condition) throw IOException("Incomplete or corrupt Qlyph")
 }
 
 internal fun sha256(bytes: ByteArray, offset: Int = 0, count: Int = bytes.size - offset): ByteArray =

@@ -1,4 +1,4 @@
-"""Benchmark BeCode v3 (BC03) against QR Code V40 and JAB Code (145x145 8-color) in headless Edge/Chromium."""
+"""Benchmark Qlyph against QR Code V40 and JAB Code (145x145 8-color) in headless Edge/Chromium."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -28,8 +28,8 @@ window.addEventListener('load', async () => {
             ['EAN-13 Quadrato (B&W 17×17)', '8001234567890', 'auto', 'auto', 960, 1.8],
             ['GS1 Supermercato (17×17)', 'https://id.gs1.org/01/08001234567890', 'auto', 'auto', 960, 1.8],
             ['Robot / AI Agent JSON (21×21)', '{"t":"robot","id":"AGV-7","zone":"B4"}', 'auto', 'auto', 1080, 1.8],
-            ['URL GitHub Fascia (47×11)', 'https://github.com/noire342/beyond-code', 'auto', 'strip', 1280, 1.4],
-            ['URL GitHub Quadrato (21×21)', 'https://github.com/noire342/beyond-code', 'auto', 'auto', 1080, 1.6],
+            ['URL GitHub Fascia (47×11)', 'https://github.com/noire342/qlyph', 'auto', 'strip', 1280, 1.4],
+            ['URL GitHub Quadrato (21×21)', 'https://github.com/noire342/qlyph', 'auto', 'auto', 1080, 1.6],
             ['vCard / ID Aziendale (29×29)', 'BEGIN:VCARD\nFN:Lorenzo Qlyph\nTEL:+393331234567\nURL:https://qlyph.io/v3\nNOTE:Qlyph FRAME Polar L=8\nEND:VCARD', 'auto', 'auto', 1200, 1.4],
         ];
         for (const [label, text, pref, shape, resW, blur] of nanoCases) {

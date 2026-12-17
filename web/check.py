@@ -1,4 +1,4 @@
-"""Run offline BC03 round-trip and bad-photo / photo-of-photo torture tests in headless Chromium/Edge."""
+"""Run offline Qlyph round-trip and bad-photo / photo-of-photo torture tests in headless Chromium/Edge."""
 import argparse
 import os
 from pathlib import Path
@@ -37,9 +37,9 @@ window.addEventListener('load', async () => {
         const r16k = trueRandom(16384), p16k = await pack(r16k, 'random-16k.bin');
         const r40k = trueRandom(40960), p40k = await pack(r40k, 'random-40k.bin');
 
-        // 0. BC03-NANO (21x21..39x39 5G Polar CA-SCL List-8 + RM(16,5)) round trips & torture tests
+        // 0. Qlyph NANO (17x17..37x37 Polar CA-SCL List-8 + RM(16,5)) round trips & torture tests
         {
-            const ean = '8001234567890', url = 'https://github.com/noire342/beyond-code';
+            const ean = '8001234567890', url = 'https://github.com/noire342/qlyph';
             const gs1 = 'https://id.gs1.org/01/08001234567890';
             const bot = '{"t":"robot","id":"AGV-7","zone":"B4"}';
             const pEan = await packQuickText(ean), mEan = optical(pEan, layout(pEan, null, 'auto'));
@@ -339,7 +339,7 @@ def main():
         result = output.partition('<pre id="result">')[2].partition('</pre>')[0]
         if result != f"success {expected}":
             raise SystemExit("Offline round trip failed. " + (result[:400] or "No result returned."))
-        print(f"Verified {expected} byte-for-byte BC03 recoveries (lossless, torture photo-of-photo, aged/torn, multi-shot fusion, dense).")
+        print(f"Verified {expected} byte-for-byte Qlyph recoveries (lossless, torture photo-of-photo, aged/torn, multi-shot fusion, dense).")
 
 
 if __name__ == "__main__":

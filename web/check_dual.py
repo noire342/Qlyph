@@ -1,4 +1,4 @@
-"""Exercise both layers of High-Contrast Dual BC03 and Studio UI in headless Edge or Chromium."""
+"""Exercise both layers of High-Contrast Dual Qlyph and Studio UI in headless Edge or Chromium."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -148,7 +148,7 @@ def main():
         result = output.partition('<pre id="dualResult">')[2].partition('</pre>')[0]
         if result != f"success {expected}":
             raise SystemExit("Dual round trip failed. " + (result[:500] or "No result returned."))
-        print(f"Verified {expected} High-Contrast Dual BC03 recoveries" + (" + full Studio UI flow." if args.ui else "."))
+        print(f"Verified {expected} High-Contrast Dual Qlyph recoveries" + (" + full Studio UI flow." if args.ui else "."))
 
 
 if __name__ == "__main__":

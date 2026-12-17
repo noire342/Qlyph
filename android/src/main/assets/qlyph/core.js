@@ -1,5 +1,5 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-// Beyond Code v3 (BC03) core: envelope, Cauchy erasure GF(256), and QC-LDPC tile framing.
+// Qlyph v4 core: envelope, Cauchy erasure GF(256), and QC-LDPC tile framing.
 const B=Uint8Array, enc=new TextEncoder(), dec=new TextDecoder('utf-8',{fatal:true});
 const cap=typeof mobileLimit==='number'?mobileLimit:500*1024*1024, SIZE=320, G=48, MAGIC=0x42430301;
 const TILE_PITCH=46, BOARD_BORDER=7, TILE_HDR=10;
@@ -44,10 +44,10 @@ function solve(m,n){
 const PHI=(1+Math.sqrt(5))/2;
 const COLOR_NAMES=['B&W · 203 dpi (1 b/m)','CMYK 4 colori · Stampa (2 b/m)','CMYK+RGB 8 colori · Stampa/JAB (3 b/m)'];
 const LDPC_RATE_NAMES=['1/2','2/3','3/4','5/6'];
-// BC03 tile byte capacity per (colorMode 0..2, ldpcRate 0..3).
+// Qlyph tile byte capacity per (colorMode 0..2, ldpcRate 0..3).
 function tileInfoBytes(colorMode,ldpcRate){return (colorMode+1)*LDPC_INFO_BYTES[ldpcRate]}
 function tileSymSize(colorMode,ldpcRate){return tileInfoBytes(colorMode,ldpcRate)-TILE_HDR}
-function bc03TileCrc(buf,colorMode,ldpcRate){
+function qlyphTileCrc(buf,colorMode,ldpcRate){
  const seed=~(MAGIC^((colorMode&3)<<8)^((ldpcRate&3)<<4));
  return crc(buf,TILE_HDR,buf.length,~crc(buf,0,6,seed))
 }
@@ -154,7 +154,7 @@ function cauchySymbol(src,k,symSize,slot){
  }
  return out;
 }
-// Build BC03 encoded tile bits: returns array of (colorMode+1) Uint8Arrays of length LDPC_N.
+// Build Qlyph encoded tile bits: returns array of (colorMode+1) Uint8Arrays of length LDPC_N.
 function opticalTileCodewords(pkg,l,slot){
  const {colorMode,ldpcRate,symSize,k}=l;
  const totalInfo=tileInfoBytes(colorMode,ldpcRate);
@@ -163,12 +163,12 @@ function opticalTileCodewords(pkg,l,slot){
  dv.setUint16(2,slot);
  dv.setUint16(4,k);
  buf.set(cauchySymbol(pkg.stream,k,symSize,slot),TILE_HDR);
- dv.setUint32(6,bc03TileCrc(buf,colorMode,ldpcRate));
+ dv.setUint32(6,qlyphTileCrc(buf,colorMode,ldpcRate));
  const nCw=colorMode+1, cwBytes=LDPC_INFO_BYTES[ldpcRate], cws=[];
  for(let w=0;w<nCw;w++)cws.push(ldpcEncode(buf.subarray(w*cwBytes,(w+1)*cwBytes),ldpcRate));
  return cws;
 }
-// Decode one BC03 tile from channel LLRs: array of (colorMode+1) Float32Arrays of length LDPC_N.
+// Decode one Qlyph tile from channel LLRs: array of (colorMode+1) Float32Arrays of length LDPC_N.
 function unpackOpticalTile(llrsList,colorMode,ldpcRate,maxIter=32){
  const nCw=colorMode+1, cwBytes=LDPC_INFO_BYTES[ldpcRate];
  const buf=new B(nCw*cwBytes);
@@ -182,7 +182,7 @@ function unpackOpticalTile(llrsList,colorMode,ldpcRate,maxIter=32){
   posts.push(decRes.post);
  }
  const dv=view(buf);
- if(dv.getUint32(6)!==bc03TileCrc(buf,colorMode,ldpcRate))return null;
+ if(dv.getUint32(6)!==qlyphTileCrc(buf,colorMode,ldpcRate))return null;
  const shortId=dv.getUint16(0), slot=dv.getUint16(2), k=dv.getUint16(4);
  const symSize=tileSymSize(colorMode,ldpcRate);
  if(k<1||k>1024||slot>=4*k+32)return null;

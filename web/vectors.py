@@ -45,7 +45,7 @@ window.addEventListener('load', async () => {
     };
     try {
         while (busy) await delay();
-        const url = 'https://github.com/noire342/beyond-code';
+        const url = 'https://github.com/noire342/qlyph';
         const gs1 = 'https://id.gs1.org/01/08001234567890';
         const bot = '{"t":"robot","id":"AGV-7","zone":"B4"}';
         const specs = [

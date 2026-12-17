@@ -5,7 +5,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { gzipSync, gunzipSync } = require('node:zlib');
 
-const assets = join(__dirname, '../android/src/main/assets/beyondcode');
+const assets = join(__dirname, '../android/src/main/assets/qlyph');
 const scripts = [join(assets, 'core.js'), join(assets, 'codec.js'), join(__dirname, 'essentials.js')];
 const code = scripts.map(p => readFileSync(p, 'utf8')).join('\n');
 const reduce = new Function('pako', code + '\nreturn nyaEssentials;')(

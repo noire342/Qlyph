@@ -2,7 +2,7 @@
 // Qlyph v4: Fibonacci Golden-Ratio Rectangular Architecture (BORDER=7, 100% solid integer pixels, 203 dpi ready!)
 // + Mix A+B Visible Grand Fibonacci Golden Spiral & Tile Micro-Spirals carved at 0.00% extra overhead out of the 136 pilots/tile
 // + Quantum-Gold Palette B (Gray-coded 3D Simplex [0, 1, 6, 3]) + Chiral D4 Orthogonal Frame + 2x2 Saddle Crossings.
-const BC03_BORDER=BOARD_BORDER;
+const QLYPH_BORDER=BOARD_BORDER;
 const TILE_PILOTS=136;
 // CMYK Print-Calibrated Palette (0..7 = JAB/Offset RGB cube corners; C4 = Regular Tetrahedron [0 K, 5 M, 6 Y, 3 C]):
 // C4 uses ONLY the 4 native CMYK printing inks [Obsidian K, Magenta M, Yellow Y, Cyan C] with +3 dB min distance!
@@ -265,7 +265,7 @@ function encodeModuleColor(cws,modIdx,colorMode){
 // Build complete Qlyph v4 Fibonacci Golden-Ratio grid (W x H, 100% solid integer pixels!).
 function buildOpticalGrid(pkg,l){
  const {gridIdx,cols,rows,colorMode,ldpcRate}=l;
- const B0=BC03_BORDER, P=TILE_PITCH;
+ const B0=QLYPH_BORDER, P=TILE_PITCH;
  const w=cols*P+B0*2, h=rows*P+B0*2;
  const grid=new Uint8Array(w*h).fill(9);
  const set=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)grid[y*w+x]=c;};
@@ -426,7 +426,7 @@ async function nativeRead(file,collector,progress=()=>{}){
  if(!scale||scale>32||gridIdx>=MACRO_GRIDS.length||colorMode>2)return false;
  const [cols,rows]=MACRO_GRIDS[gridIdx];
  const W=view(start).getUint32(16), H=view(start).getUint32(20);
- const gw=cols*TILE_PITCH+BC03_BORDER*2, gh=rows*TILE_PITCH+BC03_BORDER*2;
+ const gw=cols*TILE_PITCH+QLYPH_BORDER*2, gh=rows*TILE_PITCH+QLYPH_BORDER*2;
  if(W!==gw*scale||H!==gh*scale)return false;
  let header=new B(8),skip=8,avail=0,remaining=0,send=false,end=false;
  const extract=new TransformStream({transform(buf,ctrl){
@@ -466,7 +466,7 @@ async function nativeRead(file,collector,progress=()=>{}){
  for(let ty=0;ty<rows;ty++){
   for(let tx=0;tx<cols;tx++){
    const tmap=maps[ty*cols+tx], {dataU,dataV}=tmap;
-   const ox=BC03_BORDER+tx*TILE_PITCH, oy=BC03_BORDER+ty*TILE_PITCH;
+   const ox=QLYPH_BORDER+tx*TILE_PITCH, oy=QLYPH_BORDER+ty*TILE_PITCH;
    for(let m=0;m<LDPC_N;m++){
     const c=grid[(oy+dataV[m])*gw+ox+dataU[m]];
     const bR=(c>>2)&1, bG=(c>>1)&1, bB=c&1;

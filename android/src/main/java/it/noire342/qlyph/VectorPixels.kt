@@ -1,11 +1,11 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-package it.noire342.beyondcode
+package it.noire342.qlyph
 
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** Procedural geometric BeCode visual target (zero external artwork assets). */
+/** Procedural geometric Qlyph visual target (zero external artwork assets). */
 internal object ProceduralPattern {
     fun color(x: Int, y: Int, w: Int, h: Int): Int {
         val s = min(w, h)

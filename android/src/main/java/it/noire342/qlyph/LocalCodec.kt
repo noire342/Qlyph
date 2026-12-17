@@ -1,5 +1,5 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-package it.noire342.beyondcode
+package it.noire342.qlyph
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -32,7 +32,7 @@ internal object LocalCodec {
     enum class ResultKind { PNG, FILE, ENVELOPE }
     data class Result(val kind: ResultKind, val bytes: ByteArray)
 
-    private const val ORIGIN = "https://codec.beyond.invalid/"
+    private const val ORIGIN = "https://codec.qlyph.invalid/"
     private const val CHUNK = 96 * 1024
     private val sources = listOf("ldpc", "polar", "core", "codec", "nested", "dp", "raster", "dense", "grand", "ising", "bicm", "physics", "logpolar", "burst", "vision", "nano", "mobile")
 
@@ -58,8 +58,8 @@ internal object LocalCodec {
         limit: Int,
         media: String,
     ): String {
-        fun source(name: String) = context.assets.open("beyondcode/$name").bufferedReader().use { it.readText() }
-        val wasm = context.assets.open("beyondcode/brotli_wasm_bg.wasm").use {
+        fun source(name: String) = context.assets.open("qlyph/$name").bufferedReader().use { it.readText() }
+        val wasm = context.assets.open("qlyph/brotli_wasm_bg.wasm").use {
             Base64.encodeToString(it.readBytes(), Base64.NO_WRAP)
         }
         val lib = source("brotli_wasm.js")
@@ -116,7 +116,7 @@ internal object LocalCodec {
             }
             try {
                 if (!completed.await(180, TimeUnit.SECONDS) || !success) {
-                    throw IOException("Beyond Code could not process this image")
+                    throw IOException("Qlyph could not process this image")
                 }
                 return checkNotNull(result)
             } catch (_: InterruptedException) {
@@ -162,7 +162,7 @@ internal object LocalCodec {
                                 }
                             }
                         })
-                        view.postWebMessage(WebMessage("BC1", arrayOf(ports[1])), Uri.parse(ORIGIN))
+                        view.postWebMessage(WebMessage("QL1", arrayOf(ports[1])), Uri.parse(ORIGIN))
                     } catch (_: Exception) {
                         finish(false)
                     }

@@ -2,7 +2,7 @@
 
 Estensioni avanzate lato decodificatore **100% trasparenti al wire-format**: ogni simbolo Qlyph v4 (CMYK `C4`, `C8`, `B&W`, `STRIP`, `NANO`, `MACRO`, `Dense`) resta leggibile byte-per-byte senza rompere la compatibilità.
 
-## 1. Moduli Qlyph-MAX integrati (`android/src/main/assets/beyondcode/`)
+## 1. Moduli Qlyph-MAX integrati (`android/src/main/assets/qlyph/`, package Android `it.noire342.qlyph`)
 
 | Modulo | Funzionalità | Modalità attivazione |
 | --- | --- | --- |

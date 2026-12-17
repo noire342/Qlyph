@@ -1,5 +1,5 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-// Beyond Code v3 (BC03) offline studio controller.
+// Qlyph v4 offline studio controller.
 function posePhoto(base,pct=100,pitch=0,yaw=0){
  if(pct===100&&!pitch&&!yaw)return base;
  const W=base.width,H=base.height,frame=canvasOf(W,H),ctx=frame.getContext('2d',{willReadFrequently:true});
@@ -23,7 +23,7 @@ function poseSettings(){return [+$('coverSize').value,+$('pitch').value,+$('yaw'
 async function packInBrowser(file,report){
  const direct=async()=>pack(new B(await file.arrayBuffer()),file.name,report);
  if(!window.Worker||file.size<200000||file.size>32*1048576)return direct();
- const text=$('pakoScript')?.textContent,defs=$('bcLibrary')?.textContent;
+ const text=$('pakoScript')?.textContent,defs=$('qlyphLibrary')?.textContent;
  if(!text||!defs)return direct();
  const runner="self.onmessage=async e=>{try{let f=e.data,r=await pack(new Uint8Array(await f.arrayBuffer()),f.name,progress=>postMessage({progress}));postMessage({result:r},[r.body.buffer,r.stream.buffer])}catch(e){postMessage({error:e.message})}}";
  const url=URL.createObjectURL(new Blob([text,'\n;',defs,'\n;',runner],{type:'text/javascript'}));
@@ -116,13 +116,13 @@ function redraw(){
   $('chosen').textContent='Dense PNG '+l.bits+' bit/pixel';
   $('benchStat').textContent='Carrier digitale lossless '+l.w+'×'+l.h+' px · '+fmt(l.bytesPNG);
  }
- $('fileGuide').textContent=l.dual?'Il PNG da '+fmt(l.bytesPNG)+' contiene tutto il backup. Una foto legge lo strato BC03 ad alto contrasto.':
+ $('fileGuide').textContent=l.dual?'Il PNG da '+fmt(l.bytesPNG)+' contiene tutto il backup. Una foto legge lo strato Qlyph ad alto contrasto.':
   l.dense?'File sopra la soglia ottica (~100 KiB compressi): usa il PNG lossless da '+fmt(l.bytesPNG)+'.':
-  l.nano?'Micro-codice BC03-NANO con Codici Polari 5G CA-SCL List-8, Walsh-Hadamard RM(16,5) e piloti Fibonacci. Fotografia istantanea anche in B&W!':
+  l.nano?'Micro-codice Qlyph NANO con Codici Polari 5G CA-SCL List-8, Walsh-Hadamard RM(16,5) e piloti Fibonacci. Fotografia istantanea anche in B&W!':
   (isPartialName(pkg.name)?'Questa è già una copia parziale. ':'')+'Fotografabile anche da foto-di-foto, luci difficili, inclinazione 40° o angolo tagliato.';
  if(l.dual){
   $('photoStats').textContent=companion.summary+'.';
-  $('photoTip').textContent='Strato BC03 '+COLOR_NAMES[companion.board.colorMode]+' ('+companion.board.w+'×'+companion.board.h+' mod).';
+  $('photoTip').textContent='Strato Qlyph '+COLOR_NAMES[companion.board.colorMode]+' ('+companion.board.w+'×'+companion.board.h+' mod).';
  }
  $('nextLabel').textContent=l.dense&&!l.dual?'Prova il PNG':'Prova foto';
  $('artName').textContent=opt?(opt.strip?('Qlyph STRIP · '+opt.w+'×'+opt.h):opt.nano?('Qlyph NANO · '+opt.w+'×'+opt.h):('Qlyph · '+COLOR_NAMES[opt.colorMode])):'Qlyph · PNG Denso';
@@ -161,7 +161,7 @@ $('photoMode').onchange=()=>task(async()=>{
  try{
   if(budget){
    requireOk(pkg.size<=photoInputLimit,'La copia fotografica supporta archivi fino a 64 MiB.');
-   $('saveLabel').textContent='Preparazione copia BC03…';
+   $('saveLabel').textContent='Preparazione copia Qlyph…';
   }
   const next=budget?await photoCopy(pkg,await unpackOriginal(),budget,profilePref()):null;
   if(budget&&!next)throw Error('Libreria troppo grande o formato non supportato per Dual.');
@@ -170,7 +170,7 @@ $('photoMode').onchange=()=>task(async()=>{
  }finally{$('photoMode').value=String(companion?.budget||0)}
 });
 $('next').onclick=()=>{if(page==='make')switchPage('lab');else{$('blur').value=1.2;$('tilt').value=4;$('twice').checked=true;$('badLight').checked=$('cropCorner').checked=false;$('coverSize').value=100;$('pitch').value=$('yaw').value=0;$('loss').value=0;simulate();previewAdjust()}};
-$('testPng').onclick=()=>task(async()=>saveBlob(await labModel.png(),'BeCode-BC03-Prova-'+hex(pkg.id).slice(0,8)+'.png'));
+$('testPng').onclick=()=>task(async()=>saveBlob(await labModel.png(),'Qlyph-Prova-'+hex(pkg.id).slice(0,8)+'.png'));
 async function loadPayload(file,example=false){
  requireOk(file.size<=cap,'Supporto fino a 500 MiB.');
  $('saveLabel').textContent='Analisi e compressione…';await delay();
@@ -255,7 +255,7 @@ $('sampleRead').onclick=()=>task(async()=>{
 });
 $('reset').onclick=()=>{
  $('sampleRead').hidden=false;collector=new Collector();answer=null;state();msg('');
- $('scanTitle').textContent='In attesa di un’immagine';$('scanText').textContent='Trascina qui un PNG BC03 oppure una foto (o più scatti).';
+ $('scanTitle').textContent='In attesa di un’immagine';$('scanText').textContent='Trascina qui un PNG Qlyph oppure una foto (o più scatti).';
  $('details').textContent='Carica l’immagine per iniziare.';$('shot').removeAttribute('src');$('shot').hidden=true;$('scan').querySelector('svg').removeAttribute('hidden');
  if(latestURL)URL.revokeObjectURL(latestURL);latestURL='';
 };
@@ -295,8 +295,8 @@ async function ingest(files,example=false){
   answer=await c.recover();
   const partial=isPartialName(answer.name);
   $('scanTitle').textContent=partial?'Copia parziale verificata':'File identico verificato';
-  $('scanText').textContent=partial?'Recuperata la copia ottica BC03 dalla foto. Conserva il PNG originale per il backup integrale.':'Contenuto ricostruito byte per byte con SHA-256 identico.';
-  $('details').textContent=c.nano?('BC03-NANO · Polar 5G CA-SCL L='+(c.errors||1)+' · RM(16,5) verificato.'):(c.have.toLocaleString('it-IT')+' blocchi utili · '+(c.digital?(c.rejected||0)+' scartati.':c.errors+' iterazioni LDPC.'));state();
+  $('scanText').textContent=partial?'Recuperata la copia ottica Qlyph dalla foto. Conserva il PNG originale per il backup integrale.':'Contenuto ricostruito byte per byte con SHA-256 identico.';
+  $('details').textContent=c.nano?('Qlyph NANO · Polar 5G CA-SCL L='+(c.errors||1)+' · RM(16,5) verificato.'):(c.have.toLocaleString('it-IT')+' blocchi utili · '+(c.digital?(c.rejected||0)+' scartati.':c.errors+' iterazioni LDPC.'));state();
  }else{
   $('scanTitle').textContent=c.have?'Recupero parziale — aggiungi un altro scatto':'Nessun blocco leggibile';
   $('scanText').textContent=c.have?'Mancano '+(c.k-c.have)+' blocchi: carica un’altra foto da angolazione diversa per completarli!':'Inquadra almeno 3 fari circolari e assicurati che il codice sia abbastanza risoluto.';
@@ -375,7 +375,7 @@ function resetTest(){
  }
  $('badge').textContent=$('twice').checked?'Foto-di-Foto (2× JPEG)':'Foto singola (1× JPEG)';
  const b=model.copy?.board||model;
- $('dims').textContent=(model.dual?'Dual BC03 · ':b.nano?'BC03-NANO · ':'BC03 · ')+COLOR_NAMES[b.colorMode]+' · '+(b.nano?(b.w+'×'+b.h+' mod · Polar 5G'):(b.cols+'×'+b.rows+' tile'));
+ $('dims').textContent=(model.dual?'Dual Qlyph · ':b.nano?'Qlyph NANO · ':'Qlyph · ')+COLOR_NAMES[b.colorMode]+' · '+(b.nano?(b.w+'×'+b.h+' mod · Polar 5G'):(b.cols+'×'+b.rows+' tile'));
  labResult('Pronto per la prova','Il decoder riceverà solo il JPEG finale degradato.');
 }
 function simulate(){
@@ -404,7 +404,7 @@ function previewAdjust(){
  $('badge').textContent='Anteprima dei difetti';
 }
 for(let id of ['blur','tilt','twice','badLight','cropCorner','resolution','coverSize','pitch','yaw'])$(id).oninput=()=>{resetTest();sliderTimer=setTimeout(()=>{if(page==='lab'&&!busy)previewAdjust()},100)};
-$('photoSave').onclick=()=>{if(labFile)saveBlob(labFile,'BeCode-Scatto-'+($('twice').checked?2:1)+'.jpg')};
+$('photoSave').onclick=()=>{if(labFile)saveBlob(labFile,'Qlyph-Scatto-'+($('twice').checked?2:1)+'.jpg')};
 $('try').onclick=()=>task(async()=>{
  resetTest();const two=$('twice').checked;
  const opts={badLight:$('badLight').checked,cropCorner:$('cropCorner').checked};
@@ -414,7 +414,7 @@ $('try').onclick=()=>task(async()=>{
  out.width=bmp.width;out.height=bmp.height;out.getContext('2d').drawImage(bmp,0,0);bmp.close();
  $('photoSave').hidden=false;$('badge').textContent=two?'Foto-di-Foto simulata':'Foto singola simulata';
  $('dims').textContent='JPEG · '+out.width+' × '+out.height+' px';
- const c=new Collector();labResult('Decodifica BC03…','Unmixing locale 3×3, Wiener semi-blind e QC-LDPC.');await delay();
+ const c=new Collector();labResult('Decodifica Qlyph…','Unmixing locale 3×3, Wiener semi-blind e QC-LDPC.');await delay();
  const t0=performance.now();
  const res=await scanFile(labFile,c,()=>{});
  const ms=Math.round(performance.now()-t0);
@@ -426,7 +426,7 @@ $('try').onclick=()=>task(async()=>{
  const rec=await c.recover(), original=labModel.copy?.file||await unpackOriginal();
  requireOk(original.length===rec.file.length&&original.every((v,i)=>rec.file[i]===v),'Confronto fallito');
  labResult(isPartialName(rec.name)?'Copia parziale identica, byte per byte':'File identico, byte per byte!',
-  c.nano?('BC03-NANO '+res.grid+'×'+res.grid+' · Polar 5G CA-SCL L='+(res.polarList||1)+(res.deblurred?' · Wiener 3×3':'')+' · '+ms+' ms.'):
+  c.nano?('Qlyph NANO '+res.grid+'×'+res.grid+' · Polar 5G CA-SCL L='+(res.polarList||1)+(res.deblurred?' · Wiener 3×3':'')+' · '+ms+' ms.'):
   (c.have+' blocchi utili · '+res.anchors+' ancore · '+res.deblurred+' con Wiener/Turbo · '+ms+' ms.'),true);
 });
 $('poseCase').onclick=()=>{$('resolution').value='1440';$('blur').value=0.5;$('tilt').value=-172;$('twice').checked=true;$('badLight').checked=$('cropCorner').checked=false;$('coverSize').value=42;$('pitch').value=40;$('yaw').value=38;$('coverSize').closest('details').open=true;simulate();previewAdjust()};

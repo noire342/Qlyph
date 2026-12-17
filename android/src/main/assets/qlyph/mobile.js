@@ -37,7 +37,7 @@
   return ['png',new B(await png.arrayBuffer())]
  }
  addEventListener('message',function open(e){
-  if(e.data!=='BC1'||e.ports.length!==1)return;
+  if(e.data!=='QL1'||e.ports.length!==1)return;
   removeEventListener('message',open);
   const port=e.ports[0];
   let input=new B(inputSize),pos=0,output=null,sent=0;

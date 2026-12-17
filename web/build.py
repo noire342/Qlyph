@@ -5,7 +5,7 @@ import argparse
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'android/src/main/assets'
-SRC = ASSETS / 'beyondcode'
+SRC = ASSETS / 'qlyph'
 WEB = ROOT / 'web'
 SOURCES = ('ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'raster', 'dense',
            'grand', 'ising', 'bicm', 'physics', 'logpolar', 'burst', 'vision', 'nano')
@@ -30,7 +30,7 @@ def build():
     return '\n'.join([
         read(WEB / 'index.template.html'),
         '<script id="pakoScript">', read(SRC / 'pako_deflate.min.js'), '</script>',
-        '<script id="bcLibrary">', prefix, *opts,
+        '<script id="qlyphLibrary">', prefix, *opts,
         read(WEB / 'essentials.js'), read(WEB / 'dual.js'), '</script>',
         '<script>', read(WEB / 'studio.js'), '</script>',
         '<!--', *notices, '-->',

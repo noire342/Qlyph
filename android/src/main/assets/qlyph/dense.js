@@ -1,7 +1,7 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
 // Static Dense PNG (RGB8 / RGB16) & High-Contrast Dual carrier.
-// No external artwork required: uses a crisp architectural BeCode geometric pattern
-// (or the BC03 optical raster directly in Dual mode).
+// No external artwork required: uses a crisp architectural Qlyph geometric pattern
+// (or the Qlyph optical raster directly in Dual mode).
 const headerCount=n=>Math.max(3,Math.ceil(n/233));
 const DENSE_MAGIC=0x42435304;
 function balancedSlot(id,n,headers){

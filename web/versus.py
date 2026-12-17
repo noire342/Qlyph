@@ -30,11 +30,11 @@ from build import build
 from check import browser
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / 'android/src/main/assets/beyondcode'
+ASSETS = ROOT / 'android/src/main/assets/qlyph'
 
 PAYLOADS = [
     ('ean', '8001234567890'),
-    ('url', 'https://github.com/noire342/beyond-code'),
+    ('url', 'https://github.com/noire342/qlyph'),
     ('json', '{"t":"robot","id":"AGV-7","zone":"B4"}'),
 ]
 

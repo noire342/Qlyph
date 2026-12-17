@@ -1,5 +1,5 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
-package it.noire342.beyondcode
+package it.noire342.qlyph
 
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -12,11 +12,11 @@ import java.io.OutputStream
 import java.util.concurrent.locks.ReentrantLock
 
 /**
- * Single-image, offline high-density optical (BC03) & dense archive transport.
+ * Single-image, offline high-density optical (Qlyph) & dense archive transport.
  * Calls are blocking and must be made on a worker thread. The caller owns both
  * streams and validates restored bytes before applying them.
  */
-object BeyondCode {
+object Qlyph {
     private val processLock = ReentrantLock(true)
 
     private fun limit(): Int = minOf(MAX_BYTES.toLong(), Runtime.getRuntime().maxMemory() / 3).toInt()
@@ -37,7 +37,7 @@ object BeyondCode {
     }
 
     /**
-     * Returns true when encoded as a photographable BC03 optical code, false for
+     * Returns true when encoded as a photographable Qlyph optical code, false for
      * a dense digital PNG. Use nativeOnly for a pure digital copy with no WebView.
      */
     fun encode(
@@ -86,7 +86,7 @@ object BeyondCode {
                 head.intAt(0) == 0x89504e47.toInt() -> "image/png"
                 head.intAt(0) ushr 8 == 0xffd8ff -> "image/jpeg"
                 head.intAt(0) == 0x52494646 && head.intAt(8) == 0x57454250 -> "image/webp"
-                else -> throw IOException("Unsupported Beyond Code image")
+                else -> throw IOException("Unsupported Qlyph image")
             }
             val bytes = readBounded(source, minOf(limit, 40 * MIB))
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

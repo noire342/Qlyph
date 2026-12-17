@@ -35,16 +35,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Check notices and build portable BC03 studio
+      - name: Check notices and build portable Qlyph studio
         run: |
-          cmp LICENSE android/src/main/assets/licenses/Beyond-Code-Apache-2.0.txt
-          cmp NOTICE android/src/main/assets/licenses/Beyond-Code-NOTICE.txt
+          cmp LICENSE android/src/main/assets/licenses/Qlyph-Apache-2.0.txt
+          cmp NOTICE android/src/main/assets/licenses/Qlyph-NOTICE.txt
           python3 web/build.py
-      - name: Run 17 BC03 round-trip, photo-of-photo, aged/torn and multi-shot tests
+      - name: Run Qlyph round-trip, photo-of-photo, aged/torn and multi-shot tests
         run: python3 web/check.py --full
       - name: Check partial archives, High-Contrast Dual and Studio UI
         run: |
           node --test web/essentials.test.cjs
           python3 web/check_dual.py --full --ui
-      - name: Run BC03 vs QR/JAB benchmark
+      - name: Run Qlyph vs QR/JAB benchmark
         run: python3 web/benchmark.py

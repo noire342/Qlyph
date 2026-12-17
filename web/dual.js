@@ -1,6 +1,6 @@
 // Copyright 2026 noire342. SPDX-License-Identifier: Apache-2.0
 // Two independent archives, one high-contrast RGB raster (no paintings!).
-// The visible 4 MSBs (RGB8) or 3 MSBs (RGB16) carry a crisp BC03 optical code;
+// The visible 4 MSBs (RGB8) or 3 MSBs (RGB16) carry a crisp Qlyph optical code;
 // the low bits carry the complete lossless digital archive up to 500 MiB.
 const isPartialName=name=>/^Nyanime-PARZIALE-[0-9a-f]{64}\.nyabk$/i.test(name);
 function dualLayout(p,rate,board){

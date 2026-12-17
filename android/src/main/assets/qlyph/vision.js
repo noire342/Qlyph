@@ -449,7 +449,7 @@ function detectFrameQuads(Y,S,W,H){
 // =========================================================================
 function readFormatOnQuad(Y,W,H,quadObj,candGridIdx){
  const [cols,rows]=MACRO_GRIDS[candGridIdx];
- const gw=cols*TILE_PITCH+BC03_BORDER*2, gh=rows*TILE_PITCH+BC03_BORDER*2;
+ const gw=cols*TILE_PITCH+QLYPH_BORDER*2, gh=rows*TILE_PITCH+QLYPH_BORDER*2;
  const FC=1.85, Dw=gw-2*FC, Dh=gh-2*FC;
  const fStep=Math.min(2.0,(Math.min(gw,gh)-16.0)/24), fSpan=24*fStep;
  const fStartX=(gw-fSpan)*0.5, fStartY=(gh-fSpan)*0.5;
@@ -554,7 +554,7 @@ function snapAnchor(Y,W,H,proj,mx,my,Dw,Dh,searchRad=0.85){
 }
 // Golden-Spiral Super-Bullseye: scores D4 orientation & sub-pixel locks the Golden Eye + Golden-Section dividers!
 function measureGoldenSpiralScore(Y,W,H,proj,hit){
- const {cols,rows,Dw,Dh}=hit, b=BC03_BORDER, dw=cols*TILE_PITCH, dh=rows*TILE_PITCH, FC=1.85;
+ const {cols,rows,Dw,Dh}=hit, b=QLYPH_BORDER, dw=cols*TILE_PITCH, dh=rows*TILE_PITCH, FC=1.85;
  if(cols<2)return 0.5;
  const x1=Math.round(dw*0.618034), y1=Math.round(dh*0.618034);
  const x2=Math.round(dw*0.854102), y2=Math.round(dh*0.381966);
@@ -585,7 +585,7 @@ function measureGoldenSpiralScore(Y,W,H,proj,hit){
  return tot?good/tot:0;
 }
 function snapGoldenSpiralGuides(Y,W,H,proj,board,snapped){
- const {cols,rows,Dw,Dh}=board, b=BC03_BORDER, dw=cols*TILE_PITCH, dh=rows*TILE_PITCH, FC=1.85;
+ const {cols,rows,Dw,Dh}=board, b=QLYPH_BORDER, dw=cols*TILE_PITCH, dh=rows*TILE_PITCH, FC=1.85;
  if(cols<2)return;
  const x1=Math.round(dw*0.618034), y1=Math.round(dh*0.618034);
  const snap1D=(gx,gy,dirX,dirY)=>{
@@ -611,7 +611,7 @@ function snapGoldenSpiralGuides(Y,W,H,proj,board,snapped){
 }
 function findMacroBoards(Y,W,H,frameQuads){
  const anchorCheck=(hit)=>{
-  const {gw,gh,Dw,Dh,cols,rows}=hit, b=BC03_BORDER;
+  const {gw,gh,Dw,Dh,cols,rows}=hit, b=QLYPH_BORDER;
   const pts=[[b,b],[gw-b,b],[gw-b,gh-b],[b,gh-b]];
   if(cols>=2){
    const mx1=Math.floor(cols/2), my1=Math.max(1,Math.floor(rows/2));
@@ -633,8 +633,8 @@ function findMacroBoards(Y,W,H,frameQuads){
   const estAreaMods=q.thickness>0?q.area/((q.thickness/1.7)*(q.thickness/1.7)):0;
   const gOrder=Array.from({length:MACRO_GRIDS.length},(_,i)=>i).sort((a,b)=>{
    const [ca,ra]=MACRO_GRIDS[a], [cb,rb]=MACRO_GRIDS[b];
-   const aa=(ca*TILE_PITCH+BC03_BORDER*2)*(ra*TILE_PITCH+BC03_BORDER*2);
-   const ab=(cb*TILE_PITCH+BC03_BORDER*2)*(rb*TILE_PITCH+BC03_BORDER*2);
+   const aa=(ca*TILE_PITCH+QLYPH_BORDER*2)*(ra*TILE_PITCH+QLYPH_BORDER*2);
+   const ab=(cb*TILE_PITCH+QLYPH_BORDER*2)*(rb*TILE_PITCH+QLYPH_BORDER*2);
    if(estAreaMods>900)return Math.abs(Math.log(aa/estAreaMods))-Math.abs(Math.log(ab/estAreaMods));
    return a-b;
   });
@@ -665,7 +665,7 @@ function buildAnchorMesh(Y,W,H,board){
   const snapped=[];
   for(let i=0;i<4;i++)snapped.push({u:(fCoords[i][0]-FC)/Dw,v:(fCoords[i][1]-FC)/Dh,x:quad[i].x,y:quad[i].y,w:6});
   for(let ty=0;ty<=rows;ty++)for(let tx=0;tx<=cols;tx++){
-   const mx=BC03_BORDER+tx*TILE_PITCH, my=BC03_BORDER+ty*TILE_PITCH;
+   const mx=QLYPH_BORDER+tx*TILE_PITCH, my=QLYPH_BORDER+ty*TILE_PITCH;
    const hit=snapAnchor(Y,W,H,proj,mx,my,Dw,Dh,0.85);
    if(hit){
     snapGrid[ty][tx]=hit;
@@ -689,7 +689,7 @@ function buildAnchorMesh(Y,W,H,board){
  const nodes=Array.from({length:rows+1},()=>new Array(cols+1));
  let matched=0;
  for(let ty=0;ty<=rows;ty++)for(let tx=0;tx<=cols;tx++){
-  const mx=BC03_BORDER+tx*TILE_PITCH, my=BC03_BORDER+ty*TILE_PITCH;
+  const mx=QLYPH_BORDER+tx*TILE_PITCH, my=QLYPH_BORDER+ty*TILE_PITCH;
   const pred=proj((mx-FC)/Dw,(my-FC)/Dh);
   let hit=snapGrid[ty][tx];
   const stepPt=proj((mx+1-FC)/Dw,(my-FC)/Dh);
@@ -912,7 +912,7 @@ function turboEqualizeDecode(obsPlanes,initPlanes,colorMode,ldpcRate,N,PAD,tmap)
   }
   if(allOk){
    const dv=view(buf);
-   if(dv.getUint32(6)===bc03TileCrc(buf,colorMode,ldpcRate)){
+   if(dv.getUint32(6)===qlyphTileCrc(buf,colorMode,ldpcRate)){
     const shortId=dv.getUint16(0), slot=dv.getUint16(2), k=dv.getUint16(4);
     const symSize=tileSymSize(colorMode,ldpcRate);
     if(k>=1&&k<=1024&&slot<4*k+32&&Math.floor(slot/stripes(k))-groupLen(k,slot%stripes(k))<192){

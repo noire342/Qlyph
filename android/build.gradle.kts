@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "it.noire342.beyondcode"
+    namespace = "it.noire342.qlyph"
     compileSdk = 37
     defaultConfig {
         minSdk = 26

@@ -246,9 +246,9 @@ dialog .iconbtn{background:#f2f2f7;border-radius:999px}
   <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="#070a12" stroke-width="4.4" stroke-linecap="round"/>
   <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="url(#qgSpiral)" stroke-width="2.4" stroke-linecap="round"/>
   <circle cx="29.1" cy="27.1" r="1.7" fill="#ffd60a"/>
-</svg>Qlyph <span class="verpill">v4 · MAX</span></div>
+</svg>Qlyph <span class="verpill">Studio</span></div>
 <nav aria-label="Strumenti"><button data-page="make" class="active"><i data-i="create"></i>Crea</button><button data-page="read"><i data-i="scan"></i>Ripristina</button><button data-page="lab"><i data-i="lab"></i>Prova</button></nav><span class="offline">Qlyph · Offline</span></div></header>
-<main><div class="intro"><div><h1 id="title">Qlyph · Il codice ottico universale.</h1><p id="subtitle">Auto-scaling 27×11 / 17×17 → 748×748 · Spirale Aurea Super-Bullseye, Tetraedro CMYK (+3 dB), Cornice Chirale D4 &amp; Anti-Quishing ECDSA P-256.</p></div><button class="help" id="help"><i data-i="help"></i>Come funziona</button></div>
+<main><div class="intro"><div><h1 id="title">Qlyph · Il codice ottico universale.</h1><p id="subtitle">Auto-scaling 27×11 / 17×17 → 748×748 · Spirale Aurea Super-Bullseye, Tetraedro CMYK (+3 dB), Cornice Chirale D4 &amp; Anti-Quishing ECDSA P-256.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="help" href="Qlyph-Lab.html" style="text-decoration:none;font-weight:600">Qlyph Lab ↗</a><button class="help" id="help"><i data-i="help"></i>Come funziona</button></div></div>
 <div class="studio">
 <section class="settings">
 <div class="stack" id="makePanel">
@@ -310,9 +310,9 @@ dialog .iconbtn{background:#f2f2f7;border-radius:999px}
 <div class="caption" id="caption"><div><h2 id="artName">Qlyph Ottico</h2><small id="dims"></small></div><button id="next"><i data-i="lab"></i><span id="nextLabel">Prova foto</span></button></div></section>
 </div>
 <p id="feedback" aria-live="polite" hidden></p>
-<footer><span><b>Qlyph v4</b> · STRIP 27×11 · NANO 17×17..37×37 · MACRO 60×60..750×612 · Dense 500 MiB</span><span>100% locale · Spirale Aurea · Tetraedro CMYK · Polar + QC-LDPC + Qlyph-MAX</span></footer>
+<footer><span><b>Qlyph</b> · STRIP 27×11 · NANO 17×17..37×37 · MACRO 60×60..750×612 · Dense 500 MiB</span><span>100% locale · Spirale Aurea · Tetraedro CMYK · Polar + QC-LDPC + rANS + Stream</span></footer>
 </main>
-<dialog id="guide"><div class="between"><h2>Come funziona Qlyph v4</h2><button class="iconbtn" id="close" aria-label="Chiudi"><i data-i="close"></i></button></div>
+<dialog id="guide"><div class="between"><h2>Come funziona Qlyph</h2><button class="iconbtn" id="close" aria-label="Chiudi"><i data-i="close"></i></button></div>
 <p><b>Auto-Scaling Universale (da 13 cifre a 500 MiB).</b> Qlyph adatta automaticamente geometria e codifica: per EAN-13, GS1 Digital Link, URL, Wi-Fi e tag Robot/AI genera <b>Qlyph STRIP</b> (<code>27×11</code> / <code>47×11</code>) o <b>Qlyph NANO</b> (<code>17×17</code>..<code>37×37</code>) con <b>Codici Polari CA-SCL L=1→8 + ORBGRAND</b> e coset chirale <b>RM(16,5)</b>.</p>
 <p><b>Spirale Aurea Super-Bullseye &amp; Tetraedro CMYK (+3 dB).</b> Niente cerchi da QR o blocchi da JAB: i piloti scolpiscono la Grande Spirale di Fibonacci in Bianco Puro e guidano allineamento sub-pixel, ordine dei bit, fallback Log-Polar senza cornice e Super-Risoluzione Burst multi-scatto. `C4` sfrutta il tetraedro regolare CMYK (`K, M, Y, C`) per stampa pulita ad alto margine.</p>
 <p><b>Sicurezza ECDSA / HMAC &amp; Dual 500 MiB.</b> Supporto WebCrypto per firme anti-quishing <code>ECDSA P-256</code> / <code>HMAC-SHA256</code> con varint `LEB128`, flag `HAS_EXP`/`HAS_NONCE` e contenitore lossless `Dense` fino a 500 MiB (testato a 64 MiB su Node).</p>

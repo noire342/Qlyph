@@ -7,8 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'android/src/main/assets'
 SRC = ASSETS / 'qlyph'
 WEB = ROOT / 'web'
-SOURCES = ('ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'raster', 'dense',
-           'grand', 'ising', 'bicm', 'physics', 'logpolar', 'burst', 'vision', 'nano')
+SOURCES = ('ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'raster',
+           'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'logpolar',
+           'spiralradar', 'burst', 'qstream', 'vision', 'nano')
 
 
 def read(path):

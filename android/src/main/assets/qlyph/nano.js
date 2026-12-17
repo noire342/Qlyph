@@ -321,6 +321,17 @@ async function packQuickText(text,authOpts=null){
    }
   }catch{}
  }
+ // Qlyph-ULTRA #3: rANS + shared static micro-model. Wins on short URL/JSON/GS1/UUID where
+ // Deflate has no history. Lossless for any input; model rebuilt identically on both sides.
+ if(rawUtf8.length>=6&&typeof ransMicroEncode==='function'){
+  try{
+   const r=ransMicroEncode(rawUtf8);
+   if(r.length<=232){
+    const b=new B(2+r.length); b[0]=4; b[1]=r.length; b.set(r,2);
+    cands.push({body:b,mode:0,label:'Testo rANS · modello condiviso'});
+   }
+  }catch{}
+ }
  cands.sort((a,b)=>a.body.length-b.body.length);
  if(cands.length&&cands[0].body.length<=234){
   const best=cands[0];
@@ -358,6 +369,12 @@ async function unpackQuickPayload(buf){
   const text=NANO_PREFIXES[pi]+dec.decode(buf.subarray(2,2+len));
   const file=enc.encode(text);
   return {file,text,name:'testo-qlyph.txt',digest:await sha(file),quick:true,kind:pi===6?'GS1 Digital Link':pi===7?'Robot / AI JSON':pi<3?'URL':'URI / Wi-Fi',domain:QlyphAuth.extractDomain(text)};
+ }
+ if(tag===4){
+  const len=buf[1]; requireOk(2+len<=buf.length,'rANS Qlyph non valido');
+  const file=ransMicroDecode(buf.subarray(2,2+len),65536);
+  const text=dec.decode(file);
+  return {file,text,name:'testo-qlyph.txt',digest:await sha(file),quick:true,kind:'Testo/URL rANS · modello condiviso',domain:QlyphAuth.extractDomain(text)};
  }
  if(tag===2||tag===3){
   const len=buf[1]; requireOk(2+len<=buf.length,'Testo Qlyph non valido');

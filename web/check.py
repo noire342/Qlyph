@@ -42,12 +42,15 @@ window.addEventListener('load', async () => {
             const ean = '8001234567890', url = 'https://github.com/noire342/qlyph';
             const gs1 = 'https://id.gs1.org/01/08001234567890';
             const bot = '{"t":"robot","id":"AGV-7","zone":"B4"}';
+            const longUrl = 'https://example.invalid/lot/9XK7-Q2M8-Z4P1-W6N3?k=V8R5T1Y9';
             const pEan = await packQuickText(ean), mEan = optical(pEan, layout(pEan, null, 'auto'));
             const pGs1 = await packQuickText(gs1), mGs1 = optical(pGs1, layout(pGs1, null, 'auto'));
             const pUrl = await packQuickText(url), mUrl = optical(pUrl, layout(pUrl, null, 'auto'));
             const pBot = await packQuickText(bot), mBot = optical(pBot, layout(pBot, null, 'auto'));
+            const pLong = await packQuickText(longUrl), mLong = optical(pLong, layout(pLong, null, 'auto'));
             if (mEan.w !== 17 || mEan.colorMode !== 0) throw Error('EAN-13 expected 17x17 B&W');
-            if (mGs1.w !== 17) throw Error('GS1 expected 17x17');
+            if (mGs1.w !== 17 || mUrl.w !== 17 || mBot.w !== 17) throw Error('GS1/rANS URL/JSON expected 17x17');
+            if (mLong.w !== 21) throw Error('Long URL expected 21x21, got ' + mLong.w);
             stage = 'N1 EAN-13 17x17 B&W lossless';
             await verify(await mEan.png(), enc.encode(ean));
             stage = 'N2 EAN-13 17x17 B&W blur 5px 2xJPEG';
@@ -56,18 +59,21 @@ window.addEventListener('load', async () => {
             await verify(await captureSeries(mEan, 1280, -172, 0.8, true, {}, 42, 40, 38), enc.encode(ean));
             stage = 'N4 GS1 Supermarket 17x17 photo-of-photo';
             await verify(await captureSeries(mGs1, 960, 8, 1.8, true, {badLight: true}, 100, 0, 0), enc.encode(gs1));
-            stage = 'N5 URL 21x21 C4 cropped corner (5-gon frame!)';
-            await verify(await captureSeries(mUrl, 1200, 5, 1.2, true, {cropCorner: true}, 100, 0, 0), enc.encode(url));
-            stage = 'N6 Robot/AI JSON 21x21 C4 2xJPEG';
+            stage = 'N5 Long URL 21x21 cropped corner (5-gon frame!)';
+            await verify(await captureSeries(mLong, 1200, 5, 1.2, true, {cropCorner: true}, 100, 0, 0), enc.encode(longUrl));
+            stage = 'N6 Robot/AI JSON 17x17 C4 (rANS 0x04) 2xJPEG';
             await verify(await captureSeries(mBot, 1080, -9, 2.2, true, {}, 100, 0, 0), enc.encode(bot));
-            // N7 Qlyph STRIP (27x11 B&W EAN-13 & 47x11 C4 URL) photo-of-photo!
+            // N7 Qlyph STRIP (27x11 B&W EAN-13, 27x11 rANS URL & 47x11 Long URL) photo-of-photo!
             const mStripBw = optical(pEan, layout(pEan, null, 'auto', 'auto', false, 'strip'));
             const mStripUrl = optical(pUrl, layout(pUrl, null, 'auto', 'auto', false, 'strip'));
-            if (mStripBw.w !== 27 || mStripBw.h !== 11 || mStripUrl.w !== 47 || mStripUrl.h !== 11) throw Error('strip dims');
+            const mStripLong = optical(pLong, layout(pLong, null, 'auto', 'auto', false, 'strip'));
+            if (mStripBw.w !== 27 || mStripBw.h !== 11 || mStripUrl.w !== 27 || mStripUrl.h !== 11 || mStripLong.w !== 47 || mStripLong.h !== 11) throw Error('strip dims');
             stage = 'N7a Qlyph STRIP 27x11 B&W EAN-13 photo-of-photo';
             await verify(await captureSeries(mStripBw, 1080, 6, 1.8, true, {}, 100, 0, 0), enc.encode(ean));
-            stage = 'N7b Qlyph STRIP 47x11 C4 URL photo-of-photo';
+            stage = 'N7b Qlyph STRIP 27x11 rANS URL photo-of-photo';
             await verify(await captureSeries(mStripUrl, 1280, -5, 1.4, true, {badLight: true}, 100, 0, 0), enc.encode(url));
+            stage = 'N7c Qlyph STRIP 47x11 Long URL photo-of-photo';
+            await verify(await captureSeries(mStripLong, 1280, 4, 1.4, true, {}, 100, 0, 0), enc.encode(longUrl));
             // N8 Quantum-inspired Coherent Soft-LLR Multi-Shot Fusion: two individually unreadable shots fused in LLR space!
             stage = 'N8 Nano Soft-LLR coherent multi-shot fusion';
             {
@@ -91,7 +97,7 @@ window.addEventListener('load', async () => {
                 ++done;
             }
             // N9 Mirror / Selfie (Horizontal Flip + 90-deg Rotation -> full Dihedral D4 verification on Quantum-Gold Nano!)
-            stage = 'N9 Nano 21x21 C4 Mirror/Selfie + 90deg D4';
+            stage = 'N9 Nano 17x17 rANS URL Mirror/Selfie + 90deg D4';
             {
                 const w = 960, srcC = canvasOf(w, w), flipC = canvasOf(w, w);
                 mUrl.paint(srcC);
@@ -322,7 +328,7 @@ def main():
     parser.add_argument("--full", action="store_true", help="Run all 10 switchable bad-photo/photo-of-photo torture tests (S1-S10).")
     args = parser.parse_args()
     count = 10 if args.full else 4
-    expected = 16 + 3 + count + 5 + 2
+    expected = 17 + 3 + count + 5 + 2
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
         root = Path(scratch)
         test = root / "roundtrip.html"

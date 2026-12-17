@@ -753,6 +753,7 @@ function sampleTileRgb(rgba,W,H,tileQuad,subShiftU=0,subShiftV=0,multiSample=tru
  return {buf,swatches,N,PAD,pxPerMod};
 }
 function unmixTile(sampled,colorMode){
+ if(typeof V5_HOOK!=='undefined'&&V5_HOOK)return unmixTileV5(sampled,colorMode,V5_HOOK);
  const {buf,swatches,N,PAD}=sampled;
  const M=N*N;
  const uR=new Float32Array(M), uG=new Float32Array(M), uB=new Float32Array(M);
@@ -820,6 +821,18 @@ function measurePilotStats(planes,colorMode,N,PAD,tmap){
 }
 function logAdd(a,b){return a>b?a+Math.log1p(Math.exp(b-a)):b+Math.log1p(Math.exp(a-b))}
 function demapTileLlrs(planes,stats,colorMode,N,PAD,tmap){
+ const llrs=_demapTileLlrsCore(planes,stats,colorMode,N,PAD,tmap);
+ // Gate repetition-ext fusion to clean channels: outermost ext modules are blur-vulnerable,
+ // so under heavy ISI we skip them (v5 falls back to v4-equivalent -> never regresses).
+ if(typeof V5_HOOK!=='undefined'&&V5_HOOK&&tmap===V5_HOOK&&(stats.vR+stats.vG+stats.vB)/3<0.15){
+  const nCw=colorMode+1,scl=2/Math.max(0.06,(stats.vR+stats.vG+stats.vB)/3);
+  for(let j=0;j<LDPC_EXT;j++){const m=LDPC_N+j,k=(tmap.dataV[m]+PAD)*N+(tmap.dataU[m]+PAD);
+   const v=colorMode===1?(planes.uG[k]+planes.uB[k])*0.5:(planes.uR[k]+planes.uG[k]+planes.uB[k])/3;
+   llrs[j%nCw][EXT_POS[j]]+=v*scl;}
+ }
+ return llrs;
+}
+function _demapTileLlrsCore(planes,stats,colorMode,N,PAD,tmap){
  const {uR,uG,uB}=planes, {dataU,dataV}=tmap;
  const sR=2/stats.vR, sG=2/stats.vG, sB=2/stats.vB;
  const nCw=colorMode+1;
@@ -1144,6 +1157,11 @@ async function scanPixels(img,collector,progress=()=>{},opts={}){
    if(isComplete())break;
   }
   QLYPH_EXTREME_MODE=false;
+ }
+ // Pass 5 (last resort): Spiral Radar 3D cylinder unwarp & directional motion-blur deconvolution.
+ if(!isComplete()&&!opts._radarPass&&typeof scanPixelsRadar==='function'){
+  const rad=await scanPixelsRadar(img,collector,progress,{...opts,_radarPass:true});
+  if(rad&&rad.found>res.found)res={...res,...rad};
  }
  progress(1);
  return {marks:totalMarks,...res};

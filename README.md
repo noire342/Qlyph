@@ -1,13 +1,13 @@
-# Qlyph v4 (`CMYK Fibonacci Spiral` · `STRIP` · `NANO` · `MACRO`)
+# Qlyph (`CMYK Fibonacci Spiral` · `STRIP` · `NANO` · `MACRO` · `Stream`)
 
-**Qlyph** is an open, self-adapting optical code architecture combining four concrete engineering ideas:
+**Qlyph** is an open, self-adapting optical code architecture combining four core engineering pillars:
 
 1. **Spirale Aurea Funzionale (`0%` Overhead — Super-Bullseye, Ordinamento Dati & Piloti):** instead of QR/Aztec concentric bullseyes, the `136` channel-estimation pilots per `46×46` tile carve a high-contrast **Pure White (`#F8FAFE`) + Obsidian** **Fibonacci Golden Spiral & nested Golden-Section rectangles** that physically guide: (a) sub-pixel internal homography snapping & $D_4$ disambiguation (`snapGoldenSpiralGuides`, `measureGoldenSpiralScore`), (b) **Golden-Eye outward spiral ordering** of `LDPC`/`Polar` data bits (`raster.js`, `nano.js`), and (c) 2D Wiener MMSE & Huber-IRLS noise estimation.
 2. **CMYK-Calibrated JAB-Class Constellations (`C4` Regular Tetrahedron +3 dB & `C8`):** `C4` uses purely the **4 native CMYK printing inks `[K, M, Y, C]` = `[0, 5, 6, 3]`** sitting on the maximal equilateral tetrahedron inside RGB (`|\det| = 2`, minimum Euclidean distance squared `d_min^2 = 8` vs `4` → **pure +3.0 dB gain!** while keeping Pure White `#F8FAFE` exclusive to the Golden Spiral!). `C8` provides 8 CMYK+RGB print/camera vertices (`3 b/m`).
 3. **Dual-Regime Soft-Decision FEC:** **Polar CA-SCL (`L = 1 → L = 8`) + CRC-16** with **$D_4$-chiral `RM(16,5)` coset `0x0b24`** on short blocklengths (`N = 128..2048`), paired with **IEEE 802.11n/ac (Wi-Fi)-class QC-LDPC (`N = 1944, Z = 81, nb = 24`, girth ≥ 6)** + outer **GF(256) Cauchy MDS** (striped in `G = 48` groups, 2D coprime Golden-Stride interleaving) on multi-KiB tiles.
 4. **Chiral $D_4$ Frame & Native Anti-Quishing (`Qlyph-AUTH`):** breaks all 8 symmetries of $D_4$, survives a torn 4th corner via 5-gon straight-edge intersection, and supports WebCrypto `ECDSA P-256` / `HMAC-SHA256` with domain separation, explicit `flags` (`HAS_EXP`, `HAS_NONCE`), and `LEB128` varint payload lengths.
 
-A single portable offline HTML studio ([Qlyph.html](dist/Qlyph.html), **~1.7 MiB**) implements the encoder, decoder, Qlyph-MAX advanced recovery decoders, and synthetic photo-of-photo simulator locally in the browser.
+A portable offline studio ([Qlyph.html](dist/Qlyph.html), ~**1.83 MiB**) and interactive optical laboratory ([Qlyph-Lab.html](dist/Qlyph-Lab.html), ~**409 KiB**) implement the full Qlyph encoder, unified soft/physical decoder, Superposition, Spiral Radar 3D, rANS micro-model, D6 checkerboard lattice, Stream Fountain+Vernier, and synthetic camera simulator locally in the browser.
 
 ---
 
@@ -77,7 +77,7 @@ Comparing total symbol areas without normalizing for payload bytes, error-correc
 
 > **Honest Scope:** The automated tests below validate synthetic end-to-end recoveries (`captureSeries` double JPEG 4:2:0, perspective, blur, sepia aging, mirror/selfie, burst occlusions, low-`px/mod`) against Qlyph's own encoder→decoder. A **real third-party head-to-head against QR Code decoded by ZBar** on identical synthetic degradations is now included (`web/versus.py`, results below). Still outstanding: physical 203/300 dpi prints photographed with multiple phones, and comparisons against `libdmtx` / `jabcode` on identical *printed* targets.
 
-- **`web/check.py --full` (`36 / 36` PASS):** `STRIP` `27×11` (horizontal & 90° vertical) & `47×11` C4 + shadow; `NANO` `17×17..37×37` incl. **low-resolution `8 & 12 px/mod` shelf-distance + Mirror/Selfie $D_4$ (`N12`)** and **`N13` 180°/270° $D_4$ rotation** (completing the 0/90/180/270 set), `5.0 px` blur @ `56 px/mod`, `40°+38°` tilt at `42%` frame, `20%` cropped corner 5-gon, **Variance-Weighted Soft-LLR Multi-Shot Combining**, **ECDSA P-256 & HMAC + varint >255 B + tamper, `HAS_EXP`/`HAS_NONCE` & unknown-key (`untrusted_key`) rejection (`N10`)**; `MACRO` lossless + `S1–S15` (incl. sepia 38% + coffee stain + 18% torn corner, multi-photo fusion, Macro Mirror/Selfie $D_4$, **`S14` 30% horizontal band burst**, **`S15` 30% compact circular stain**); Dense `160 KiB` & `1 MiB`.
+- **`web/check.py --full` (`37 / 37` PASS):** `STRIP` `27×11` (EAN-13 B&W horizontal & 90° vertical + **`rANS` URL**), `47×11` Long URL + shadow; `NANO` `17×17..37×37` incl. **low-resolution `8 & 12 px/mod` shelf-distance + Mirror/Selfie $D_4$ (`N12`)** and **`N13` 180°/270° $D_4$ rotation** (completing the 0/90/180/270 set), `5.0 px` blur @ `56 px/mod`, `40°+38°` tilt at `42%` frame, `20%` cropped corner 5-gon, **Variance-Weighted Soft-LLR Multi-Shot Combining**, **ECDSA P-256 & HMAC + varint >255 B + tamper, `HAS_EXP`/`HAS_NONCE` & unknown-key (`untrusted_key`) rejection (`N10`)**; `MACRO` lossless + `S1–S15` (incl. sepia 38% + coffee stain + 18% torn corner, multi-photo fusion, Macro Mirror/Selfie $D_4$, **`S14` 30% horizontal band burst**, **`S15` 30% compact circular stain**); Dense `160 KiB` & `1 MiB`.
 - **`web/check_dual.py --full --ui` (`7 / 7` PASS):** High-Contrast Dual (`94.1%` Michelson contrast) + Studio UI.
 - **`web/benchmark.py` (`13 / 13` PASS):** `27×11` (`40 px/mod`), `17×17` (`56 px/mod`), `21×21` (`51 px/mod`), `152×106` (`9.5 px/mod`), `244×152` (`7.4 px/mod`), `428×290` (`5.6 px/mod`), `612×382` (`5.2 px/mod`), `750×612` (`4.8 px/mod`).
 - **`web/vectors.py` (`9` conformance vectors, all round-trip verified):** deterministic PNG fixtures spanning `STRIP` (EAN), `NANO` (EAN/URL/GS1/JSON, B&W & C4), `MACRO` (C4 demo & C8 random) and `Dense` (RGB8 & RGB16), each with a SHA-256 and expected payload in `dist/vectors/manifest.json` — interoperability fixtures for third-party decoders.
@@ -109,22 +109,26 @@ For large offline file archival (beyond the optical ceiling), Qlyph includes a *
 
 ---
 
-## 7. Qlyph-MAX Decoder-Only Extensions (`logpolar`, `burst`, `grand`, `ising`, `bicm`, `physics`)
+## 7. Integrated Qlyph Advanced Capabilities (Compression, Layered Broadcast, Recovery & Stream)
 
-All Qlyph-MAX upgrades are **strictly decoder-side and format-transparent** (zero wire-format changes; full details and benchmarks in [UPGRADE.md](UPGRADE.md)):
+All capabilities below are integrated into the single unified **Qlyph** stack (details and honest caveats in [UPGRADE.md](UPGRADE.md) and [UPGRADE-ULTRA.md](UPGRADE-ULTRA.md)):
 
-- **`logpolar.js` (Frameless Golden-Spiral Acquisition — Net Win):** exploits the log-polar invariant $r = r_0 \varphi^{2\theta/\pi} \to$ straight line in $(\theta, \ln r)$ via `spiralFallbackQuads`, locking sharp codes even with **`~3` modules of outer border cropped on all 4 sides** where frame detection fails (`verified PASS`).
-- **`burst.js` (Multi-Frame Burst Super-Resolution — Net Win):** aligns 3–4 sub-pixel handheld frames via `fourierMellinRegister` + FFT `phaseCorrelate` and fuses samples via `scanPixelsBurst` / `scanFilesBurst`, decoding **C8 below `3 px/mod`** (`1.8 px/mod` verified PASS where single-shot fails; `1.6 px/mod` in Node harness).
-- **`grand.js`, `ising.js`, `bicm.js`, `physics.js` (Universal / Opt-In Extreme Decoders):** ORBGRAND soft fallback (`orbgrandPolar`), 2D Potts/Simulated Bifurcation equalizer (`isingDecodeTile`), joint CMYK tetrahedron BICM-ID (`bicmIdDecode`), and Yule–Nielsen dot-gain + Retinex white-surface physical model (`unmixTilePhysical`), enabled safely via the **«Lettura estrema · Ising/BICM-ID»** checkbox (`{ extreme: true }`) with zero slowdown on the default fast path.
+- **`rans.js` (Shared Static Micro-Model Entropy Coder, tag `0x04` — Net Win):** deterministic 270-phrase dictionary + 16 order-1 byte-class contexts rebuilt identically by encoder and decoder (**0 bytes transmitted** for the model; quantized floor 1 → lossless on any UTF-8/binary input). Selected in `nano.js` whenever shorter than prefix/Deflate: collapses short URLs (`70 → 21 B`), GitHub URLs (`33 → 17 B`), and Robot JSON (`38 → 14 B`) into **`17×17` NANO-1** / **`27×11` STRIP** instead of `21×21` / `47×11`.
+- **`superposition.js` (Cover Broadcast / Layered Modulation — Net Win):** embeds a robust `C4`/`C8` base layer plus a `±22 RGB` odd-parity tetrahedron fine layer (`+2 b/mod`) over `kind === 3` data modules, recovered opportunistically by `scanPixelsSuperposed` via per-base-color residual centering (**2 payloads/cm²** close-range, `1.10` net b/mod; graceful fallback to base-only at distance).
+- **`spiralradar.js` (Spiral Radar 360° & 3D Cylinder Unwarp):** exploits the Golden Spiral's 0–360° contours for structure-tensor motion-blur direction (`1–13°` synthetic error) and analytical `sin(k)/k` cylinder unwarping (`cylinderUnwarp`), automatically invoked as **Pass 5 inside `scanPixels()`** when flat board passes fail (verified on `R=130` mod curved surfaces).
+- **`qstream.js` (Rateless Fountain + Optical Vernier):** `GF(256)` random-linear fountain frames + rotating 64-step gold border vernier (`FountainCollector`, `buildFountainGrid`, `readVernier`), recovering from arbitrary non-systematic frame subsets after `k + 2` distinct good frames.
+- **`lattice.js` & Zero-Swatch (`raster.js` / `vision.js`):** checkerboard set-partitioned **`D6`** on `C8` pairs (`d_min^2 = 8`, `+3.0 dB` asymptotic / `~+1.3 dB` simulated at `BER 1e-3..1e-5` at rate `5/6`), plus optional **Zero-Swatch** mode (`buildOpticalGridV5` / `decodeTileV5`, `1976` data mods/tile `+1.65%` calibrated from the 136 spiral pilots — best on clean captures; standard `2×2` swatch tiles remain default under heavy blur).
+- **`logpolar.js`, `burst.js`, `grand.js`, `ising.js`, `bicm.js`, `physics.js`:** frameless Log-Polar Golden-Spiral lock (`spiralFallbackQuads`), multi-frame Fourier-Mellin Burst SR (`scanPixelsBurst` / `scanFilesBurst` down to `< 2 px/mod`), `ORBGRAND` Polar decoding, 2D Potts/SB Ising equalizer, CMYK `BICM-ID`, and Yule–Nielsen dot-gain physical unmixing (`{ extreme: true }`).
 
 ---
 
 ## Run & Verify
 
 ```sh
-python web/build.py                   # Builds portable offline studio (~1.61 MiB)
-python web/check.py --full            # 36 end-to-end synthetic tests (Strip, Nano, 8-12 px/mod, Mirror/Selfie + 180/270°, Auth varint/flags/unknown-key, 30% burst S14/S15, Dense)
-python web/check_dual.py --full --ui  # High-Contrast Dual + Studio UI flow
+python web/build.py                   # Builds offline Qlyph studio (dist/Qlyph.html)
+python web/lab.py                     # Builds interactive Qlyph Lab (dist/Qlyph-Lab.html)
+python web/check.py --full            # 37 end-to-end synthetic tests (Strip/rANS, Nano, 8-12 px/mod, Mirror/Selfie D4, Auth varint/flags/unknown-key, 30% burst S14/S15, Dense)
+python web/check_dual.py --full --ui  # 7 High-Contrast Dual + Studio UI tests
 python web/benchmark.py               # 13-case synthetic benchmark
 python web/fer.py --full              # AWGN QC-LDPC FER Monte Carlo (README §3 table)
 python web/soak.py --mib 16           # Dense PNG soak, headless browser path (≤24 MiB)

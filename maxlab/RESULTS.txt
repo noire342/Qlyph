@@ -1,0 +1,122 @@
+############ Qlyph-ULTRA — banco di misura (Node 20, degradazioni sintetiche) ############
+
+===== #3 rANS + modello condiviso (micro-payload) =====
+=== Dimensioni (byte reali, header escluso) ===
+OK  URL repo (39 ch)       raw= 39 prefisso= 33 deflate= 41 rANS= 17  (3.49 bit/ch)
+OK  URL lungo (60 ch)      raw= 61 prefisso= 51 deflate= 63 rANS= 28  (3.67 bit/ch)
+OK  URL query (72 ch)      raw= 70 prefisso= 64 deflate= 70 rANS= 21  (2.40 bit/ch)
+OK  JSON robot (38 ch)     raw= 38 prefisso= 34 deflate= 40 rANS= 12  (2.53 bit/ch)
+OK  JSON robot lungo (80 ch) raw= 83 prefisso= 79 deflate= 78 rANS= 26  (2.51 bit/ch)
+OK  GS1 DL (44 ch)         raw= 44 prefisso= 24 deflate= 46 rANS= 13  (2.36 bit/ch)
+OK  UUID (45 ch)           raw= 45 prefisso= 38 deflate= 47 rANS= 28  (4.98 bit/ch)
+OK  WiFi (33 ch)           raw= 36 prefisso= 25 deflate= 38 rANS= 21  (4.67 bit/ch)
+OK  vCard (110 ch)         raw=107 prefisso=108 deflate=100 rANS= 54  (4.04 bit/ch)
+OK  Testo IT (64 ch)       raw= 67 prefisso= 68 deflate= 66 rANS= 41  (4.90 bit/ch)
+rANS vince su 10/10
+
+=== Fuzz roundtrip (3000 casi) ===
+Tutti i roundtrip OK (4000 casi)
+Modello: 270 frasi dizionario, 527 simboli, 16 contesti, 16.5 KiB tabelle (ricostruite, 0 trasmessi)
+
+===== #3 rANS → tier NANO/STRIP fisico =====
+payload            | baseline tier            | ULTRA tier               | byte base→ultra | roundtrip
+URL repo           | 21×21 C4 (NANO-2)        | 17×17 C8 (NANO-1)        |  33→ 19        | OK
+URL 60ch           | 21×21 C8 (NANO-2)        | 21×21 C4 (NANO-2)        |  51→ 30        | OK
+URL query          | 29×29 C4 (NANO-3)        | 17×17 C8 (NANO-1)        |  64→ 23        | OK
+JSON robot         | 21×21 C4 (NANO-2)        | 17×17 C4 (NANO-1)        |  34→ 14        | OK
+JSON 80B           | 29×29 C8 (NANO-3)        | 21×21 C4 (NANO-2)        |  79→ 28        | OK
+GS1 DL             | 17×17 C8 (NANO-1)        | 17×17 C4 (NANO-1)        |  24→ 15        | OK
+UUID               | 21×21 C4 (NANO-2)        | 21×21 C4 (NANO-2)        |  38→ 30        | OK
+WiFi               | 21×21 C4 (NANO-2)        | 17×17 C8 (NANO-1)        |  25→ 23        | OK
+EAN-13             | 17×17 B&W (NANO-1)       | 17×17 B&W (NANO-1)       |   7→  7        | OK
+
+Tier fisicamente più piccolo: 5/9 · Roundtrip无损: 9/9
+
+-- STRIP (preferenza fascia) --
+URL repo     base=47×11 C4 (NANO-6 STRIP)  ULTRA=27×11 C8 (NANO-5 STRIP)  (33→19 B)
+JSON robot   base=47×11 C4 (NANO-6 STRIP)  ULTRA=27×11 C4 (NANO-5 STRIP)  (34→14 B)
+
+===== #1 Radar spirale: vettore mosso + cilindro =====
+Board 4×3 C4 2/3 · 12 tiles · 6px/mod · 1188×912px
+
+=== Vettore motion-blur (radar 360° dalla spirale) ===
+vero L,φ     | stimato L,φ    | aniso conf | errφ
+ 4px  17°   |  0.0px   8°  | 0.48 1.00 | 10°
+ 6px  40°   |  3.3px  37°  | 0.43 0.94 | 3°
+ 8px  69°   |  5.0px  75°  | 0.66 1.00 | 6°
+10px 138°   |  8.3px 139°  | 0.63 1.00 | 1°
+12px   3°   | 10.0px   1°  | 0.97 1.00 | 2°
+
+=== Tile decodificati su 12 (mosso pesante) ===
+caso         | base-light | base-heavy | radar+heavy | rescued
+L= 4px φ=17° |         12 |         12 |          12 | +0
+L= 6px φ=40° |         12 |         12 |          12 | +0
+L= 8px φ=69° |         12 |         12 |          12 | +0
+L=10px φ=138°|         12 |         12 |          12 | +0
+L=12px φ=3°  |          6 |         12 |          12 | +0
+L=14px φ=109°|          0 |         12 |          12 | +0
+
+=== Curvatura cilindro: srotolamento automatico (compressione d'aspetto) ===
+R vero   | R fit    | tile base → srotolato(auto)
+ 110mod  |  110mod  | 0/12 → 12/12  (obs 1034×911, ratio=0.871)
+ 147mod  |  148mod  | 5/12 → 12/12  (obs 1100×911, ratio=0.927)
+ 184mod  |  184mod  | 6/12 → 12/12  (obs 1130×911, ratio=0.952)
+ 258mod  |  259mod  | 6/12 → 12/12  (obs 1158×911, ratio=0.976)
+
+===== #2 Superposition Coding (2 payload/cm²) =====
+Board 4×2 C4 2/3 · 8 tiles · base k=5 · fine k=5 (cap 8)
+
+VICINO (nitido, 8px/mod):  base tile=7/8 fine tile=7/8
+  base recover=true  fine recover=true  → 2 payload nello stesso cm²
+
+LONTANO (blur 2.2 + rumore 14 + ½ risoluzione): base tile=7/8 fine tile=0/8
+  base recover=true  fine recover=false  → strato base sopravvive, fine no
+
+Densità effettiva: base 0.55 b/modulo → con fine 1.10 b/modulo (+100%)
+
+===== #4a Zero-Swatch v5 =====
+Board 4×3 C4 2/3 · 12 tiles
+Moduli dati/tile: v4=1944  v5=1976  (+32, +1.65%)
+Swatch fissi: v4=32  v5=0 (calibrazione dai 136 piloti + 4 ancore)
+
+Roundtrip v5 pulito: OK (9/9 tile)
+
+=== Regime PULITO/alta risoluzione (stampa/screen, senza blur) — tile su 12 ===
+sigma rumore | v4 (swatch) | v5 (zero-swatch)
+σ=10        |          12 |          12
+σ=20        |          12 |          12
+σ=30        |          12 |          12
+σ=40        |          12 |          12
+σ=50        |          12 |          12
+
+=== Regime BLUR PESANTE (3.0px) — trade-off onesto ===
+sigma rumore | v4 (swatch 2×2) | v5 (solo piloti)
+σ=10        |              12 |               9
+σ=30        |              12 |               5
+σ=50        |              12 |               4
+→ sotto blur pesante la media 2×2 degli swatch è superiore ai piloti singoli:
+  v5 è la modalità capacità per catture pulite; v4 resta preferibile su mosso/blur forte.
+
+===== #4b Reticolo D6 set-partition =====
+Guadagno di codifica reticolare D6 (checkerboard) vs C8 semplice — BER a pari Eb/N0
+Eb/N0 dB | BER C8 (3 b/m) | BER D6 (2.5 b/m, +3dB d_min)
+      2  |        3.77e-2 |        3.41e-2
+      3  |        2.27e-2 |        1.74e-2
+      4  |        1.23e-2 |        7.50e-3
+      5  |        5.87e-3 |        2.52e-3
+      6  |        2.43e-3 |        6.82e-4
+      7  |        8.03e-4 |        1.13e-4
+      8  |        1.67e-4 |        2.50e-5
+
+Atteso teoria: +3 dB d_min - 0.79 dB perdita di rate (5/6) ≈ +2.2 dB netti a pari Eb/N0.
+
+===== #5 Fountain rateless + verniero =====
+Payload 30000 B → stream 30053 B · symSize 476 · k=64 simboli sorgente
+
+Fountain (SOLO frame non-sistematici, ordine casuale): recupero dopo 66 frame ricevuti (k=64, overhead +2)
+  → partita da dove vuoi, nessun inizio obbligato, nessun riavvolgimento del carosello
+  Carosello statico: con 66 frame casuali servirebbero i 64 sistematici specifici (qui ricevuti 0) → non ricostruisce
+
+Con 30% frame persi: recupero con 67 frame buoni su 90 trasmessi
+
+Frame ottico 71: tile decodificato=true simbolo corretto=true · vernier letto=7 (atteso 7)

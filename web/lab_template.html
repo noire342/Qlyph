@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Qlyph · Lab Ottico</title>
+<style>
+:root{
+ --obsidian:#05070E;--obsidian2:rgba(12,16,26,0.82);--panel:rgba(20,25,38,0.72);--panel2:rgba(30,37,56,0.68);--ink:#070A12;
+ --pearl:#F5F5F7;--muted:#98A2B3;--muted2:#6E788D;
+ --gold:#FFD60A;--gold2:#FFE34D;--cyan:#00DAF8;--mag:#EA10CC;--ind:#0A84FF;--yellow:#FFD60A;
+ --green:#30D158;--red:#FF453A;--amber:#FF9F0A;
+ --line:rgba(255,255,255,0.09);--line2:rgba(255,255,255,0.16);
+ --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
+ --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",system-ui,sans-serif;
+ --radius:22px;--hdr:68px;--side:332px;
+ --shadow-card:0 20px 50px -22px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+ background:var(--obsidian);color:var(--pearl);font-family:var(--sans);font-size:14.5px;line-height:1.5;
+ overflow-x:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+}
+/* ---- Apple OLED Aurora Canvas ---- */
+.bg{position:fixed;inset:0;z-index:-3;background:
+ radial-gradient(920px 460px at 14% -6%,rgba(0,218,248,0.11),transparent 65%),
+ radial-gradient(780px 440px at 88% -4%,rgba(234,16,204,0.09),transparent 65%),
+ radial-gradient(700px 480px at 55% 105%,rgba(10,132,255,0.07),transparent 65%),
+ var(--obsidian)}
+.bg-spiral{position:fixed;right:-150px;top:110px;width:580px;height:580px;z-index:-1;opacity:.045;pointer-events:none;animation:spin 160s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ---- Scrollbar Cupertino ---- */
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.22) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.18);border-radius:999px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.34);border:2px solid transparent;background-clip:content-box}
+/* ---- Header Apple Frosted Glass ---- */
+header{
+ position:fixed;top:0;left:0;right:0;height:var(--hdr);z-index:100;display:flex;align-items:center;gap:18px;padding:0 22px;
+ background:rgba(9,13,22,0.74);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+ border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.brand svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.45))}
+.wordmark{font-weight:700;font-size:19px;letter-spacing:-0.03em;line-height:1;display:flex;align-items:center;gap:8px}
+.verpill{font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:rgba(0,218,248,0.14);color:var(--cyan);border:1px solid rgba(0,218,248,0.28)}
+.brand small{display:block;font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:-0.01em}
+nav{display:flex;gap:3px;padding:4px;background:rgba(255,255,255,0.06);border:1px solid var(--line);border-radius:999px;flex:1;overflow-x:auto;scrollbar-width:none;max-width:max-content}
+nav::-webkit-scrollbar{display:none}
+.nav-link{font-size:12.5px;font-weight:600;color:var(--muted);text-decoration:none;padding:6px 13px;border-radius:999px;white-space:nowrap;transition:.18s}
+.nav-link:hover{color:var(--pearl)}
+.nav-link.active{color:#05070E;background:var(--pearl);box-shadow:0 2px 8px rgba(0,0,0,0.25)}
+.hdr-actions{display:flex;gap:8px;align-items:center;margin-left:auto;flex-shrink:0}
+.pill-link{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--pearl);background:rgba(255,255,255,0.07);border:1px solid var(--line2);padding:7px 13px;border-radius:999px;text-decoration:none;transition:.18s}
+.pill-link:hover{background:rgba(255,255,255,0.13);transform:translateY(-1px)}
+.icon-btn{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--pearl);background:rgba(255,255,255,0.07);border:1px solid var(--line2);padding:7px 13px;border-radius:999px;cursor:pointer;transition:.18s}
+.icon-btn:hover{border-color:rgba(255,255,255,0.3)}
+.icon-btn.muted{color:var(--muted2)}
+.icon-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(48,209,88,0.18)}
+.icon-btn.muted .dot{background:var(--muted2);box-shadow:none}
+.btn-gold{font-weight:650;font-size:12.5px;color:#fff;background:linear-gradient(180deg,#0A84FF,#0071E3);border:none;padding:8px 16px;border-radius:999px;cursor:pointer;transition:.18s;box-shadow:0 6px 18px -6px rgba(10,132,255,0.6),inset 0 1px 0 rgba(255,255,255,0.22)}
+.btn-gold:hover{transform:translateY(-1px);filter:brightness(1.08)}
+/* ---- Shell ---- */
+.shell{display:grid;grid-template-columns:var(--side) 1fr;gap:0;margin-top:var(--hdr);min-height:calc(100vh - var(--hdr))}
+/* ---- Sidebar Banco di Controllo (Apple System Settings) ---- */
+aside{
+ position:sticky;top:var(--hdr);height:calc(100vh - var(--hdr));overflow-y:auto;
+ background:var(--obsidian2);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+ border-right:1px solid var(--line);padding:18px 16px 40px;
+}
+.aside-title{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:0 4px}
+.aside-title::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px rgba(0,218,248,0.2);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.45}}
+.ctrl-group{margin-bottom:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 8px 24px -16px rgba(0,0,0,0.45);overflow:hidden}
+.ctrl-group>h3{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:10px 14px;background:rgba(255,255,255,0.03);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.ctrl-group>h3 .tag{color:var(--cyan);font-size:9.5px;padding:2px 7px;border-radius:999px;background:rgba(0,218,248,0.12)}
+.ctrl-body{padding:13px 14px}
+.field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+.field label{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--pearl);margin-bottom:6px;font-weight:500}
+.field .val{font-family:var(--mono);font-size:11px;color:var(--cyan);background:rgba(0,218,248,0.12);padding:2px 8px;border-radius:999px;min-width:42px;text-align:center}
+textarea,input[type=text]{width:100%;background:var(--ink);border:1px solid var(--line2);color:var(--pearl);font-family:var(--mono);font-size:12px;padding:9px 11px;border-radius:11px;resize:vertical;transition:.18s}
+textarea:focus,input[type=text]:focus{outline:none;border-color:var(--ind);box-shadow:0 0 0 3px rgba(10,132,255,0.22)}
+textarea{min-height:62px}
+select{width:100%;background:var(--ink);border:1px solid var(--line2);color:var(--pearl);font-family:var(--sans);font-weight:600;font-size:12.5px;padding:8px 11px;border-radius:11px;cursor:pointer}
+select:focus{outline:none;border-color:var(--ind)}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:999px;background:rgba(255,255,255,0.14);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fff;border:2px solid var(--ind);box-shadow:0 2px 8px rgba(0,0,0,0.4);cursor:pointer;transition:.15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.14)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--ind);cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.preset-chip,.rans-preset{font-size:11.5px;font-weight:600;color:var(--muted);background:rgba(255,255,255,0.06);border:1px solid var(--line);padding:5px 10px;border-radius:999px;cursor:pointer;transition:.18s}
+.preset-chip:hover,.rans-preset:hover{color:var(--pearl);background:rgba(255,255,255,0.12);border-color:var(--line2)}
+.preset-chip.active{color:#05070E;background:var(--pearl);border-color:var(--pearl)}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:12.5px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.toggle-row:last-child{border-bottom:none;padding-bottom:0}
+.toggle-row span{color:var(--pearl);font-weight:500}
+.toggle-row small{display:block;color:var(--muted2);font-size:11px;font-weight:400}
+.switch{position:relative;width:44px;height:26px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider-t{position:absolute;inset:0;background:rgba(120,120,128,0.32);border-radius:999px;cursor:pointer;transition:.24s}
+.slider-t::before{content:"";position:absolute;width:22px;height:22px;left:2px;top:2px;background:#fff;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,0.35);transition:.24s cubic-bezier(.25,.8,.25,1)}
+.switch input:checked+.slider-t{background:var(--green)}
+.switch input:checked+.slider-t::before{transform:translateX(18px)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font-size:12px;font-weight:650;color:var(--pearl);background:rgba(255,255,255,0.08);border:1px solid var(--line2);padding:9px 12px;border-radius:12px;cursor:pointer;transition:.18s}
+.btn:hover{background:rgba(255,255,255,0.14);transform:translateY(-1px)}
+.btn.primary{color:#fff;background:linear-gradient(180deg,#0A84FF,#0071E3);border:none;box-shadow:0 6px 18px -6px rgba(10,132,255,0.55)}
+.btn.wide{grid-column:1/-1}
+/* ---- Main Content ---- */
+main{padding:30px 34px 80px;max-width:1200px}
+section{margin-bottom:58px;scroll-margin-top:86px}
+.sec-head{margin-bottom:18px}
+.sec-kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.sec-kicker .num{color:#05070E;background:var(--cyan);font-weight:800;padding:2px 9px;border-radius:999px}
+.sec-head h2{font-size:clamp(24px,2.4vw,30px);font-weight:700;letter-spacing:-0.03em;line-height:1.12}
+.sec-head h2 em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sec-head p{color:var(--muted);margin-top:8px;max-width:780px;font-size:14.5px}
+.card{
+ background:var(--panel);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+ border:1px solid var(--line);border-radius:var(--radius);padding:22px;position:relative;overflow:hidden;box-shadow:var(--shadow-card);
+}
+/* studio */
+.studio-grid{display:grid;grid-template-columns:1fr 300px;gap:18px}
+.canvas-wrap{position:relative;background:radial-gradient(circle at 50% 42%,rgba(28,36,56,0.75),var(--ink));border:1px solid var(--line2);border-radius:16px;display:flex;align-items:center;justify-content:center;min-height:340px;padding:12px;overflow:hidden}
+.canvas-wrap canvas{image-rendering:pixelated;border-radius:8px;max-width:100%}
+.busy{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;color:var(--muted);opacity:0;transition:.2s;background:rgba(7,10,18,0.8);padding:5px 10px;border-radius:999px;border:1px solid var(--line)}
+.busy.on{opacity:1}
+.busy .spin{width:12px;height:12px;border:2px solid var(--line2);border-top-color:var(--cyan);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.status-line{font-family:var(--mono);font-size:12px;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--ink);border:1px solid var(--line)}
+.status-line.good{color:var(--green);border-color:rgba(48,209,88,0.35);background:rgba(48,209,88,0.08)}
+.status-line.warn{color:var(--amber);border-color:rgba(255,159,10,0.35);background:rgba(255,159,10,0.08)}
+.status-line.bad{color:var(--red);border-color:rgba(255,69,58,0.35);background:rgba(255,69,58,0.08)}
+.readouts{display:flex;flex-direction:column;gap:9px}
+.ro{background:var(--ink);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.ro-lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);margin-bottom:3px}
+.ro-val{font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--pearl)}
+.ro-val.good{color:var(--green)}.ro-val.warn{color:var(--amber)}.ro-val.bad{color:var(--red)}
+.nano-note{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-top:10px}
+/* rANS */
+.rans-grid{display:grid;grid-template-columns:1fr 250px;gap:20px}
+.bar-row{display:grid;grid-template-columns:74px 1fr 64px;align-items:center;gap:12px;margin-bottom:13px}
+.bar-lbl{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.bar-track{height:24px;background:var(--ink);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.bar-fill{height:100%;border-radius:999px;transition:width .7s cubic-bezier(.2,.8,.2,1);min-width:4px}
+.bar-val{font-family:var(--mono);font-size:13px;font-weight:700;text-align:right}
+.chip{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--panel2);border:1px solid var(--line2);color:var(--muted)}
+.chip.good{color:var(--green);border-color:rgba(48,209,88,.35);background:rgba(48,209,88,.12)}
+.chip.bad{color:var(--red);border-color:rgba(255,69,58,.35);background:rgba(255,69,58,.12)}
+.tier-badge{text-align:center;padding:16px;background:var(--ink);border:1px solid var(--line2);border-radius:16px}
+.tier-badge .t{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--gold)}
+.tier-badge .b{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px}
+#nanoCanvas{image-rendering:pixelated;margin:12px auto 0;display:block;border-radius:8px;background:#fff}
+.model-stats{font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:14px;line-height:1.6}
+/* superposition */
+.super-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.super-inputs{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.super-inputs .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.lbl.base{color:var(--gold)}.lbl.fine{color:var(--cyan)}
+.dist-row{display:flex;align-items:center;gap:12px;margin:14px 0}
+.dist-row input{flex:1}
+.super-ro{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dens{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--mag);margin-top:10px}
+.super-note{font-size:13px;color:var(--muted);margin-top:8px;min-height:38px}
+#superCanvas{image-rendering:pixelated;display:block;margin:0 auto;border-radius:8px}
+/* radar */
+.radar-grid{display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start}
+#radarCanvas{display:block;margin:0 auto}
+.radar-read{font-family:var(--mono);font-size:12px;color:var(--gold);margin-top:12px;text-align:center;min-height:40px}
+.info-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+.info-list li{display:flex;gap:12px;font-size:13.5px;color:var(--muted);line-height:1.5}
+.info-list li b{color:var(--pearl)}
+.info-list .ic{flex-shrink:0;width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(0,218,248,.12);border:1px solid rgba(0,218,248,.28)}
+/* lattice */
+.lat-grid{display:grid;grid-template-columns:1fr 280px;gap:20px;align-items:start}
+#berCanvas{width:100%;max-width:560px;display:block}
+.ebn0-row{display:flex;align-items:center;gap:12px;margin:14px 0}
+.ebn0-row input{flex:1}
+.gain-read{font-family:var(--mono);font-size:12.5px;color:var(--cyan)}
+.swatch-compare{display:flex;flex-direction:column;gap:12px}
+.tile-diagram{background:var(--ink);border:1px solid var(--line);border-radius:14px;padding:13px}
+.tile-diagram h4{font-family:var(--mono);font-size:12px;margin-bottom:9px;display:flex;justify-content:space-between}
+.tile-diagram .mods{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:8px;justify-content:center}
+.tile-diagram .legend{font-family:var(--mono);font-size:10px;color:var(--muted2);display:flex;gap:10px;flex-wrap:wrap}
+.tile-diagram .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+/* fountain */
+.fount-grid{display:grid;grid-template-columns:1fr 200px;gap:20px}
+.fount-controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.fount-controls .btn{padding:8px 16px;border-radius:999px}
+.fount-slider{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.fount-slider input{width:110px}
+.progress{height:28px;background:var(--ink);border:1px solid var(--line2);border-radius:999px;overflow:hidden;position:relative;margin:8px 0 14px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--ind),var(--cyan),var(--green));transition:width .3s;position:relative;overflow:hidden;border-radius:999px}
+.progress-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.6)}
+.fount-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:14px}
+.fstat{background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.fstat .n{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--gold)}
+.fstat .l{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);margin-top:2px}
+.fount-log{background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px;height:150px;overflow-y:auto;font-family:var(--mono);font-size:11.5px;line-height:1.7}
+.log-line{color:var(--muted)}.log-ok{color:var(--green);font-weight:700}
+.fount-side{display:flex;flex-direction:column;align-items:center;gap:14px}
+#vernierCanvas,#fountainCanvas{image-rendering:pixelated;border-radius:8px}
+.side-lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);text-align:center}
+/* dashboard */
+.dash-grid{display:grid;grid-template-columns:1fr 320px;gap:22px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line2)}
+td{padding:10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+td b{color:var(--pearl)}
+td .win{color:var(--green);font-family:var(--mono);font-weight:700}
+.verdict{font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.verdict.yes{color:var(--green);background:rgba(48,209,88,.14)}
+.verdict.part{color:var(--amber);background:rgba(255,159,10,.14)}
+.caveats{margin-top:18px;font-size:12.5px;color:var(--muted);line-height:1.65;border-left:2px solid var(--amber);padding-left:14px}
+#spiderCanvas{display:block;margin:0 auto}
+/* footer */
+footer{border-top:1px solid var(--line);padding:26px 0;margin-top:40px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;color:var(--muted2);font-size:12.5px}
+footer a{color:var(--cyan);text-decoration:none}
+/* reveal */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .65s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+/* boot screen */
+#bootScreen{position:fixed;inset:0;z-index:1000;background:var(--obsidian);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .55s}
+#bootScreen.hide{opacity:0;pointer-events:none}
+#bootScreen svg{width:76px;height:76px;filter:drop-shadow(0 12px 24px rgba(0,218,248,0.22))}
+#bootScreen .bt{font-family:var(--sans);font-weight:700;font-size:18px;color:var(--pearl);letter-spacing:-0.02em}
+#bootScreen .bs{font-family:var(--mono);font-size:11px;color:var(--muted)}
+@media(max-width:1120px){
+ .shell{grid-template-columns:1fr}
+ aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+ main{padding:24px 18px 60px}
+ .studio-grid,.rans-grid,.super-grid,.radar-grid,.lat-grid,.fount-grid,.dash-grid{grid-template-columns:1fr}
+ .readouts{flex-direction:row;flex-wrap:wrap}.ro{flex:1;min-width:140px}
+ .bg-spiral{display:none}
+ .pill-link.studio-nav{display:none}
+}
+@media(max-width:680px){
+ header{gap:10px;padding:0 12px}.brand small{display:none}
+ nav{display:none}
+ .icon-btn span.lbl-txt{display:none}
+ .fount-stats{grid-template-columns:repeat(2,1fr)}
+ .btn-row{grid-template-columns:1fr}
+ main{padding:18px 12px 50px}
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<svg class="bg-spiral" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 100 m0 0 a2 2 0 0 1 2 2 a4 4 0 0 1 -4 4 a8 8 0 0 1 -8 -8 a16 16 0 0 1 16 -16 a32 32 0 0 1 32 32 a64 64 0 0 1 -64 64 a128 128 0 0 1 -128 -128" fill="none" stroke="#00DAF8" stroke-width="1.5"/></svg>
+
+<div id="bootScreen">
+ <svg viewBox="0 0 48 48" aria-hidden="true">
+  <defs>
+   <linearGradient id="qbBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#172038"/><stop offset="1" stop-color="#070a12"/></linearGradient>
+   <linearGradient id="qbSp" x1="12" y1="32" x2="35" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00daf8"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd60a"/></linearGradient>
+   <clipPath id="qbCl"><rect x="10.5" y="10.5" width="27" height="27" rx="4"/></clipPath>
+  </defs>
+  <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#qbBg)" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>
+  <g clip-path="url(#qbCl)" opacity=".9">
+   <rect x="10" y="10" width="14" height="14" fill="#00daf8" fill-opacity=".28"/>
+   <rect x="24" y="10" width="14" height="14" fill="#ea10cc" fill-opacity=".28"/>
+   <rect x="10" y="24" width="14" height="14" fill="#ffd60a" fill-opacity=".22"/>
+   <rect x="24" y="24" width="14" height="14" fill="#090d16"/>
+  </g>
+  <rect x="10.5" y="10.5" width="27" height="27" rx="4" fill="none" stroke="#f8fafe" stroke-width="1.9"/>
+  <polyline points="8.5,19 8.5,8.5 19,8.5" fill="none" stroke="#ffd60a" stroke-width="2.6" stroke-linecap="square"/>
+  <rect x="35.5" y="35.5" width="4.5" height="4.5" rx="1" fill="#00daf8"/>
+  <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="#070a12" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="url(#qbSp)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="29.1" cy="27.1" r="1.7" fill="#ffd60a"/>
+ </svg>
+ <div class="bt">Qlyph · Lab Ottico</div><div class="bs">Inizializzazione codec ottico…</div>
+</div>
+
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+   <defs>
+    <linearGradient id="qhBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#172038"/><stop offset="1" stop-color="#070a12"/></linearGradient>
+    <linearGradient id="qhSp" x1="12" y1="32" x2="35" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00daf8"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd60a"/></linearGradient>
+    <clipPath id="qhCl"><rect x="10.5" y="10.5" width="27" height="27" rx="4"/></clipPath>
+   </defs>
+   <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#qhBg)" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>
+   <g clip-path="url(#qhCl)" opacity=".9">
+    <rect x="10" y="10" width="14" height="14" fill="#00daf8" fill-opacity=".28"/>
+    <rect x="24" y="10" width="14" height="14" fill="#ea10cc" fill-opacity=".28"/>
+    <rect x="10" y="24" width="14" height="14" fill="#ffd60a" fill-opacity=".22"/>
+    <rect x="24" y="24" width="14" height="14" fill="#090d16"/>
+    <line x1="26.5" y1="10" x2="26.5" y2="38" stroke="#ffffff" stroke-opacity=".2" stroke-width="1"/>
+    <line x1="10" y1="26.5" x2="38" y2="26.5" stroke="#ffffff" stroke-opacity=".2" stroke-width="1"/>
+   </g>
+   <rect x="10.5" y="10.5" width="27" height="27" rx="4" fill="none" stroke="#f8fafe" stroke-width="1.9"/>
+   <polyline points="8.5,19 8.5,8.5 19,8.5" fill="none" stroke="#ffd60a" stroke-width="2.6" stroke-linecap="square"/>
+   <rect x="35.5" y="35.5" width="4.5" height="4.5" rx="1" fill="#00daf8"/>
+   <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="#070a12" stroke-width="4.4" stroke-linecap="round"/>
+   <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="url(#qhSp)" stroke-width="2.4" stroke-linecap="round"/>
+   <circle cx="29.1" cy="27.1" r="1.7" fill="#ffd60a"/>
+  </svg>
+  <div><div class="wordmark">Qlyph <span class="verpill">Lab</span></div><small>Banco sperimentale Qlyph</small></div>
+ </div>
+ <nav>
+  <a class="nav-link active" href="#studio">Studio</a>
+  <a class="nav-link" href="#rans">#3 rANS</a>
+  <a class="nav-link" href="#super">#2 Superpos.</a>
+  <a class="nav-link" href="#radar">#1 Radar</a>
+  <a class="nav-link" href="#lattice">#4 Reticolo</a>
+  <a class="nav-link" href="#fountain">#5 Fountain</a>
+  <a class="nav-link" href="#data">Dati</a>
+ </nav>
+ <div class="hdr-actions">
+  <a class="pill-link studio-nav" href="Qlyph.html">Studio Qlyph ↗</a>
+  <button class="icon-btn" id="soundBtn" aria-pressed="true"><span class="dot"></span><span class="lbl-txt" id="soundLbl">Audio on</span></button>
+  <button class="btn-gold" id="btnExport">Esporta PNG</button>
+ </div>
+</header>
+
+<div class="shell">
+ <aside>
+  <div class="aside-title">Banco di controllo</div>
+
+  <div class="ctrl-group"><h3>Payload <span class="tag">live</span></h3><div class="ctrl-body">
+   <div class="field"><textarea id="payloadInput" rows="3" spellcheck="false"></textarea>
+    <div class="chips">
+     <button class="preset-chip active" data-p="URL query">URL query</button>
+     <button class="preset-chip" data-p="URL repository">URL repo</button>
+     <button class="preset-chip" data-p="JSON robot">JSON</button>
+     <button class="preset-chip" data-p="GS1 Digital Link">GS1</button>
+     <button class="preset-chip" data-p="UUID">UUID</button>
+     <button class="preset-chip" data-p="Wi-Fi">Wi-Fi</button>
+    </div>
+   </div>
+  </div></div>
+
+  <div class="ctrl-group"><h3>Formato ottico</h3><div class="ctrl-body">
+   <div class="field"><label>Formato</label><select id="fmtSelect"><option value="macro">MACRO · decodifica live</option><option value="nano">NANO · anteprima + tier</option></select></div>
+   <div class="field"><label>Colore</label><select id="colorSelect"><option value="0">B&amp;W (1 bit)</option><option value="1">C4 CMYK (2 bit)</option><option value="2" selected>C8 RGB/CMYK (3 bit)</option></select></div>
+   <div class="field"><label>Rate LDPC</label><select id="rateSelect"><option value="0">1/2 · robusto</option><option value="1" selected>2/3</option><option value="2">3/4</option><option value="3">5/6 · capienza</option></select></div>
+   <div class="field"><label>Scala <span class="val" id="scaleRangeVal">6</span></label><input type="range" id="scaleRange" min="3" max="9" step="1" value="6" data-unit=" px/mod"></div>
+  </div></div>
+
+  <div class="ctrl-group"><h3>Fotocamera <span class="tag">degradazioni</span></h3><div class="ctrl-body">
+   <div class="field"><label>Blur gaussiano <span class="val" id="blurRangeVal">0.8</span></label><input type="range" id="blurRange" min="0" max="4" step="0.1" value="0.8"></div>
+   <div class="field"><label>Mosso · lunghezza <span class="val" id="motionLenRangeVal">0</span></label><input type="range" id="motionLenRange" min="0" max="14" step="1" value="0" data-unit=" px"></div>
+   <div class="field"><label>Mosso · angolo <span class="val" id="motionAngRangeVal">30</span></label><input type="range" id="motionAngRange" min="0" max="180" step="1" value="30" data-unit="°"></div>
+   <div class="field"><label>Rumore σ <span class="val" id="noiseRangeVal">10</span></label><input type="range" id="noiseRange" min="0" max="60" step="1" value="10"></div>
+   <div class="field"><label>Cilindro R <span class="val" id="cylRangeVal">0</span></label><input type="range" id="cylRange" min="0" max="400" step="5" value="0" data-unit=" mod"></div>
+   <div class="field"><label>Riduzione risoluzione <span class="val" id="downRangeVal">1</span></label><input type="range" id="downRange" min="1" max="3" step="1" value="1" data-unit="×"></div>
+   <div class="field"><label>Occlusione <span class="val" id="occlRangeVal">0</span></label><input type="range" id="occlRange" min="0" max="45" step="1" value="0" data-unit="%"></div>
+  </div></div>
+
+  <div class="ctrl-group"><h3>Moduli Qlyph</h3><div class="ctrl-body">
+   <div class="toggle-row"><span>Radar auto<small>srotola cilindro + deconv mosso</small></span><label class="switch"><input type="checkbox" id="radarToggle"><span class="slider-t"></span></label></div>
+   <div class="toggle-row"><span>Zero-Swatch v5<small>+32 mod/tile da piloti spirale</small></span><label class="switch"><input type="checkbox" id="v5Toggle"><span class="slider-t"></span></label></div>
+   <div class="toggle-row"><span>Reticolo D6<small>set-partition checkerboard</small></span><label class="switch"><input type="checkbox" id="d6Toggle"><span class="slider-t"></span></label></div>
+  </div></div>
+
+  <div class="ctrl-group"><h3>Azioni</h3><div class="ctrl-body">
+   <div class="btn-row">
+    <button class="btn primary wide" id="btnDecode">⟳ Decodifica ora</button>
+    <button class="btn" id="btnRegen">↻ Rigenera</button>
+    <button class="btn" id="btnRandom">⚄ Random</button>
+    <button class="btn" id="btnReset">⌫ Reset</button>
+    <button class="btn" id="btnExport2">⬇ PNG</button>
+   </div>
+  </div></div>
+ </aside>
+
+ <main>
+  <!-- STUDIO -->
+  <section id="studio">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">LIVE</span> banco ottico</div>
+    <h2>Il codice, <em>sotto la fotocamera</em></h2>
+    <p>Modifica testo o parametri a sinistra: Qlyph renderizza, simula ottica/curvatura/mosso e decodifica in tempo reale con overlay tile verde/rosso. Attiva <b>Radar auto</b> per srotolare cilindri e compensare il mosso.</p></div>
+   <div class="card reveal"><div class="studio-grid">
+    <div>
+     <div class="canvas-wrap" id="canvasWrap"><canvas id="masterCanvas"></canvas><div class="busy" id="busyDot"><span class="spin"></span>elaborazione</div></div>
+     <div class="status-line" id="masterStatus">inizializzazione…</div>
+     <div class="nano-note" id="nanoNote" style="display:none"></div>
+    </div>
+    <div class="readouts">
+     <div class="ro"><div class="ro-lbl">Payload ottico</div><div class="ro-val" id="roBytes">—</div></div>
+     <div class="ro"><div class="ro-lbl">Configurazione</div><div class="ro-val" id="roTier">—</div></div>
+     <div class="ro"><div class="ro-lbl">Tessere decodificate</div><div class="ro-val" id="roTiles">—</div></div>
+     <div class="ro"><div class="ro-lbl">File recuperato</div><div class="ro-val" id="roPayload">—</div></div>
+     <div class="ro"><div class="ro-lbl">Vettore mosso (radar)</div><div class="ro-val" id="roRadar">—</div></div>
+     <div class="ro"><div class="ro-lbl">Curvatura cilindro</div><div class="ro-val" id="roCyl">—</div></div>
+     <div class="ro" id="d6Badge" style="display:none"><div class="ro-lbl">Reticolo D6</div><div class="ro-val good">+3 dB d_min · rate 5/6</div></div>
+    </div>
+   </div></div>
+  </section>
+
+  <!-- rANS -->
+  <section id="rans">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">#3</span> compressione</div>
+    <h2>rANS + <em>modello condiviso</em></h2>
+    <p>Micro-modello predittivo statico (270 token dizionario + 16 contesti order-1) identico su encoder e decoder. Comprime stringhe corte URL/JSON/GS1 dove Deflate non ha storia, con <b>0 byte di dizionario trasmessi</b>.</p></div>
+   <div class="card reveal"><div class="rans-grid">
+    <div>
+     <div class="field"><input type="text" id="ransInput" spellcheck="false"></div>
+     <div class="chips" style="margin-bottom:18px">
+      <button class="rans-preset" data-p="URL query">URL query</button><button class="rans-preset" data-p="URL lungo">URL 60ch</button>
+      <button class="rans-preset" data-p="JSON robot">JSON robot</button><button class="rans-preset" data-p="JSON lungo">JSON 80B</button>
+      <button class="rans-preset" data-p="GS1 Digital Link">GS1</button><button class="rans-preset" data-p="UUID">UUID</button>
+     </div>
+     <div id="ransBars"></div>
+     <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      <span class="chip" id="ransRound">—</span><span class="chip" id="ransBits">—</span>
+     </div>
+     <div class="model-stats" id="ransModel"></div>
+    </div>
+    <div>
+     <div class="tier-badge"><div class="t" id="ransTier">—</div><div class="b" id="ransTierBytes">—</div><canvas id="nanoCanvas"></canvas></div>
+    </div>
+   </div></div>
+  </section>
+
+  <!-- SUPERPOSITION -->
+  <section id="super">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">#2</span> broadcast Cover</div>
+    <h2>Due payload, <em>stesso cm²</em></h2>
+    <p>Strato base robusto sui vertici CMYK + strato fine a piccola ampiezza (±22 RGB) attorno ai vertici. Muovi la <b>distanza</b>: da vicino leggi entrambi, da lontano sopravvive solo il base.</p></div>
+   <div class="card reveal"><div class="super-grid">
+    <div>
+     <div class="super-inputs">
+      <div><div class="lbl base">Strato base (robusto)</div><input type="text" id="superBase" spellcheck="false"></div>
+      <div><div class="lbl fine">Strato fine (alta densità)</div><input type="text" id="superFine" spellcheck="false"></div>
+     </div>
+     <div class="dist-row"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">VICINO</span><input type="range" id="superDist" min="0" max="100" value="0"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">LONTANO</span><span class="val" id="superDistVal" style="font-family:var(--mono);color:var(--cyan)">0</span></div>
+     <button class="btn primary" id="superRun" style="width:100%">⟳ Rigenera superposizione</button>
+     <div class="super-ro"><span class="chip" id="superBaseRo">—</span><span class="chip" id="superFineRo">—</span><span class="chip" id="superTiles">—</span></div>
+     <div class="dens" id="superDens">—</div>
+     <div class="super-note" id="superNote"></div>
+    </div>
+    <div id="superWrap" style="display:flex;align-items:center;justify-content:center;background:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px"><canvas id="superCanvas"></canvas></div>
+   </div></div>
+  </section>
+
+  <!-- RADAR -->
+  <section id="radar">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">#1</span> spirale radar 360°</div>
+    <h2>La spirale come <em>radar</em></h2>
+    <p>La spirale aurea copre ogni orientazione 0–360°: il tensore di struttura stima l'angolo del mosso e la compressione d'aspetto srotola superfici cilindriche (lattine/bottiglie) senza moduli aggiuntivi.</p></div>
+   <div class="card reveal"><div class="radar-grid">
+    <div><canvas id="radarCanvas" width="240" height="240"></canvas><div class="radar-read" id="radarRead"></div></div>
+    <ul class="info-list">
+     <li><span class="ic">🧭</span><span><b>Direzione mosso</b> — autovettore minore del tensore di struttura lungo gli archi della spirale (errore sintetico 1–10°); lunghezza approssimata (±2–3 px).</span></li>
+     <li><span class="ic">🥫</span><span><b>Cilindro 3D</b> — inversione analitica di <code>sin(k)/k</code> via bissezione per ricavare il raggio R e srotolare l'etichetta curva.</span></li>
+     <li><span class="ic">🎯</span><span><b>Fallback sicuro</b> — <code>scanPixelsRadar</code> agisce solo se la decodifica standard è incompleta (zero regressioni su foto nitide).</span></li>
+     <li><span class="ic">📐</span><span><b>0% overhead</b> — usa i piloti e il perimetro già presenti nel simbolo Qlyph.</span></li>
+    </ul>
+   </div></div>
+  </section>
+
+  <!-- LATTICE -->
+  <section id="lattice">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">#4</span> reticoli D4/D6 + zero-swatch</div>
+    <h2>Guadagno di <em>codifica reticolare</em></h2>
+    <p>Il checkerboard pari <b>D6</b> su coppie C8 seleziona 32 punti su 64 con d²<sub>min</sub> = 8 (+3 dB asintotici a rate 5/6 → ~+1.3 dB misurati a BER 1e-3..1e-5). Zero-Swatch v5 libera +32 moduli/tile su catture nitide.</p></div>
+   <div class="card reveal"><div class="lat-grid">
+    <div>
+     <canvas id="berCanvas" width="560" height="300"></canvas>
+     <div class="ebn0-row"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Eb/N0</span><input type="range" id="ebn0" min="2" max="8" step="1" value="5"><span class="val" id="ebn0Val" style="font-family:var(--mono);color:var(--cyan)">5</span><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">dB</span></div>
+     <div class="gain-read" id="berGain">—</div>
+    </div>
+    <div class="swatch-compare">
+     <div class="tile-diagram"><h4><span>v4 · swatch fissi</span><span style="color:var(--muted)">1944 dati</span></h4><div class="mods" id="v4mods"></div><div class="legend"><span><i style="background:var(--muted2)"></i>32 swatch</span><span><i style="background:var(--ind)"></i>136 piloti</span><span><i style="background:var(--gold)"></i>1944 dati</span></div></div>
+     <div class="tile-diagram"><h4><span>v5 · zero-swatch</span><span style="color:var(--green)">1976 dati (+1.65%)</span></h4><div class="mods" id="v5mods"></div><div class="legend"><span><i style="background:var(--ind)"></i>136 piloti</span><span><i style="background:var(--gold)"></i>1976 dati</span><span><i style="background:var(--green)"></i>+32 ripetizione</span></div></div>
+     <div style="font-size:12px;color:var(--muted);line-height:1.6">Trade-off onesto: v5 è ideale su catture nitide (stampa/schermo); su blur pesante la media 2×2 degli swatch v4 resta superiore.</div>
+    </div>
+   </div></div>
+  </section>
+
+  <!-- FOUNTAIN -->
+  <section id="fountain">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">#5</span> Qlyph Stream</div>
+    <h2>Fountain rateless + <em>verniero</em></h2>
+    <p>Ogni frame è una combinazione lineare GF(256) nuova: il ricevitore parte da un frame qualunque, scarta i duplicati/persi e ricostruisce il file dopo <b>k+2 frame</b> con pip verniero dorato a 64 fasi.</p></div>
+   <div class="card reveal"><div class="fount-grid">
+    <div>
+     <div class="fount-controls">
+      <button class="btn primary" id="fPlay">▶ Avvia</button><button class="btn" id="fReset">⌫ Reset</button>
+      <span class="fount-slider">fps <input type="range" id="fFps" min="4" max="30" value="12"><span id="fFpsVal" style="color:var(--cyan)">12</span></span>
+      <span class="fount-slider">perdita <input type="range" id="fLoss" min="0" max="60" value="20"><span id="fLossVal" style="color:var(--cyan)">20%</span></span>
+     </div>
+     <div class="progress"><div class="progress-fill" id="fBar" style="width:0%"></div><div class="progress-txt" id="fPct">0%</div></div>
+     <div class="fount-stats">
+      <div class="fstat"><div class="n" id="fK">64</div><div class="l">k sorgente</div></div>
+      <div class="fstat"><div class="n" id="fRecv">0</div><div class="l">simboli buoni</div></div>
+      <div class="fstat"><div class="n" id="fFrames">0</div><div class="l">frame trasmessi</div></div>
+      <div class="fstat"><div class="n" id="fSym">476</div><div class="l">byte/simbolo</div></div>
+     </div>
+     <div class="fount-log" id="fLog"></div>
+    </div>
+    <div class="fount-side">
+     <div><canvas id="vernierCanvas" width="120" height="120"></canvas><div class="side-lbl">verniero · fase frame</div></div>
+     <div><canvas id="fountainCanvas"></canvas><div class="side-lbl">frame ottico corrente</div></div>
+    </div>
+   </div></div>
+  </section>
+
+  <!-- DATA -->
+  <section id="data">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">DATI</span> verifica sintetica</div>
+    <h2>Cinque idee, <em>limiti dichiarati</em></h2>
+    <p>Riepilogo dei test sintetici dell'espansione ULTRA (blur, mosso, rumore AWGN, curvatura cilindro, perdita frame) eseguiti anche su Microsoft Edge headless in questo workspace.</p></div>
+   <div class="card reveal"><div class="dash-grid">
+    <div>
+     <table>
+      <thead><tr><th>Modulo ULTRA</th><th>Comportamento misurato</th><th>Verdetto</th></tr></thead>
+      <tbody>
+       <tr><td><b>#3 rANS (`0x04`)</b></td><td>Micro-modello 16 contesti condiviso; tag compatto in <code>nano.js</code> quando batte prefisso/deflate.</td><td><span class="verdict yes">netto</span></td></tr>
+       <tr><td><b>#2 Superposition</b></td><td>Due payload nello stesso cm²; vicino base✓+fine✓, lontano solo base✓.</td><td><span class="verdict yes">netto</span></td></tr>
+       <tr><td><b>#5 Fountain + Vernier</b></td><td>Codifica GF(256) rateless k+2 frame da offset arbitrario; verniero a 64 passi.</td><td><span class="verdict yes">netto</span></td></tr>
+       <tr><td><b>#1 Radar + Cilindro</b></td><td>Unwarp cilindrico via <code>sin(k)/k</code> e stima direzione mosso su spirale aurea.</td><td><span class="verdict yes">cilindro</span></td></tr>
+       <tr><td><b>#4b Reticolo D6</b></td><td>Checkerboard pari 32 pt (+3 dB d²<sub>min</sub> teorico, ~+1.3 dB BER simulato vs C8).</td><td><span class="verdict yes">reale</span></td></tr>
+       <tr><td><b>#4a Zero-Swatch v5</b></td><td>+32 moduli/tile (+1.65%) su catture pulite; blur forte: v4 swatch 2×2 superiore.</td><td><span class="verdict part">trade-off</span></td></tr>
+      </tbody>
+     </table>
+     <div class="caveats"><b>Limiti onesti.</b> Tutte le degradazioni nel browser/lab sono sintetiche (non sostituiscono fotografie di stampe reali su carta termica 203 dpi o latta lucida).</div>
+    </div>
+    <div><canvas id="spiderCanvas" width="300" height="300"></canvas><div class="side-lbl" style="margin-top:8px">copertura dei 5 moduli</div></div>
+   </div></div>
+  </section>
+
+  <footer>
+   <div><b>Qlyph Lab</b> · <a href="Qlyph.html">Studio Qlyph</a> · <a href="live_roadmap.html">Live Roadmap</a> · <a href="https://github.com/noire342/beyond-code" target="_blank" rel="noopener">GitHub</a> · Apache-2.0</div>
+   <span class="chip">100% locale · Cupertino Glass UI</span>
+  </footer>
+ </main>
+</div>
+
+<script>__PAKO__</script>
+<script>__CODEC__
+__BOOT__</script>
+<script>__APP__</script>
+</body>
+</html>

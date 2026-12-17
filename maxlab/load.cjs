@@ -1,0 +1,41 @@
+// Loads the full Qlyph-ULTRA stack in Node (canvas-free) for benchmarks.
+const {readFileSync}=require('node:fs');const {join}=require('node:path');
+const A=join(__dirname,'../android/src/main/assets/qlyph');
+const SOURCES=['ldpc','polar','core','codec','nested','dp','rans','lattice','raster',
+ 'superposition','dense','grand','ising','bicm','physics','logpolar','spiralradar','burst','qstream','vision','nano'];
+function loadStack(extra=''){
+ const pako=require(join(A,'pako_deflate.min.js'));
+ const code=SOURCES.map(n=>readFileSync(join(A,n+'.js'),'utf8')).join('\n');
+ const names=['packQuickText','unpackQuickPayload','chooseNanoLayout','nanoOptical','buildNanoGrid','optical','layout','pack',
+  'Collector','chooseOpticalConfig','buildOpticalGrid','getBoardTileMaps','opticalTileCodewords','unpackOpticalTile',
+  'ldpcEncode','ldpcDecode','LDPC_N','LDPC_INFO_BYTES','MACRO_GRIDS','TILE_PITCH','BOARD_BORDER','TILE_PILOTS','RGB8','C4_COLORS',
+  'ransMicroEncode','ransMicroDecode','ransModel',
+  'radarMotionBlur','motionDeconvolve','deconvolveRgb','spiralCurvatureFit','fitCylinderFromAspect','cylinderUnwarp','radarEnhanceBoard','srSpiralPoints',
+  'superposeEncode','extractFineTile','fineTileCodewords','opticalSuperposed','scanPixelsSuperposed','srTruecolorPng','scanPixelsRadar',
+  'latticeMapC8','latticeDemapC8','d4PairEncode','d4PairDemap','c8Demap','C8_SIGNS','D6_PAIRS',
+  'fountainCoeffs','fountainSymbol','fountainTileCodewords','FountainCollector','readVernier','vernierOffset','vernierMarkXY','buildFountainGrid','VERNIER_STEPS',
+  'sampleTileRgb','unmixTile','measurePilotStats','demapTileLlrs','wienerEqualize','decodeTileFromQuad',
+  'quadHomography','buildIntegral','binarizeIntegral','sampleLum','sampleRgb',
+  'cauchySymbol','stripes','groupLen','tileInfoBytes','tileSymSize','qlyphTileCrc',
+  'fftRadix2','nextPow2','phaseCorrelate','spiralLock','lpMacroGeom',
+  'unmixTileV5','getBoardTileMapsV5','decodeTileV5','buildOpticalGridV5','opticalTileCodewordsV5','encodeModuleColorV5','LDPC_EXT','EXT_POS','LDPC_N_V5',
+  'NANO_TIERS','NANO_MAPS','nanoTotalPayloadBytes','nanoPolarParams','polarEncode','polarDecodeSCL',
+  'crc','sha','join','bytes','view','hex','B','enc','dec','requireOk','PHI','golayEncode','golayDecodeSoft',
+  'tileSlotAt','goldenStride','encodeModuleColor','formatCodeword','parseFormat12','swatchColor','pilotColor','TILE_SWATCHES'];
+ const expose=`const __out={};for(const __n of ${JSON.stringify(names)}){try{__out[__n]=eval(__n);}catch(e){__out[__n]=undefined;}}return __out;`;
+ const {sha256js}=require('./sha256js.cjs');
+ const shaOverride='\n;sha=async function(b){return __sha(b);};\n';
+ const api=new Function('pako','__sha',"const localBrotli={};function brotliBytes(){throw Error('brotli unavailable in lab')}let busy=false;\n"+code+shaOverride+'\n'+extra+'\n'+expose)(pako,sha256js);
+ return api;
+}
+// Baseline (original repo) loader for head-to-head comparison.
+const BASE=join(__dirname,'../../repo/android/src/main/assets/qlyph');
+const BASE_SOURCES=['ldpc','polar','core','codec','nested','dp','raster','dense','grand','ising','bicm','physics','logpolar','burst','vision','nano'];
+function loadBaseline(){
+ const pako=require(join(BASE,'pako_deflate.min.js'));
+ const code=BASE_SOURCES.map(n=>readFileSync(join(BASE,n+'.js'),'utf8')).join('\n');
+ const names=['packQuickText','unpackQuickPayload','chooseNanoLayout','nanoOptical','buildNanoGrid','optical','layout','pack','Collector','chooseOpticalConfig','buildOpticalGrid','getBoardTileMaps','opticalTileCodewords','unpackOpticalTile','ldpcEncode','ldpcDecode','LDPC_N','LDPC_INFO_BYTES','MACRO_GRIDS','TILE_PITCH','BOARD_BORDER','TILE_PILOTS','RGB8','C4_COLORS','sampleTileRgb','unmixTile','measurePilotStats','demapTileLlrs','wienerEqualize','decodeTileFromQuad','quadHomography','buildIntegral','binarizeIntegral','sampleLum','sampleRgb','cauchySymbol','stripes','groupLen','tileInfoBytes','tileSymSize','qlyphTileCrc','NANO_TIERS','NANO_MAPS','nanoTotalPayloadBytes','nanoPolarParams','polarEncode','polarDecodeSCL','crc','sha','join','bytes','view','hex','B','enc','dec','requireOk','PHI','golayEncode','golayDecodeSoft','tileSlotAt','goldenStride','encodeModuleColor','formatCodeword','parseFormat12','swatchColor','pilotColor','TILE_SWATCHES'];
+ const expose=`const __out={};for(const __n of ${JSON.stringify(names)}){try{__out[__n]=eval(__n);}catch(e){__out[__n]=undefined;}}return __out;`;
+ return new Function('pako',"const localBrotli={};function brotliBytes(){throw Error('x')}let busy=false;\n"+code+'\n'+expose)(pako);
+}
+module.exports={loadStack,loadBaseline,A,BASE,SOURCES};

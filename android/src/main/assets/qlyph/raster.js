@@ -40,8 +40,16 @@ function swatchColor(rgbIdx,colorMode){
 // from each tile's 136 pilot slots using role-encoded Pure White (#F8FAFE) + Obsidian (#080C16) ribbon
 // -> ZERO extra overhead (always exact 1944 LDPC data modules/tile!), unmissable at every density!
 const BOARD_TILE_CACHE=new Map();
-function getBoardTileMaps(gridIdx){
- if(BOARD_TILE_CACHE.has(gridIdx))return BOARD_TILE_CACHE.get(gridIdx);
+// Qlyph-ULTRA #4: v5 "Zero-Swatch" tiles drop the 32 fixed calibration modules (calibration is
+// recovered from the 136 colour-balanced pilots + 4 anchors) and spend the freed 32 modules on an
+// LDPC repetition extension (dataN=1976). +1.65% modules/tile, measurable coding gain on clean captures.
+const LDPC_EXT=32, LDPC_N_V5=LDPC_N+LDPC_EXT;
+const EXT_POS=Uint16Array.from({length:LDPC_EXT},(_,j)=>(j*61+7)%LDPC_N);
+let V5_HOOK=null; // when set, unmixTile/demapTileLlrs use the v5 zero-swatch path (full cascade)
+function getBoardTileMaps(gridIdx,v5=false){
+ const cacheKey=gridIdx+(v5?':v5':'');
+ if(BOARD_TILE_CACHE.has(cacheKey))return BOARD_TILE_CACHE.get(cacheKey);
+ const dataN=v5?LDPC_N_V5:LDPC_N;
  const [cols,rows]=MACRO_GRIDS[gridIdx], P=TILE_PITCH, dw=cols*P, dh=rows*P;
  // curveRole[idx] = 0:none, 1:White Core (p4/p5), 2:Obsidian Flank, 3:Gold Accent
  // curvePrio[idx] = higher wins per-tile truncation (ensures core & golden sections NEVER get broken!)
@@ -120,8 +128,8 @@ function getBoardTileMaps(gridIdx){
   // 1. Four 1x1 saddle crossing corners
   const setA=(u,v,dark)=>{kind[v*P+u]=0;val[v*P+u]=dark?0:7;};
   setA(0,0,true);setA(P-1,0,false);setA(0,P-1,false);setA(P-1,P-1,true);
-  // 2. Eight 2x2 calibration swatches (32 modules)
-  for(let s=0;s<8;s++){
+  // 2. Eight 2x2 calibration swatches (32 modules) — skipped in v5 Zero-Swatch (calibration from pilots)
+  if(!v5)for(let s=0;s<8;s++){
    const [u0,v0,ci]=TILE_SWATCHES[s];
    for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const k=(v0+dy)*P+(u0+dx);kind[k]=1;val[k]=ci;}
   }
@@ -194,9 +202,9 @@ function getBoardTileMaps(gridIdx){
    freePts.push({u,v,key:Math.floor(rr/2.2)*8+sp*2});
   }
   freePts.sort((a,b)=>a.key-b.key||(a.v-b.v)||(a.u-b.u));
-  requireOk(freePts.length===LDPC_N,'Mappa tile Qlyph non valida');
-  const dataU=new Uint8Array(LDPC_N), dataV=new Uint8Array(LDPC_N);
-  for(let di=0;di<LDPC_N;di++){
+  requireOk(freePts.length===dataN,'Mappa tile Qlyph non valida');
+  const dataU=new Uint8Array(dataN), dataV=new Uint8Array(dataN);
+  for(let di=0;di<dataN;di++){
    const {u,v}=freePts[di];
    val[v*P+u]=di;dataU[di]=u;dataV[di]=v;
   }
@@ -213,15 +221,131 @@ function getBoardTileMaps(gridIdx){
    }
    return (knownByCm[cm]=list);
   };
-  maps.push({kind,val,pilotU,pilotV,pilotSeed,dataU,dataV,getKnown});
+  maps.push({kind,val,pilotU,pilotV,pilotSeed,dataU,dataV,getKnown,v5,dataN});
  }
- BOARD_TILE_CACHE.set(gridIdx,maps);
+ BOARD_TILE_CACHE.set(cacheKey,maps);
  return maps;
+}
+// Convenience accessor for v5 Zero-Swatch tiles.
+function getBoardTileMapsV5(gridIdx){return getBoardTileMaps(gridIdx,true);}
+// Affine 3x4 colour unmixing calibrated from the 136 pilots + 4 anchors (no swatches).
+function unmixTileV5(sampled,colorMode,tmap){
+ const {buf,N,PAD}=sampled,M=N*N;
+ const uR=new Float32Array(M),uG=new Float32Array(M),uB=new Float32Array(M);
+ const known=tmap.getKnown(colorMode);
+ if(colorMode===0){
+  let lo=0,hi=0,ln=0,hn=0;
+  for(const m of known){const k=(m.v+PAD)*N+(m.u+PAD);const y=0.299*buf[k*3]+0.587*buf[k*3+1]+0.114*buf[k*3+2];if(m.tG<0){lo+=y;ln++;}else{hi+=y;hn++;}}
+  lo/=Math.max(1,ln);hi/=Math.max(1,hn);const mid=(lo+hi)*0.5,half=Math.max(12,(hi-lo)*0.5);
+  for(let i=0;i<M;i++){const y=0.299*buf[i*3]+0.587*buf[i*3+1]+0.114*buf[i*3+2];const v=(mid-y)/half;uR[i]=uG[i]=uB[i]=v;}
+  return {uR,uG,uB};
+ }
+ const A=Array.from({length:4},()=>new Float64Array(4)),bR=new Float64Array(4),bG=new Float64Array(4),bB=new Float64Array(4);
+ for(const m of known){
+  const k=(m.v+PAD)*N+(m.u+PAD);
+  const f=[buf[k*3]/255,buf[k*3+1]/255,buf[k*3+2]/255,1];
+  for(let i=0;i<4;i++){bR[i]+=f[i]*m.tR;bG[i]+=f[i]*m.tG;bB[i]+=f[i]*m.tB;for(let j=0;j<4;j++)A[i][j]+=f[i]*f[j];}
+ }
+ for(let i=0;i<3;i++)A[i][i]+=1e-4;A[3][3]+=1e-6;
+ const clone=()=>A.map(r=>r.slice());
+ const wR=solveLinear(clone(),bR,4),wG=solveLinear(clone(),bG,4),wB=solveLinear(clone(),bB,4);
+ if(!wR||!wG||!wB){for(let i=0;i<M;i++){uR[i]=1-buf[i*3]/127.5;uG[i]=1-buf[i*3+1]/127.5;uB[i]=1-buf[i*3+2]/127.5;}return {uR,uG,uB};}
+ for(let i=0;i<M;i++){const r=buf[i*3]/255,g=buf[i*3+1]/255,b=buf[i*3+2]/255;uR[i]=wR[0]*r+wR[1]*g+wR[2]*b+wR[3];uG[i]=wG[0]*r+wG[1]*g+wG[2]*b+wG[3];uB[i]=wB[0]*r+wB[1]*g+wB[2]*b+wB[3];}
+ return {uR,uG,uB};
+}
+function opticalTileCodewordsV5(pkg,l,slot){
+ const cws=opticalTileCodewords(pkg,l,slot),nCw=l.colorMode+1,ext=new Uint8Array(LDPC_EXT);
+ for(let j=0;j<LDPC_EXT;j++)ext[j]=cws[j%nCw][EXT_POS[j]];
+ return {cws,ext};
+}
+function encodeModuleColorV5(cws,ext,modIdx,colorMode){
+ if(modIdx<LDPC_N)return encodeModuleColor(cws,modIdx,colorMode);
+ const b=ext[modIdx-LDPC_N];
+ // repetition bits use in-constellation opposite vertices (stay within calibration span)
+ if(colorMode===1)return b?3:0;   // C4 CMYK tetrahedron opposite vertices (0=K, 3=C)
+ return b?7:0;                    // B&W / C8 cube opposite corners
+}
+function buildOpticalGridV5(pkg,l){
+ const {gridIdx,cols,rows,colorMode}=l;
+ const B0=QLYPH_BORDER,P=TILE_PITCH,w=cols*P+B0*2,h=rows*P+B0*2;
+ const grid=new Uint8Array(w*h).fill(9);
+ const set=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)grid[y*w+x]=c;};
+ for(let x=1;x<w-1;x++){set(x,1,0);set(x,2,0);set(x,h-3,0);set(x,h-2,0);}
+ for(let y=1;y<h-1;y++){set(1,y,0);set(2,y,0);set(w-3,y,0);set(w-2,y,0);}
+ for(let ty=0;ty<=rows;ty++)for(let tx=0;tx<=cols;tx++){const vx=B0+tx*P,vy=B0+ty*P;set(vx-1,vy-1,0);set(vx,vy-1,7);set(vx-1,vy,7);set(vx,vy,0);}
+ const maps=getBoardTileMaps(gridIdx,true);
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  const slot=tileSlotAt(tx,ty,cols,rows);
+  const {cws,ext}=opticalTileCodewordsV5(pkg,l,slot);
+  const tmap=maps[ty*cols+tx],{kind,val,pilotSeed}=tmap,ox=B0+tx*P,oy=B0+ty*P;
+  for(let v=0;v<P;v++){const rowOff=(oy+v)*w+ox,tv=v*P;
+   for(let u=0;u<P;u++){const k=tv+u,kd=kind[k],vl=val[k];
+    if(kd===0)grid[rowOff+u]=vl;
+    else if(kd===2)grid[rowOff+u]=pilotColor(pilotSeed[vl],colorMode);
+    else grid[rowOff+u]=encodeModuleColorV5(cws,ext,vl,colorMode);
+   }
+  }
+ }
+ return {grid,w,h};
+}
+function decodeTileV5(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy=true){
+ // Reuse the FULL v4 decode cascade (multi-sample, Wiener, Turbo-ISI, shift search) with the
+ // v5 zero-swatch unmix + repetition-extension demap injected via V5_HOOK -> no regression.
+ V5_HOOK=tmap;
+ try{const res=decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy);if(res)res.v5=true;return res;}
+ finally{V5_HOOK=null;}
 }
 function formatCodeword(gridIdx,colorMode,ldpcRate,sideId){
  // 12 bits: [version=2 (2b)][gridIdx 0..15 (4b)][colorMode (2b)][ldpcRate (2b)][sideId (2b)]
  const v12=((2&3)<<10)|((gridIdx&15)<<6)|((colorMode&3)<<4)|((ldpcRate&3)<<2)|(sideId&3);
  return golayEncode(v12);
+}
+function boardFormatWords(gridIdx,colorMode,ldpcRate){
+ return [
+  formatCodeword(gridIdx,colorMode,ldpcRate,0),
+  formatCodeword(gridIdx,colorMode,ldpcRate,1),
+  formatCodeword(gridIdx,colorMode,ldpcRate,2),
+  formatCodeword(gridIdx,colorMode,ldpcRate,3)
+ ];
+}
+// Exact pixel-aligned Qlyph v4 Chiral D4 Frame + Golay(24,12) format strips sampler (shared by optical, v5 & superposition!).
+function sampleBoardStyled(grid,w,h,gridIdx,colorMode,ldpcRate,fx,fy,fmts){
+ if(fx<0||fy<0||fx>=w||fy>=h)return 9;
+ const f=fmts||boardFormatWords(gridIdx,colorMode,ldpcRate);
+ const dx=Math.min(fx,w-fx), dy=Math.min(fy,h-fy);
+ const armBase=Math.min(10,Math.min(w,h)*0.14);
+ const accCol=colorMode>0?6:0;
+ if(dx<2.8||dy<2.8){
+  const isR=fx>=w*0.5, isB=fy>=h*0.5;
+  if(!isR&&!isB&&dx>=0.35&&dy>=0.35&&((dx<1.0&&dy<=armBase*1.35)||(dy<1.0&&dx<=armBase*1.35)))return accCol;
+  if(isR&&isB&&dx>=0.35&&dy>=0.35&&dx<1.75&&dy<1.75)return accCol;
+  if(isR&&!isB&&dx>=0.48&&dy>=0.48&&((dx<=2.7&&dy<=armBase*0.85)||(dy<=2.7&&dx<=armBase*0.85)))return 0;
+  if(dx>=1.0&&dy>=1.0&&(dx<=2.7||dy<=2.7))return 0;
+  return 9;
+ }
+ if(dx<4.3||dy<4.3)return 9;
+ if(dx<5.9||dy<5.9){
+  const fStep=Math.min(2.0,(Math.min(w,h)-16.0)/24);
+  const fSpan=24*fStep, fStartX=(w-fSpan)*0.5, fStartY=(h-fSpan)*0.5;
+  if(fy>=4.3&&fy<5.9&&fx>=fStartX&&fx<fStartX+fSpan){
+   const i=Math.floor((fx-fStartX)/fStep);
+   return ((f[0]>>>(23-i))&1)?0:9;
+  }
+  if(w-fx>=4.3&&w-fx<5.9&&fy>=fStartY&&fy<fStartY+fSpan){
+   const i=Math.floor((fy-fStartY)/fStep);
+   return ((f[1]>>>(23-i))&1)?0:9;
+  }
+  if(h-fy>=4.3&&h-fy<5.9&&fx>=fStartX&&fx<fStartX+fSpan){
+   const i=Math.floor((w-fx-fStartX)/fStep);
+   return ((f[2]>>>(23-i))&1)?0:9;
+  }
+  if(fx>=4.3&&fx<5.9&&fy>=fStartY&&fy<fStartY+fSpan){
+   const i=Math.floor((h-fy-fStartY)/fStep);
+   return ((f[3]>>>(23-i))&1)?0:9;
+  }
+  return 9;
+ }
+ return grid[Math.floor(fy)*w+Math.floor(fx)];
 }
 function parseFormat12(v12){
  const ver=(v12>>>10)&3;
@@ -305,56 +429,12 @@ function chunk(kind,a){let body=join(enc.encode(kind),a);return join(bytes(a.len
 function optical(p,l){
  if(l.nano&&typeof nanoOptical==='function')return nanoOptical(p,l);
  const {grid,w,h,fmts}=buildOpticalGrid(p,l);
- const {colorMode}=l, scale=l.scale||4;
+ const {gridIdx,colorMode,ldpcRate}=l, scale=l.scale||4;
  const pal=new B(16*3);
  for(let i=0;i<RGB8.length;i++)pal.set(RGB8[i],i*3);
  pal.set([66,67,3],14*3);
- pal.set([scale,l.gridIdx,(l.colorMode<<4)|l.ldpcRate],15*3);
- // 100% Orthogonal Chiral D4 Qlyph FRAME (BORDER=7, FC=1.85, rail [1.0..2.7], blur-proof 1.6-mod moat [2.7..4.3]!)
- const armBase=Math.min(10,Math.min(w,h)*0.14);
- const fStep=Math.min(2.0,(Math.min(w,h)-16.0)/24);
- const fSpan=24*fStep, fStartX=(w-fSpan)*0.5, fStartY=(h-fSpan)*0.5;
- const accCol=colorMode>0?6:0; // Solar Gold in Color, Obsidian in B&W!
- function sampleStyled(fx,fy){
-  if(fx<0||fy<0||fx>=w||fy>=h)return 9;
-  const dx=Math.min(fx,w-fx), dy=Math.min(fy,h-fy);
-  // 1. 100% Orthogonal Pixel-Aligned Chiral D4 Frame + Solar Gold TL Signal Bracket & BR Orientation Square!
-  if(dx<2.8||dy<2.8){
-   const isR=fx>=w*0.5, isB=fy>=h*0.5;
-   // TL corner: signature Solar Gold outer L-bracket tucked cleanly inside [0.35..1.0] (preserves outer quiet edge!)
-   if(!isR&&!isB&&dx>=0.35&&dy>=0.35&&((dx<1.0&&dy<=armBase*1.35)||(dy<1.0&&dx<=armBase*1.35)))return accCol;
-   // BR corner: Solar Gold orientation square tucked at outer corner
-   if(isR&&isB&&dx>=0.35&&dy>=0.35&&dx<1.75&&dy<1.75)return accCol;
-   // TR medium obsidian outer wing
-   if(isR&&!isB&&dx>=0.48&&dy>=0.48&&((dx<=2.7&&dy<=armBase*0.85)||(dy<=2.7&&dx<=armBase*0.85)))return 0;
-   // Continuous uniform Frame rail [1.0..2.7] (exact blur-invariant centerline FC=1.85!)
-   if(dx>=1.0&&dy>=1.0&&(dx<=2.7||dy<=2.7))return 0;
-   return 9;
-  }
-  // 2. Blur-proof 1.6-mod inner white isolation moat [2.7..4.3] (survives 5.0 px double blur!)
-  if(dx<4.3||dy<4.3)return 9;
-  // 3. Four redundant 24-bit Golay(24,12) format strips in [4.3..5.9] (centered at 5.1, clockwise T->R->B->L)
-  if(dx<5.9||dy<5.9){
-   if(fy>=4.3&&fy<5.9&&fx>=fStartX&&fx<fStartX+fSpan){
-    const i=Math.floor((fx-fStartX)/fStep);
-    return ((fmts[0]>>>(23-i))&1)?0:9;
-   }
-   if(w-fx>=4.3&&w-fx<5.9&&fy>=fStartY&&fy<fStartY+fSpan){
-    const i=Math.floor((fy-fStartY)/fStep);
-    return ((fmts[1]>>>(23-i))&1)?0:9;
-   }
-   if(h-fy>=4.3&&h-fy<5.9&&fx>=fStartX&&fx<fStartX+fSpan){
-    const i=Math.floor((w-fx-fStartX)/fStep);
-    return ((fmts[2]>>>(23-i))&1)?0:9;
-   }
-   if(fx>=4.3&&fx<5.9&&fy>=fStartY&&fy<fStartY+fSpan){
-    const i=Math.floor((h-fy-fStartY)/fStep);
-    return ((fmts[3]>>>(23-i))&1)?0:9;
-   }
-   return 9;
-  }
-  return grid[Math.floor(fy)*w+Math.floor(fx)];
- }
+ pal.set([scale,gridIdx,(colorMode<<4)|ldpcRate],15*3);
+ const sampleStyled=(fx,fy)=>sampleBoardStyled(grid,w,h,gridIdx,colorMode,ldpcRate,fx,fy,fmts);
  function paint(canvas,left=0,top=0,span=w){
   const W=canvas.width, H=canvas.height, ctx=canvas.getContext('2d'), im=ctx.createImageData(W,H), pix=im.data;
   const step=span/W;

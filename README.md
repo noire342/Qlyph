@@ -492,11 +492,11 @@ bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Frontier
             Lattice-Coded Modulation and Algebraic Decoding},
   author = {noire342},
   year   = {2026},
-  url    = {https://github.com/noire342/beyond-code},
-  note   = {Apache-2.0. Pure-JS reference implementation and reproducible benchmarks.}
+  url    = {https://github.com/noire342/Qlyph},
+  note   = {Apache-2.0. Pure-JS + WASM-SIMD reference implementation and reproducible benchmarks.}
 }
 ```
 
 ## License
 
-Apache-2.0. Derived from `noire342/beyond-code`; modifications marked, `NOTICE` preserved. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache-2.0. Maintained at `noire342/Qlyph` (formerly `noire342/beyond-code`); modifications marked, `NOTICE` preserved. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

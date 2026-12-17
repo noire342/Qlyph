@@ -92,7 +92,7 @@ const Sound=(()=>{
 
 /* ---------- stato ---------- */
 const PRESETS={
- 'URL repository':'https://github.com/noire342/beyond-code',
+ 'URL repository':'https://github.com/noire342/Qlyph',
  'URL lungo':'https://www.example.com/prodotti/scheda-tecnica?id=8001234567',
  'URL query':'https://shop.example.com/product/item-987?ref=home&utm_source=qr&id=42',
  'JSON robot':'{"t":"robot","id":"AGV-7","zone":"B4"}',
@@ -442,7 +442,7 @@ function initControls(){
  $('#soundBtn').addEventListener('click',()=>{const on=Sound.toggle();$('#soundBtn').classList.toggle('muted',!on);$('#soundBtn').setAttribute('aria-pressed',on);$('#soundLbl').textContent=on?'Audio on':'Muto';if(on)Sound.click();});
  $('#ransInput').value=S.text;$('#ransInput').addEventListener('input',runRans);
  $$('.rans-preset').forEach(ch=>ch.addEventListener('click',()=>{$('#ransInput').value=PRESETS[ch.dataset.p];runRans();Sound.click();}));
- $('#superBase').value='https://github.com/noire342/beyond-code';
+ $('#superBase').value='https://github.com/noire342/Qlyph';
  $('#superFine').value='{"layer":"fine","dettaglio":"modulo aggiuntivo ad alta densita","v":2}';
  $('#superDist').addEventListener('input',()=>{$('#superDistVal').textContent=$('#superDist').value;runSuper();});
  $('#superRun').addEventListener('click',()=>{Sound.click();runSuper();});

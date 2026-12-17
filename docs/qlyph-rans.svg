@@ -1,126 +1,164 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" role="img" aria-label="Qlyph rANS 0x04 Short-Payload Compression Benchmark">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 416" width="920" height="416" role="img" aria-label="Qlyph Static rANS 0x04 Short-Payload Compression">
   <defs>
-    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070B14"/>
-      <stop offset="52%" stop-color="#0C1322"/>
-      <stop offset="100%" stop-color="#101A2E"/>
+    <clipPath id="cardClip"><rect x="1.5" y="1.5" width="917" height="413" rx="28"/></clipPath>
+    <linearGradient id="glassBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05070E"/>
+      <stop offset="55%" stop-color="#0A101E"/>
+      <stop offset="100%" stop-color="#060B16"/>
     </linearGradient>
-    <linearGradient id="panelBg" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#121C31" stop-opacity="0.92"/>
-      <stop offset="100%" stop-color="#0A101E" stop-opacity="0.96"/>
+    <linearGradient id="specularRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="38%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#00DAF8" stop-opacity="0.16"/>
     </linearGradient>
-    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#00DAF8" stop-opacity="0.45"/>
-      <stop offset="50%" stop-color="#EA10CC" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#FFD60A" stop-opacity="0.42"/>
+    <linearGradient id="frostedTile" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.052"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.018"/>
     </linearGradient>
-    <linearGradient id="cmykBar" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="heroNumCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#00DAF8"/>
+    </linearGradient>
+    <linearGradient id="heroNumGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FFD60A"/>
+    </linearGradient>
+    <linearGradient id="cmykSpiral" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#00DAF8"/>
       <stop offset="50%" stop-color="#EA10CC"/>
       <stop offset="100%" stop-color="#FFD60A"/>
     </linearGradient>
-    <filter id="glowSoft" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="4" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="3.5" result="b"/>
+    <radialGradient id="ambCyan" cx="84%" cy="14%" r="48%">
+      <stop offset="0%" stop-color="#00DAF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#00DAF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambMag" cx="14%" cy="86%" r="46%">
+      <stop offset="0%" stop-color="#EA10CC" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#EA10CC" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <linearGradient id="ransBarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#00DAF8"/>
+    <filter id="cardDrop" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <linearGradient id="ransCyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
       <stop offset="100%" stop-color="#0A84FF"/>
     </linearGradient>
+    <linearGradient id="rawPill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.07"/>
+    </linearGradient>
   </defs>
-  <rect x="2" y="2" width="916" height="386" rx="22" fill="url(#cardBg)" stroke="url(#rimGrad)" stroke-width="1.5"/>
-  <rect x="26" y="16" width="868" height="2.5" rx="1.25" fill="url(#cmykBar)" opacity="0.88"/>
-  <text x="30" y="44" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="18" font-weight="700" letter-spacing="-0.2">Short-Payload Compression: Raw vs Prefix vs Deflate vs rANS 0x04</text>
-  <text x="30" y="64" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="12">Measured via maxlab/test_rans.cjs · 32-bit Static rANS (0 B table transmitted) · Lower is better (10/10 shortest overall)</text>
-  <rect x="28" y="80" width="864" height="284" rx="16" fill="url(#panelBg)" stroke="#1E293B" stroke-width="1.2"/>
-  <rect x="46" y="92" width="11" height="11" rx="2.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="62" y="101.5" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Raw UTF-8</text>
-  <rect x="132" y="92" width="11" height="11" rx="2.5" fill="#FFD60A"/>
-  <text x="148" y="101.5" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Prefix Dict</text>
-  <rect x="220" y="92" width="11" height="11" rx="2.5" fill="#EA10CC"/>
-  <text x="236" y="101.5" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">deflateRaw -9</text>
-  <rect x="322" y="92" width="11" height="11" rx="2.5" fill="#00DAF8"/>
-  <text x="338" y="101.5" fill="#E0FBFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="700">rANS 0x04</text>
-  <text x="874" y="101.5" text-anchor="end" fill="#30D158" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">4000/4000 fuzz OK · URL 33-&gt;17 B fits 17x17 NANO-1</text>  <line x1="72.0" y1="314.0" x2="880.0" y2="314.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="318.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">0 B</text>
-  <line x1="72.0" y1="274.0" x2="880.0" y2="274.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="278.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">25 B</text>
-  <line x1="72.0" y1="234.0" x2="880.0" y2="234.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="238.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">50 B</text>
-  <line x1="72.0" y1="194.0" x2="880.0" y2="194.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="198.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">75 B</text>
-  <line x1="72.0" y1="154.0" x2="880.0" y2="154.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="158.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5">100 B</text>
-  <rect x="89.7" y="251.6" width="17.0" height="62.4" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="98.2" y="246.6" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">39</text>
-  <rect x="110.7" y="261.2" width="17.0" height="52.8" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
-  <text x="119.2" y="256.2" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">33</text>
-  <rect x="131.7" y="248.4" width="17.0" height="65.6" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
-  <text x="140.2" y="243.4" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">41</text>
-  <rect x="152.7" y="286.8" width="17.0" height="27.2" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
-  <text x="161.2" y="281.8" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">17</text>
-  <text x="129.7" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">URL 39ch</text>
-  <rect x="205.1" y="216.4" width="17.0" height="97.6" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="213.6" y="211.4" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">61</text>
-  <rect x="226.1" y="232.4" width="17.0" height="81.6" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
-  <text x="234.6" y="227.4" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">51</text>
-  <rect x="247.1" y="213.2" width="17.0" height="100.8" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
-  <text x="255.6" y="208.2" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">63</text>
-  <rect x="268.1" y="269.2" width="17.0" height="44.8" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
-  <text x="276.6" y="264.2" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">28</text>
-  <text x="245.1" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">URL 60ch</text>
-  <rect x="320.6" y="202.0" width="17.0" height="112.0" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="329.1" y="197.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">70</text>
-  <rect x="341.6" y="211.6" width="17.0" height="102.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
-  <text x="350.1" y="206.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">64</text>
-  <rect x="362.6" y="202.0" width="17.0" height="112.0" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
-  <text x="371.1" y="197.0" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">70</text>
-  <rect x="383.6" y="280.4" width="17.0" height="33.6" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
-  <text x="392.1" y="275.4" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">21</text>
-  <text x="360.6" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">URL Query</text>
-  <rect x="436.0" y="253.2" width="17.0" height="60.8" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="444.5" y="248.2" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">38</text>
-  <rect x="457.0" y="259.6" width="17.0" height="54.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
-  <text x="465.5" y="254.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">34</text>
-  <rect x="478.0" y="250.0" width="17.0" height="64.0" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
-  <text x="486.5" y="245.0" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">40</text>
-  <rect x="499.0" y="294.8" width="17.0" height="19.2" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
-  <text x="507.5" y="289.8" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">12</text>
-  <text x="476.0" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">JSON 38ch</text>
-  <rect x="551.4" y="181.2" width="17.0" height="132.8" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="559.9" y="176.2" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">83</text>
-  <rect x="572.4" y="187.6" width="17.0" height="126.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
-  <text x="580.9" y="182.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">79</text>
-  <rect x="593.4" y="189.2" width="17.0" height="124.8" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
-  <text x="601.9" y="184.2" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">78</text>
-  <rect x="614.4" y="272.4" width="17.0" height="41.6" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
-  <text x="622.9" y="267.4" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">26</text>
-  <text x="591.4" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">JSON 80B</text>
-  <rect x="666.9" y="243.6" width="17.0" height="70.4" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="675.4" y="238.6" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">44</text>
-  <rect x="687.9" y="275.6" width="17.0" height="38.4" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
-  <text x="696.4" y="270.6" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">24</text>
-  <rect x="708.9" y="240.4" width="17.0" height="73.6" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
-  <text x="717.4" y="235.4" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">46</text>
-  <rect x="729.9" y="293.2" width="17.0" height="20.8" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
-  <text x="738.4" y="288.2" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">13</text>
-  <text x="706.9" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">GS1 DL</text>
-  <rect x="782.3" y="142.8" width="17.0" height="171.2" rx="3.5" fill="#334155" stroke="#64748B" stroke-width="0.8"/>
-  <text x="790.8" y="137.8" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">107</text>
-  <rect x="803.3" y="141.2" width="17.0" height="172.8" rx="3.5" fill="#FFD60A" stroke="#FFD60A" stroke-width="0.8"/>
-  <text x="811.8" y="136.2" text-anchor="middle" fill="#FDE047" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">108</text>
-  <rect x="824.3" y="154.0" width="17.0" height="160.0" rx="3.5" fill="#EA10CC" stroke="#EA10CC" stroke-width="0.8"/>
-  <text x="832.8" y="149.0" text-anchor="middle" fill="#F5D0FE" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.2" font-weight="500">100</text>
-  <rect x="845.3" y="227.6" width="17.0" height="86.4" rx="3.5" fill="url(#ransBarGrad)" stroke="#00DAF8" stroke-width="0.8" filter="url(#glowCyan)"/>
-  <text x="853.8" y="222.6" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10.5" font-weight="700">54</text>
-  <text x="822.3" y="333.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11.2" font-weight="600">vCard</text>
-  <line x1="72.0" y1="314.0" x2="880.0" y2="314.0" stroke="#475569" stroke-width="1.3"/>
+  <g clip-path="url(#cardClip)">
+    <rect x="0" y="0" width="920" height="416" fill="url(#glassBg)"/>
+    <rect x="0" y="0" width="920" height="416" fill="url(#ambCyan)"/>
+    <rect x="0" y="0" width="920" height="416" fill="url(#ambMag)"/>
+  </g>
+  <rect x="1.5" y="1.5" width="917" height="413" rx="28" fill="none" stroke="url(#specularRim)" stroke-width="1.2"/>
+  <rect x="34" y="28" width="218" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="0.9"/>
+  <circle cx="47" cy="39" r="3.5" fill="#0A84FF"/>
+  <text x="58" y="42.5" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9.8" font-weight="600" letter-spacing="1.2">ENTROPY CODING · TAG 0x04</text>
+  <text x="34" y="76" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="21" font-weight="700" letter-spacing="-0.45">Static 32-Bit rANS for Sub-80 B Strings</text>
+  <text x="34" y="96" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="12.2">270-phrase dictionary across 16 contexts · Zero transmitted table overhead · maxlab/test_rans.cjs</text>
+
+  <!-- Keynote Metrics Strip (4 clean frosted cells) -->
+  <rect x="34" y="112" width="206" height="58" rx="14" fill="url(#frostedTile)" stroke="#FFFFFF" stroke-opacity="0.09"/>
+  <text x="52" y="140" fill="url(#heroNumCyan)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.6">10 / 10</text>
+  <text x="52" y="157" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8">Shortest across all fixtures</text>
+
+  <rect x="249" y="112" width="206" height="58" rx="14" fill="url(#frostedTile)" stroke="#FFFFFF" stroke-opacity="0.09"/>
+  <text x="267" y="140" fill="url(#heroNumGold)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.6">0 Bytes</text>
+  <text x="267" y="157" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8">Static CDF rebuilt at load time</text>
+
+  <rect x="464" y="112" width="206" height="58" rx="14" fill="url(#frostedTile)" stroke="#FFFFFF" stroke-opacity="0.09"/>
+  <text x="482" y="140" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.6">17×17</text>
+  <text x="482" y="157" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8">GitHub URL 33→17 B NANO-1</text>
+
+  <rect x="679" y="112" width="207" height="58" rx="14" fill="url(#frostedTile)" stroke="#FFFFFF" stroke-opacity="0.09"/>
+  <text x="697" y="140" fill="#30D158" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.6">4,000</text>
+  <text x="697" y="157" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8">100% lossless text + fuzz OK</text>
+
+  <!-- Chart Container -->
+  <rect x="34" y="180" width="852" height="214" rx="20" fill="url(#frostedTile)" stroke="#FFFFFF" stroke-opacity="0.10"/>
+  <rect x="56" y="191" width="10" height="10" rx="5" fill="#475569"/>
+  <text x="71" y="199.5" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8" font-weight="600">Raw UTF-8</text>
+  <rect x="148" y="191" width="10" height="10" rx="5" fill="#FFD60A"/>
+  <text x="163" y="199.5" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8" font-weight="600">Prefix Dict</text>
+  <rect x="242" y="191" width="10" height="10" rx="5" fill="#EA10CC"/>
+  <text x="257" y="199.5" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8" font-weight="600">deflateRaw -9</text>
+  <rect x="352" y="191" width="10" height="10" rx="5" fill="#00DAF8"/>
+  <text x="367" y="199.5" fill="#E0FBFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8" font-weight="700">rANS 0x04</text>  <line x1="80.0" y1="358.0" x2="866.0" y2="358.0" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="70.0" y="361.5" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">0 B</text>
+  <line x1="80.0" y1="293.2" x2="866.0" y2="293.2" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="70.0" y="296.7" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">50 B</text>
+  <line x1="80.0" y1="228.5" x2="866.0" y2="228.5" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="70.0" y="232.0" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">100 B</text>
+  <rect x="97.4" y="307.5" width="16.0" height="50.5" rx="5" fill="url(#rawPill)"/>
+  <text x="105.4" y="303.0" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">39</text>
+  <rect x="117.9" y="315.3" width="16.0" height="42.7" rx="5" fill="#FFD60A" opacity="0.82"/>
+  <text x="125.9" y="310.8" text-anchor="middle" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">33</text>
+  <rect x="138.4" y="304.9" width="16.0" height="53.1" rx="5" fill="#EA10CC" opacity="0.82"/>
+  <text x="146.4" y="300.4" text-anchor="middle" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">41</text>
+  <rect x="158.9" y="336.0" width="16.0" height="22.0" rx="5" fill="url(#ransCyanGrad)" filter="url(#softGlow)"/>
+  <text x="166.9" y="331.5" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">17</text>
+  <text x="136.1" y="376.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">URL 39ch</text>
+  <rect x="209.7" y="279.0" width="16.0" height="79.0" rx="5" fill="url(#rawPill)"/>
+  <text x="217.7" y="274.5" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">61</text>
+  <rect x="230.2" y="292.0" width="16.0" height="66.0" rx="5" fill="#FFD60A" opacity="0.82"/>
+  <text x="238.2" y="287.5" text-anchor="middle" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">51</text>
+  <rect x="250.7" y="276.4" width="16.0" height="81.6" rx="5" fill="#EA10CC" opacity="0.82"/>
+  <text x="258.7" y="271.9" text-anchor="middle" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">63</text>
+  <rect x="271.2" y="321.7" width="16.0" height="36.3" rx="5" fill="url(#ransCyanGrad)" filter="url(#softGlow)"/>
+  <text x="279.2" y="317.2" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">28</text>
+  <text x="248.4" y="376.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">URL 60ch</text>
+  <rect x="322.0" y="267.3" width="16.0" height="90.7" rx="5" fill="url(#rawPill)"/>
+  <text x="330.0" y="262.8" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">70</text>
+  <rect x="342.5" y="275.1" width="16.0" height="82.9" rx="5" fill="#FFD60A" opacity="0.82"/>
+  <text x="350.5" y="270.6" text-anchor="middle" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">64</text>
+  <rect x="363.0" y="267.3" width="16.0" height="90.7" rx="5" fill="#EA10CC" opacity="0.82"/>
+  <text x="371.0" y="262.8" text-anchor="middle" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">70</text>
+  <rect x="383.5" y="330.8" width="16.0" height="27.2" rx="5" fill="url(#ransCyanGrad)" filter="url(#softGlow)"/>
+  <text x="391.5" y="326.3" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">21</text>
+  <text x="360.7" y="376.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">URL Query</text>
+  <rect x="434.3" y="308.8" width="16.0" height="49.2" rx="5" fill="url(#rawPill)"/>
+  <text x="442.3" y="304.3" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">38</text>
+  <rect x="454.8" y="314.0" width="16.0" height="44.0" rx="5" fill="#FFD60A" opacity="0.82"/>
+  <text x="462.8" y="309.5" text-anchor="middle" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">34</text>
+  <rect x="475.3" y="306.2" width="16.0" height="51.8" rx="5" fill="#EA10CC" opacity="0.82"/>
+  <text x="483.3" y="301.7" text-anchor="middle" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">40</text>
+  <rect x="495.8" y="342.5" width="16.0" height="15.5" rx="5" fill="url(#ransCyanGrad)" filter="url(#softGlow)"/>
+  <text x="503.8" y="338.0" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">12</text>
+  <text x="473.0" y="376.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">JSON 38ch</text>
+  <rect x="546.5" y="250.5" width="16.0" height="107.5" rx="5" fill="url(#rawPill)"/>
+  <text x="554.5" y="246.0" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">83</text>
+  <rect x="567.0" y="255.7" width="16.0" height="102.3" rx="5" fill="#FFD60A" opacity="0.82"/>
+  <text x="575.0" y="251.2" text-anchor="middle" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">79</text>
+  <rect x="587.5" y="257.0" width="16.0" height="101.0" rx="5" fill="#EA10CC" opacity="0.82"/>
+  <text x="595.5" y="252.5" text-anchor="middle" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">78</text>
+  <rect x="608.0" y="324.3" width="16.0" height="33.7" rx="5" fill="url(#ransCyanGrad)" filter="url(#softGlow)"/>
+  <text x="616.0" y="319.8" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">26</text>
+  <text x="585.3" y="376.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">JSON 80B</text>
+  <rect x="658.8" y="301.0" width="16.0" height="57.0" rx="5" fill="url(#rawPill)"/>
+  <text x="666.8" y="296.5" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">44</text>
+  <rect x="679.3" y="326.9" width="16.0" height="31.1" rx="5" fill="#FFD60A" opacity="0.82"/>
+  <text x="687.3" y="322.4" text-anchor="middle" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">24</text>
+  <rect x="699.8" y="298.4" width="16.0" height="59.6" rx="5" fill="#EA10CC" opacity="0.82"/>
+  <text x="707.8" y="293.9" text-anchor="middle" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">46</text>
+  <rect x="720.3" y="341.2" width="16.0" height="16.8" rx="5" fill="url(#ransCyanGrad)" filter="url(#softGlow)"/>
+  <text x="728.3" y="336.7" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">13</text>
+  <text x="697.6" y="376.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">GS1 DL</text>
+  <rect x="771.1" y="219.4" width="16.0" height="138.6" rx="5" fill="url(#rawPill)"/>
+  <text x="779.1" y="214.9" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">107</text>
+  <rect x="791.6" y="218.1" width="16.0" height="139.9" rx="5" fill="#FFD60A" opacity="0.82"/>
+  <text x="799.6" y="213.6" text-anchor="middle" fill="#FDE047" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">108</text>
+  <rect x="812.1" y="228.5" width="16.0" height="129.5" rx="5" fill="#EA10CC" opacity="0.82"/>
+  <text x="820.1" y="224.0" text-anchor="middle" fill="#F5D0FE" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9" font-weight="500">100</text>
+  <rect x="832.6" y="288.1" width="16.0" height="69.9" rx="5" fill="url(#ransCyanGrad)" filter="url(#softGlow)"/>
+  <text x="840.6" y="283.6" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">54</text>
+  <text x="809.9" y="376.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">vCard</text>
 
 </svg>

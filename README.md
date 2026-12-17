@@ -3,12 +3,7 @@
 <img src="docs/qlyph-hero.svg" alt="Qlyph — Unified Optical Code" width="880"/>
 
 <p>
-  <img src="https://img.shields.io/badge/Polar_CA--SCL-L%3D8_%2B_ORBGRAND-00DAF8?style=flat-square&labelColor=0B101D" alt="Polar CA-SCL L=8"/>
-  <img src="https://img.shields.io/badge/QC--LDPC-N%3D1944_%2B_Cauchy_G%3D48-EA10CC?style=flat-square&labelColor=0B101D" alt="QC-LDPC N=1944"/>
-  <img src="https://img.shields.io/badge/Modulation-CMYK_%2B_D6_Lattice-FFD60A?style=flat-square&labelColor=0B101D" alt="CMYK D6 Lattice"/>
-  <img src="https://img.shields.io/badge/Entropy-Static_rANS_0x04-0A84FF?style=flat-square&labelColor=0B101D" alt="rANS 0x04"/>
-  <img src="https://img.shields.io/badge/Edge_CI-37%2F37_PASS-30D158?style=flat-square&labelColor=0B101D" alt="Edge CI 37/37 PASS"/>
-  <img src="https://img.shields.io/badge/Android-SDK_37_AAR-00DAF8?style=flat-square&labelColor=0B101D" alt="Android SDK 37"/>
+  <img src="docs/qlyph-pills.svg" alt="Qlyph Core Capabilities: Polar CA-SCL L=8, QC-LDPC N=1944, CMYK D6 Lattice, Static rANS 0x04, Edge CI 37/37 PASS, Android AAR SDK 37" width="880"/>
 </p>
 
 <p>
@@ -118,7 +113,7 @@ putting 13 numeric digits into `7 B` (`6 B` if dropping GS1's redundant 13th che
 
 ### Breaking Dihedral Group $D_4$ &amp; Five-Gon Missing-Corner Recovery
 
-Both `NANO`/`STRIP` and `MACRO` symbols enclose data modules in a contiguous orthogonal rail with four distinct corners (`TL` Gold L-bracket `1.35×`, `TR` Obsidian wing `0.85×`, `BR` Gold orientation pip, `BL` flush 90° corner) breaking all `8` elements of $D_4 = \{R_0, R_{90}, R_{180}, R_{270}, M_x, M_y, M_d, M_{d'}\}$.
+Both `NANO`/`STRIP` and `MACRO` symbols enclose data modules in a contiguous orthogonal rail with four distinct corners (`TL` Gold L-bracket `1.35×`, `TR` Obsidian wing `0.85×`, `BR` Gold orientation pip, `BL` flush 90° corner) breaking all `8` elements of $D_4 = \lbrace R_0, R_{90}, R_{180}, R_{270}, M_x, M_y, M_d, M_{d'} \rbrace$.
 
 <p align="center">
   <img src="docs/qlyph-geometry.svg" alt="Qlyph Chiral D4 Frame, Golden-Spiral Pilots & 46x46 Budget" width="880"/>
@@ -172,9 +167,9 @@ By **Hurwitz's theorem**, $|\varphi - p/q| \ge (\sqrt{5}\,q^2)^{-1}$ is asymptot
 
 ### CMYK Regular Tetrahedron (`C4` → `+3.01 dB`) &amp; Turbo Parity Closure
 
-In `C4` (`2 bits/mod`), Qlyph avoids suboptimal planar RGB selections and maps symbols $(b_0, b_1) \in \{0,1\}^2$ onto the 4 native CMYK printing inks (`0`: Obsidian `K` `#080C16`, `5`: Process Magenta `M` `#EA10CC`, `6`: Process Yellow `Y` `#FFD60A`, `3`: Process Cyan `C` `#00DAF8`). In unmixed bipolar RGB space $t = (t_R, t_G, t_B) \in \{\pm 1\}^3$, these four colors constitute an **even-parity regular tetrahedron**:
+In `C4` (`2 bits/mod`), Qlyph avoids suboptimal planar RGB selections and maps symbols $(b_0, b_1) \in \lbrace 0,1 \rbrace^2$ onto the 4 native CMYK printing inks (`0`: Obsidian `K` `#080C16`, `5`: Process Magenta `M` `#EA10CC`, `6`: Process Yellow `Y` `#FFD60A`, `3`: Process Cyan `C` `#00DAF8`). In unmixed bipolar RGB space $t = (t_R, t_G, t_B) \in \lbrace \pm 1 \rbrace^3$, these four colors constitute an **even-parity regular tetrahedron**:
 
-$$S_{C4} = \begin{pmatrix} +1 &amp; +1 &amp; +1 \\ -1 &amp; +1 &amp; -1 \\ -1 &amp; -1 &amp; +1 \\ +1 &amp; -1 &amp; -1 \end{pmatrix}, \qquad |\det| = 2, \qquad d^2_{\min}(S_{C4}) = \min_{u \neq v \in S_{C4}} \|u - v\|_2^2 = 8$$
+$$S_{C4} = \begin{pmatrix} +1 & +1 & +1 \\ -1 & +1 & -1 \\ -1 & -1 & +1 \\ +1 & -1 & -1 \end{pmatrix}, \qquad |\det| = 2, \qquad d^2_{\min}(S_{C4}) = \min_{u \neq v \in S_{C4}} \|u - v\|_2^2 = 8$$
 
 Because every distinct pair differs in **two** normalized color axes, $d^2_{\min} = 8$ doubles the cubic neighbor squared distance $d^2_{\min} = 4$ (**`+3.01 dB`** asymptotic separation gain) while keeping **Pure White (`7`: `#F8FAFE`, `(-1,-1,-1)`)** unemitted by payload data so spiral pilots remain visually distinct.
 
@@ -190,7 +185,7 @@ $$t_R = t_G \cdot t_B \implies x_R = \tanh(0.45\,p_0)\cdot\tanh(0.45\,p_1) = e_G
 
 With fixed printable corner levels (`RGB8`), constellation points cannot be geometrically shaped in 2D alone. Instead, grouping consecutive `C8` pairs into $\mathbb{R}^6$ (`64` cubic pairs, $d^2_{\min} = 4$) and restricting to the **even-parity checkerboard sublattice**:
 
-$$\mathcal{D}_6 = \big\{(a, b) \in \{0..7\}^2 : \text{popcount}(a) \equiv \text{popcount}(b) \pmod 2 \big\}, \qquad |\mathcal{D}_6| = 32 \;\; (5\text{ bits / 2 mod})$$
+$$\mathcal{D}_6 = \big\lbrace (a, b) \in \lbrace 0..7 \rbrace^2 : \text{popcount}(a) \equiv \text{popcount}(b) \pmod 2 \big\rbrace, \qquad |\mathcal{D}_6| = 32 \;\; (5\text{ bits / 2 mod})$$
 
 doubles minimum squared distance to **$d^2_{\min} = 8$ (`+3.01 dB` asymptotic)** at coding rate `5/6` (`-0.79 dB` rate penalty $\implies$ **`+2.2 dB` theoretical net $E_b/N_0$ gain**). Exact 32-point soft ML demapping (`d4PairDemap`) yields **`~+1.3 dB` real BER reduction** across `BER 10⁻³..10⁻⁵` before outer LDPC:
 

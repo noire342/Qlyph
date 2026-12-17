@@ -1,131 +1,142 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" role="img" aria-label="Qlyph QC-LDPC Binary Shannon Gap and AWGN Waterfall">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 416" width="920" height="416" role="img" aria-label="Qlyph QC-LDPC Binary Shannon Gap and AWGN Waterfall">
   <defs>
-    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070B14"/>
-      <stop offset="52%" stop-color="#0C1322"/>
-      <stop offset="100%" stop-color="#101A2E"/>
+    <clipPath id="cardClip"><rect x="1.5" y="1.5" width="917" height="413" rx="28"/></clipPath>
+    <linearGradient id="glassBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05070E"/>
+      <stop offset="55%" stop-color="#0A101E"/>
+      <stop offset="100%" stop-color="#060B16"/>
     </linearGradient>
-    <linearGradient id="panelBg" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#121C31" stop-opacity="0.92"/>
-      <stop offset="100%" stop-color="#0A101E" stop-opacity="0.96"/>
+    <linearGradient id="specularRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="38%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#00DAF8" stop-opacity="0.16"/>
     </linearGradient>
-    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#00DAF8" stop-opacity="0.45"/>
-      <stop offset="50%" stop-color="#EA10CC" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#FFD60A" stop-opacity="0.42"/>
+    <linearGradient id="frostedTile" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.052"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.018"/>
     </linearGradient>
-    <linearGradient id="cmykBar" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="heroNumCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#00DAF8"/>
+    </linearGradient>
+    <linearGradient id="heroNumGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FFD60A"/>
+    </linearGradient>
+    <linearGradient id="cmykSpiral" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#00DAF8"/>
       <stop offset="50%" stop-color="#EA10CC"/>
       <stop offset="100%" stop-color="#FFD60A"/>
     </linearGradient>
-    <filter id="glowSoft" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="4" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="3.5" result="b"/>
+    <radialGradient id="ambCyan" cx="84%" cy="14%" r="48%">
+      <stop offset="0%" stop-color="#00DAF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#00DAF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambMag" cx="14%" cy="86%" r="46%">
+      <stop offset="0%" stop-color="#EA10CC" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#EA10CC" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <linearGradient id="shanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+    <filter id="cardDrop" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <linearGradient id="shanBar" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#30D158"/>
-      <stop offset="100%" stop-color="#15803D"/>
+      <stop offset="100%" stop-color="#15803D" stop-opacity="0.85"/>
     </linearGradient>
-    <linearGradient id="qlyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#00DAF8"/>
+    <linearGradient id="qlyBar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
       <stop offset="100%" stop-color="#0A84FF"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="916" height="386" rx="22" fill="url(#cardBg)" stroke="url(#rimGrad)" stroke-width="1.5"/>
-  <rect x="26" y="16" width="868" height="2.5" rx="1.25" fill="url(#cmykBar)" opacity="0.88"/>
-  <text x="30" y="44" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="18" font-weight="700" letter-spacing="-0.2">QC-LDPC (N = 1944, Z = 81): Binary Shannon Gap &amp; AWGN Waterfall</text>
-  <text x="30" y="64" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="12">73,281 AWGN frames via web/fer.py · 0 Undetected Errors · 60,000 Rate-5/6 Error-Floor Check (FER &lt; 1.50e-4)</text>
-  <rect x="28" y="80" width="458" height="284" rx="16" fill="url(#panelBg)" stroke="#1E293B" stroke-width="1.2"/>
-  <rect x="48" y="92" width="11" height="11" rx="2.5" fill="#30D158"/>
-  <text x="64" y="101" fill="#DCFCE7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Shannon Limit</text>
-  <rect x="164" y="92" width="11" height="11" rx="2.5" fill="#00DAF8"/>
-  <text x="180" y="101" fill="#E0FBFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="700">Qlyph Threshold</text>
-  <rect x="292" y="96" width="16" height="3.5" rx="1.75" fill="#FFD60A"/>
-  <circle cx="300" cy="97.7" r="3.8" fill="#FFD60A"/>
-  <text x="312" y="101" fill="#FEF08A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Gap (+1.34..1.81 dB)</text>  <line x1="72.0" y1="316.0" x2="468.0" y2="316.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="320.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">0.0</text>
-  <line x1="72.0" y1="272.0" x2="468.0" y2="272.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="276.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">1.0</text>
-  <line x1="72.0" y1="228.0" x2="468.0" y2="228.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="232.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">2.0</text>
-  <line x1="72.0" y1="184.0" x2="468.0" y2="184.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="188.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">3.0</text>
-  <line x1="72.0" y1="140.0" x2="468.0" y2="140.0" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="64.0" y="144.0" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">4.0</text>
-  <text x="41" y="217.0" transform="rotate(-90 41 217.0)" text-anchor="middle" fill="#00DAF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.8" font-weight="600">Eb/N0 (dB)</text>
-  <rect x="92.5" y="307.6" width="26.0" height="8.4" rx="4" fill="url(#shanGrad)"/>
-  <rect x="124.5" y="228.0" width="26.0" height="88.0" rx="4" fill="url(#qlyGrad)" filter="url(#glowCyan)"/>
-  <text x="105.5" y="303.6" text-anchor="middle" fill="#30D158" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">0.19</text>
-  <text x="137.5" y="211.0" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">2.00</text>
-  <text x="137.5" y="223.0" text-anchor="middle" fill="#FFD60A" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9" font-weight="700">+1.81</text>
-  <text x="121.5" y="334.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Rate 1/2</text>
-  <rect x="191.5" y="269.4" width="26.0" height="46.6" rx="4" fill="url(#shanGrad)"/>
-  <rect x="223.5" y="197.2" width="26.0" height="118.8" rx="4" fill="url(#qlyGrad)" filter="url(#glowCyan)"/>
-  <text x="204.5" y="265.4" text-anchor="middle" fill="#30D158" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">1.06</text>
-  <text x="236.5" y="180.2" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">2.70</text>
-  <text x="236.5" y="192.2" text-anchor="middle" fill="#FFD60A" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9" font-weight="700">+1.64</text>
-  <text x="220.5" y="334.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Rate 2/3</text>
-  <rect x="290.5" y="244.3" width="26.0" height="71.7" rx="4" fill="url(#shanGrad)"/>
-  <rect x="322.5" y="170.8" width="26.0" height="145.2" rx="4" fill="url(#qlyGrad)" filter="url(#glowCyan)"/>
-  <text x="303.5" y="240.3" text-anchor="middle" fill="#30D158" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">1.63</text>
-  <text x="335.5" y="153.8" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">3.30</text>
-  <text x="335.5" y="165.8" text-anchor="middle" fill="#FFD60A" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9" font-weight="700">+1.67</text>
-  <text x="319.5" y="334.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Rate 3/4</text>
-  <rect x="389.5" y="212.2" width="26.0" height="103.8" rx="4" fill="url(#shanGrad)"/>
-  <rect x="421.5" y="153.2" width="26.0" height="162.8" rx="4" fill="url(#qlyGrad)" filter="url(#glowCyan)"/>
-  <text x="402.5" y="208.2" text-anchor="middle" fill="#30D158" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">2.36</text>
-  <text x="434.5" y="136.2" text-anchor="middle" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">3.70</text>
-  <text x="434.5" y="148.2" text-anchor="middle" fill="#FFD60A" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9" font-weight="700">+1.34</text>
-  <text x="418.5" y="334.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="11" font-weight="600">Rate 5/6</text>
-  <line x1="72.0" y1="316.0" x2="468.0" y2="316.0" stroke="#475569" stroke-width="1.3"/>
-  <rect x="498" y="80" width="394" height="284" rx="16" fill="url(#panelBg)" stroke="#1E293B" stroke-width="1.2"/>
-  <text x="518" y="106" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="13.5" font-weight="700">Table II AWGN FER &amp; 95% Rule-of-3 Bounds</text>
-  <text x="512" y="217.0" transform="rotate(-90 512 217.0)" text-anchor="middle" fill="#EA10CC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="10.5" font-weight="600">Frame Error Rate</text>  <line x1="552.0" y1="291.3" x2="872.0" y2="291.3" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="544.0" y="295.3" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.8">1e-1</text>
-  <line x1="552.0" y1="241.8" x2="872.0" y2="241.8" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="544.0" y="245.8" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.8">1e-2</text>
-  <line x1="552.0" y1="192.3" x2="872.0" y2="192.3" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="544.0" y="196.3" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.8">1e-3</text>
-  <line x1="552.0" y1="142.8" x2="872.0" y2="142.8" stroke="#1E293B" stroke-dasharray="4 4"/>
-  <text x="544.0" y="146.8" text-anchor="end" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.8">1e-4</text>
-  <line x1="579.4" y1="118.0" x2="579.4" y2="316.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.6"/>
-  <text x="579.4" y="334.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">1.5 dB</text>
-  <line x1="670.9" y1="118.0" x2="670.9" y2="316.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.6"/>
-  <text x="670.9" y="334.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">2.5 dB</text>
-  <line x1="762.3" y1="118.0" x2="762.3" y2="316.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.6"/>
-  <text x="762.3" y="334.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">3.5 dB</text>
-  <line x1="853.7" y1="118.0" x2="853.7" y2="316.0" stroke="#1E293B" stroke-dasharray="4 4" opacity="0.6"/>
-  <text x="853.7" y="334.0" text-anchor="middle" fill="#94A3B8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="10">4.5 dB</text>
-  <line x1="579.4" y1="280.3" x2="625.1" y2="220.7" stroke="#30D158" stroke-width="2.2" stroke-dasharray="5 3"/>
-  <circle cx="579.4" cy="280.3" r="4.5" fill="#30D158" stroke="#070B14" stroke-width="1.3"/>
-  <circle cx="625.1" cy="220.7" r="5" fill="#0B101D" stroke="#30D158" stroke-width="2.2"/>
-  <text x="632.1" y="223.7" fill="#30D158" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">1/2</text>
-  <line x1="643.4" y1="253.8" x2="689.1" y2="220.7" stroke="#00DAF8" stroke-width="2.2" stroke-dasharray="5 3"/>
-  <circle cx="643.4" cy="253.8" r="4.5" fill="#00DAF8" stroke="#070B14" stroke-width="1.3"/>
-  <circle cx="689.1" cy="220.7" r="5" fill="#0B101D" stroke="#00DAF8" stroke-width="2.2"/>
-  <text x="696.1" y="223.7" fill="#00DAF8" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">2/3</text>
-  <line x1="698.3" y1="241.8" x2="744.0" y2="220.7" stroke="#FFD60A" stroke-width="2.2" stroke-dasharray="5 3"/>
-  <circle cx="698.3" cy="241.8" r="4.5" fill="#FFD60A" stroke="#070B14" stroke-width="1.3"/>
-  <circle cx="744.0" cy="220.7" r="5" fill="#0B101D" stroke="#FFD60A" stroke-width="2.2"/>
-  <text x="751.0" y="223.7" fill="#FFD60A" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">3/4</text>
-  <path d="M 734.9 295.7 L 780.6 207.2" fill="none" stroke="#EA10CC" stroke-width="2.6"/>
-  <line x1="780.6" y1="207.2" x2="826.3" y2="151.5" stroke="#EA10CC" stroke-width="2.2" stroke-dasharray="5 3"/>
-  <circle cx="734.9" cy="295.7" r="4.5" fill="#EA10CC" stroke="#070B14" stroke-width="1.3"/>
-  <circle cx="780.6" cy="207.2" r="4.5" fill="#EA10CC" stroke="#070B14" stroke-width="1.3"/>
-  <circle cx="826.3" cy="151.5" r="5" fill="#0B101D" stroke="#EA10CC" stroke-width="2.2"/>
-  <text x="833.3" y="154.5" fill="#EA10CC" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="9.5" font-weight="700">5/6</text>
-  <line x1="552.0" y1="316.0" x2="872.0" y2="316.0" stroke="#475569" stroke-width="1.3"/>
-  <rect x="556" y="118" width="214" height="38" rx="8" fill="#0B1325" stroke="#1E293B" stroke-width="0.9"/>
-  <circle cx="570" cy="130" r="3.6" fill="#00DAF8"/>
-  <text x="580" y="134" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8">Measured nonzero FER</text>
-  <circle cx="570" cy="145" r="3.6" fill="#0B101D" stroke="#EA10CC" stroke-width="1.8"/>
-  <text x="580" y="149" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Roboto, sans-serif" font-size="9.8">0-fail 95% bound (&lt;1.5e-4 @ 4.2dB)</text>
+  <g clip-path="url(#cardClip)">
+    <rect x="0" y="0" width="920" height="416" fill="url(#glassBg)"/>
+    <rect x="0" y="0" width="920" height="416" fill="url(#ambCyan)"/>
+    <rect x="0" y="0" width="920" height="416" fill="url(#ambMag)"/>
+  </g>
+  <rect x="1.5" y="1.5" width="917" height="413" rx="28" fill="none" stroke="url(#specularRim)" stroke-width="1.2"/>
+  <rect x="34" y="28" width="236" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="0.9"/>
+  <circle cx="47" cy="39" r="3.5" fill="#30D158"/>
+  <text x="58" y="42.5" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9.8" font-weight="600" letter-spacing="1.2">FEC · QC-LDPC (N = 1944, Z = 81)</text>
+  <text x="34" y="76" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="21" font-weight="700" letter-spacing="-0.45">AWGN Shannon Gap &amp; Error-Floor Waterfall</text>
+  <text x="34" y="96" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="12.2">73,281 simulated AWGN frames · Zero undetected errors · 0.35–0.43 ms/block pure JS V8</text>
+
+  <!-- Left Frosted Panel -->
+  <rect x="34" y="114" width="440" height="278" rx="20" fill="url(#frostedTile)" stroke="#FFFFFF" stroke-opacity="0.10"/>
+  <circle cx="58" cy="134" r="4" fill="#30D158"/>
+  <text x="67" y="137.5" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">Binary Shannon</text>
+  <circle cx="172" cy="134" r="4" fill="#38BDF8"/>
+  <text x="181" y="137.5" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="700">Qlyph Threshold</text>
+  <text x="456" y="137.5" text-anchor="end" fill="#FFD60A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8" font-weight="600">+1.34..1.81 dB gap</text>  <line x1="76.0" y1="338.0" x2="452.0" y2="338.0" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="68.0" y="341.5" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">0.0</text>
+  <line x1="76.0" y1="296.7" x2="452.0" y2="296.7" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="68.0" y="300.2" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">1.0</text>
+  <line x1="76.0" y1="255.3" x2="452.0" y2="255.3" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="68.0" y="258.8" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">2.0</text>
+  <line x1="76.0" y1="214.0" x2="452.0" y2="214.0" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="68.0" y="217.5" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">3.0</text>
+  <line x1="76.0" y1="172.7" x2="452.0" y2="172.7" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="68.0" y="176.2" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">4.0</text>
+  <text x="49" y="245.0" transform="rotate(-90 49 245.0)" text-anchor="middle" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">Eb/N0 (dB)</text>
+  <rect x="96.0" y="330.1" width="24.0" height="7.9" rx="6" fill="url(#shanBar)"/>
+  <rect x="126.0" y="255.3" width="24.0" height="82.7" rx="6" fill="url(#qlyBar)" filter="url(#softGlow)"/>
+  <text x="108.0" y="325.1" text-anchor="middle" fill="#30D158" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="600">0.19</text>
+  <text x="138.0" y="238.3" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="700">2.00</text>
+  <text x="138.0" y="250.3" text-anchor="middle" fill="#FFD60A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9.2" font-weight="600">+1.81</text>
+  <text x="123.0" y="357.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">Rate 1/2</text>
+  <rect x="190.0" y="294.2" width="24.0" height="43.8" rx="6" fill="url(#shanBar)"/>
+  <rect x="220.0" y="226.4" width="24.0" height="111.6" rx="6" fill="url(#qlyBar)" filter="url(#softGlow)"/>
+  <text x="202.0" y="289.2" text-anchor="middle" fill="#30D158" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="600">1.06</text>
+  <text x="232.0" y="209.4" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="700">2.70</text>
+  <text x="232.0" y="221.4" text-anchor="middle" fill="#FFD60A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9.2" font-weight="600">+1.64</text>
+  <text x="217.0" y="357.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">Rate 2/3</text>
+  <rect x="284.0" y="270.6" width="24.0" height="67.4" rx="6" fill="url(#shanBar)"/>
+  <rect x="314.0" y="201.6" width="24.0" height="136.4" rx="6" fill="url(#qlyBar)" filter="url(#softGlow)"/>
+  <text x="296.0" y="265.6" text-anchor="middle" fill="#30D158" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="600">1.63</text>
+  <text x="326.0" y="184.6" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="700">3.30</text>
+  <text x="326.0" y="196.6" text-anchor="middle" fill="#FFD60A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9.2" font-weight="600">+1.67</text>
+  <text x="311.0" y="357.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">Rate 3/4</text>
+  <rect x="378.0" y="240.5" width="24.0" height="97.5" rx="6" fill="url(#shanBar)"/>
+  <rect x="408.0" y="185.1" width="24.0" height="152.9" rx="6" fill="url(#qlyBar)" filter="url(#softGlow)"/>
+  <text x="390.0" y="235.5" text-anchor="middle" fill="#30D158" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="600">2.36</text>
+  <text x="420.0" y="168.1" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10" font-weight="700">3.70</text>
+  <text x="420.0" y="180.1" text-anchor="middle" fill="#FFD60A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="9.2" font-weight="600">+1.34</text>
+  <text x="405.0" y="357.0" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="11" font-weight="600">Rate 5/6</text>
+  <rect x="490" y="114" width="396" height="278" rx="20" fill="url(#frostedTile)" stroke="#FFFFFF" stroke-opacity="0.10"/>
+  <text x="512" y="137.5" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="13.2" font-weight="700">Table II AWGN Waterfall</text>
+  <text x="866" y="137.5" text-anchor="end" fill="#EA10CC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.8" font-weight="600">&lt; 1.50e-4 @ 4.2 dB</text>  <line x1="544.0" y1="314.8" x2="862.0" y2="314.8" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="536.0" y="318.3" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">1e-1</text>
+  <line x1="544.0" y1="268.3" x2="862.0" y2="268.3" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="536.0" y="271.8" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">1e-2</text>
+  <line x1="544.0" y1="221.8" x2="862.0" y2="221.8" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="536.0" y="225.3" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">1e-3</text>
+  <line x1="544.0" y1="175.3" x2="862.0" y2="175.3" stroke="#FFFFFF" stroke-opacity="0.07"/>
+  <text x="536.0" y="178.8" text-anchor="end" fill="#64748B" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">1e-4</text>
+  <text x="571.3" y="357.0" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">1.5 dB</text>
+  <text x="662.1" y="357.0" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">2.5 dB</text>
+  <text x="753.0" y="357.0" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">3.5 dB</text>
+  <text x="843.8" y="357.0" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">4.5 dB</text>
+  <line x1="571.3" y1="304.5" x2="616.7" y2="248.4" stroke="#30D158" stroke-width="2.2" stroke-dasharray="5 3"/>
+  <circle cx="571.3" cy="304.5" r="4.2" fill="#30D158" stroke="#05070E" stroke-width="1.4"/>
+  <circle cx="616.7" cy="248.4" r="4.8" fill="#070B14" stroke="#30D158" stroke-width="2.2"/>
+  <text x="624.7" y="251.9" fill="#30D158" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">1/2</text>
+  <line x1="634.9" y1="279.6" x2="680.3" y2="248.4" stroke="#38BDF8" stroke-width="2.2" stroke-dasharray="5 3"/>
+  <circle cx="634.9" cy="279.6" r="4.2" fill="#38BDF8" stroke="#05070E" stroke-width="1.4"/>
+  <circle cx="680.3" cy="248.4" r="4.8" fill="#070B14" stroke="#38BDF8" stroke-width="2.2"/>
+  <text x="688.3" y="251.9" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">2/3</text>
+  <line x1="689.4" y1="268.3" x2="734.8" y2="248.4" stroke="#FFD60A" stroke-width="2.2" stroke-dasharray="5 3"/>
+  <circle cx="689.4" cy="268.3" r="4.2" fill="#FFD60A" stroke="#05070E" stroke-width="1.4"/>
+  <circle cx="734.8" cy="248.4" r="4.8" fill="#070B14" stroke="#FFD60A" stroke-width="2.2"/>
+  <text x="742.8" y="251.9" fill="#FFD60A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">3/4</text>
+  <path d="M 725.7 318.9 L 771.1 235.7" fill="none" stroke="#EA10CC" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="771.1" y1="235.7" x2="816.6" y2="183.4" stroke="#EA10CC" stroke-width="2.2" stroke-dasharray="5 3"/>
+  <circle cx="725.7" cy="318.9" r="4.2" fill="#EA10CC" stroke="#05070E" stroke-width="1.4"/>
+  <circle cx="771.1" cy="235.7" r="4.2" fill="#EA10CC" stroke="#05070E" stroke-width="1.4"/>
+  <circle cx="816.6" cy="183.4" r="4.8" fill="#070B14" stroke="#EA10CC" stroke-width="2.2"/>
+  <text x="824.6" y="186.9" fill="#EA10CC" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10.5" font-weight="700">5/6</text>
+  <text x="546" y="159" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', Inter, sans-serif" font-size="10">● Measured FER   ○ 0-fail 95% bound</text>
 </svg>

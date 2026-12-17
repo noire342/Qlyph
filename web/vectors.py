@@ -49,8 +49,8 @@ window.addEventListener('load', async () => {
         const gs1 = 'https://id.gs1.org/01/08001234567890';
         const bot = '{"t":"robot","id":"AGV-7","zone":"B4"}';
         const specs = [
-            { name: 'strip-ean-bw', text: '8001234567890', shape: 'strip' },
-            { name: 'nano-ean-bw', text: '8001234567890' },
+            { name: 'strip-ean-bw', text: '8001234567890', pref: 'c2', shape: 'strip' },
+            { name: 'nano-ean-bw', text: '8001234567890', pref: 'c2' },
             { name: 'nano-url-c4', text: url },
             { name: 'nano-gs1', text: gs1 },
             { name: 'nano-json-c4', text: bot },

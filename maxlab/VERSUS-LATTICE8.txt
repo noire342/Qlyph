@@ -1,0 +1,11 @@
+E8 / Leech Construction-A vs BPSK — BER a pari Eb/N0 (rate 1/2 per entrambi)
+Eb/N0 dB | BPSK (1 b/dim) | E8 [8,4,4] (0.5 b/dim) | Leech Golay (0.5 b/dim)
+      2  |        3.67e-2 |              3.06e-2 |               1.59e-2
+      3  |        2.31e-2 |              1.35e-2 |               4.01e-3
+      4  |        1.21e-2 |              3.85e-3 |               7.36e-4
+      5  |        5.64e-3 |              9.79e-4 |               5.56e-5
+      6  |        2.46e-3 |              3.54e-4 |               0.00e+0
+      7  |        7.40e-4 |              0.00e+0 |               0.00e+0
+
+Teoria: E8 d²min 16 (+6 dB) − 3 dB rate = +3 dB netti; Leech/Golay d²min 32 (+9 dB) − 3 dB = +6 dB netti.
+Onestà: guadagno di CODIFICA (codebook Construction-A), non shaping; decoder Leech ML completo (196560 vicini) non implementato.

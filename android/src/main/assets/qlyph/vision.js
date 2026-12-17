@@ -998,7 +998,7 @@ function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy
  const p2=s2===s1?p1:unmixTile(s2,colorMode);
  const eq3=wienerEqualize(p2,colorMode,s2.N,s2.PAD,tmap,false);
  const st3=measurePilotStats(eq3,colorMode,s2.N,s2.PAD,tmap);
- res=unpackOpticalTile(demapTileLlrs(eq3,st3,colorMode,s2.N,s2.PAD,tmap),colorMode,ldpcRate,34);
+ res=unpackOpticalTile(demapTileLlrs(eq3,st3,colorMode,s2.N,s2.PAD,tmap),colorMode,ldpcRate,34,true);
  if(res){res.deblur=true;return res;}
  const eq5=wienerEqualize(p2,colorMode,s2.N,s2.PAD,tmap,true);
  res=turboEqualizeDecode(p2,eq5,colorMode,ldpcRate,s2.N,s2.PAD,tmap);
@@ -1013,7 +1013,7 @@ function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy
  }
  if(bestShift[0]||bestShift[1]){
   const eqS3=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,tmap,false);
-  res=unpackOpticalTile(demapTileLlrs(eqS3,measurePilotStats(eqS3,colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,ldpcRate,36);
+  res=unpackOpticalTile(demapTileLlrs(eqS3,measurePilotStats(eqS3,colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,bestSamp.N,bestSamp.PAD,tmap),colorMode,ldpcRate,36,true);
   if(res){res.deblur=true;return res;}
   const eqS5=wienerEqualize(bestUnm,colorMode,bestSamp.N,bestSamp.PAD,tmap,true);
   res=turboEqualizeDecode(bestUnm,eqS5,colorMode,ldpcRate,bestSamp.N,bestSamp.PAD,tmap);
@@ -1030,7 +1030,7 @@ function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy
    res=unpackOpticalTile(demapTileLlrs(ph,stPh,colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,ldpcRate,32);
    if(res){res.physical=true;return res;}
    const eqPh=wienerEqualize(ph,colorMode,baseSamp.N,baseSamp.PAD,tmap,true);
-   res=unpackOpticalTile(demapTileLlrs(eqPh,measurePilotStats(eqPh,colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,ldpcRate,34);
+   res=unpackOpticalTile(demapTileLlrs(eqPh,measurePilotStats(eqPh,colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,baseSamp.N,baseSamp.PAD,tmap),colorMode,ldpcRate,34,true);
    if(res){res.physical=true;res.deblur=true;return res;}
    if(QLYPH_HEAVY_BUDGET>0&&typeof isingDecodeTile==='function'){QLYPH_HEAVY_BUDGET--;res=isingDecodeTile(ph,colorMode,ldpcRate,baseSamp.N,baseSamp.PAD,tmap);if(res){res.physical=true;return res;}}
   }
@@ -1049,6 +1049,7 @@ function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy
 }
 async function scanPixels(img,collector,progress=()=>{},opts={}){
  QLYPH_HEAVY_BUDGET=5; // bound heavy Ising/BICM fallbacks per scan
+ if(typeof QLYPH_OSD_CFG!=='undefined'){QLYPH_OSD_CFG.budget=24;QLYPH_OSD_CFG.rescues=0;} // bound deterministic BP-OSD fallbacks per scan
  const W=img.width, H=img.height, rgba=img.data;
  const Y0=new Uint8Array(W*H);
  for(let i=0,j=0;i<Y0.length;i++,j+=4)Y0[i]=(77*rgba[j]+150*rgba[j+1]+29*rgba[j+2])>>8;

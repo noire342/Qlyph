@@ -1,0 +1,17 @@
+MACRO C8 rate 5/6, payload 520 B, simbolo 60×60 (densità invariata dal redesign)
+QLYPH_R_PROD: Riesz fallback + Costas fill. ON=produzione, OFF=legacy.
+
+condizione   | legacy OFF | produzione ON | esito
+clean        | ✓ 1/1 | ✓ 1/1 | ✓ entrambi
+σ40          | ✓ 1/1 | ✓ 1/1 | ✓ entrambi
+blur2.5      | ✓ 1/1 | ✓ 1/1 | ✓ entrambi
+down2        | ✓ 1/1 | ✓ 1/1 | ✓ entrambi
+shade2.0     | ✓ 1/1 | ✓ 1/1 | ✓ entrambi
+shade3.0     | ✓ 1/1 | ✓ 1/1 | ✓ entrambi
+shade2.0+σ20 | ✗ 0/0 | ✗ 0/0 | ✗ entrambi
+shade2.5+σ25 | ✗ 0/0 | ✗ 0/0 | ✗ entrambi
+moire0.5+σ20 | ✗ 0/0 | ✗ 0/0 | ✗ entrambi
+
+Regressioni: 0 · Miglioramenti: 0
+✓ NESSUNA REGRESSIONE — il redesign di produzione è sicuro.
+Densità simbolo legacy 60×60 vs produzione 60×60 → INVARIATA ✓

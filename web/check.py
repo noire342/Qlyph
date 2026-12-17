@@ -43,14 +43,19 @@ window.addEventListener('load', async () => {
             const gs1 = 'https://id.gs1.org/01/08001234567890';
             const bot = '{"t":"robot","id":"AGV-7","zone":"B4"}';
             const longUrl = 'https://example.invalid/lot/9XK7-Q2M8-Z4P1-W6N3?k=V8R5T1Y9';
-            const pEan = await packQuickText(ean), mEan = optical(pEan, layout(pEan, null, 'auto'));
+            const pEan = await packQuickText(ean);
+            const mEanAuto = optical(pEan, layout(pEan, null, 'auto'));
+            const mEan = optical(pEan, layout(pEan, null, 'c2'));
             const pGs1 = await packQuickText(gs1), mGs1 = optical(pGs1, layout(pGs1, null, 'auto'));
             const pUrl = await packQuickText(url), mUrl = optical(pUrl, layout(pUrl, null, 'auto'));
             const pBot = await packQuickText(bot), mBot = optical(pBot, layout(pBot, null, 'auto'));
             const pLong = await packQuickText(longUrl), mLong = optical(pLong, layout(pLong, null, 'auto'));
-            if (mEan.w !== 17 || mEan.colorMode !== 0) throw Error('EAN-13 expected 17x17 B&W');
+            if (mEanAuto.w !== 17 || mEanAuto.colorMode !== 1) throw Error('EAN-13 auto expected 17x17 C4');
+            if (mEan.w !== 17 || mEan.colorMode !== 0) throw Error('EAN-13 c2 expected 17x17 B&W');
             if (mGs1.w !== 17 || mUrl.w !== 17 || mBot.w !== 17) throw Error('GS1/rANS URL/JSON expected 17x17');
             if (mLong.w !== 21) throw Error('Long URL expected 21x21, got ' + mLong.w);
+            stage = 'N0 EAN-13 17x17 auto C4 blur 5px 2xJPEG';
+            await verify(await captureSeries(mEanAuto, 960, -14, 5.0, true, {}, 100, 0, 0), enc.encode(ean));
             stage = 'N1 EAN-13 17x17 B&W lossless';
             await verify(await mEan.png(), enc.encode(ean));
             stage = 'N2 EAN-13 17x17 B&W blur 5px 2xJPEG';
@@ -64,7 +69,7 @@ window.addEventListener('load', async () => {
             stage = 'N6 Robot/AI JSON 17x17 C4 (rANS 0x04) 2xJPEG';
             await verify(await captureSeries(mBot, 1080, -9, 2.2, true, {}, 100, 0, 0), enc.encode(bot));
             // N7 Qlyph STRIP (27x11 B&W EAN-13, 27x11 rANS URL & 47x11 Long URL) photo-of-photo!
-            const mStripBw = optical(pEan, layout(pEan, null, 'auto', 'auto', false, 'strip'));
+            const mStripBw = optical(pEan, layout(pEan, null, 'c2', 'auto', false, 'strip'));
             const mStripUrl = optical(pUrl, layout(pUrl, null, 'auto', 'auto', false, 'strip'));
             const mStripLong = optical(pLong, layout(pLong, null, 'auto', 'auto', false, 'strip'));
             if (mStripBw.w !== 27 || mStripBw.h !== 11 || mStripUrl.w !== 27 || mStripUrl.h !== 11 || mStripLong.w !== 47 || mStripLong.h !== 11) throw Error('strip dims');
@@ -328,7 +333,7 @@ def main():
     parser.add_argument("--full", action="store_true", help="Run all 10 switchable bad-photo/photo-of-photo torture tests (S1-S10).")
     args = parser.parse_args()
     count = 10 if args.full else 4
-    expected = 17 + 3 + count + 5 + 2
+    expected = 18 + 3 + count + 5 + 2
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
         root = Path(scratch)
         test = root / "roundtrip.html"

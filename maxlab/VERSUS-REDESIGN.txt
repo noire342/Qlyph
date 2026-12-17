@@ -1,0 +1,29 @@
+=== A) Leech(24,12) Construction-A vs C8 cubo pieno — BER a pari Eb/N0, canale ottico ===
+Eb/N0 dB | C8 (3 b/mod) | Leech (1.5 b/mod) | guadagno
+      2  |      3.51e-2 |         1.88e-2 | 2.7 dB BER-ratio
+      3  |      2.34e-2 |         4.83e-3 | 6.9 dB BER-ratio
+      4  |      1.28e-2 |         8.33e-4 | 11.9 dB BER-ratio
+      5  |      5.33e-3 |         0.00e+0 | Leech→0
+      6  |      2.67e-3 |         0.00e+0 | Leech→0
+      7  |      8.33e-4 |         0.00e+0 | Leech→0
+
+=== B) Pilot Costas (Welch p=47) vs fillotassi aurea — errore stima canale sotto moiré ===
+moiré m | err Costas | err fillotassi | miglioramento
+  0.10  |     0.0022 |         0.0032 | 1.43×
+  0.20  |     0.0028 |         0.0042 | 1.53×
+  0.30  |     0.0036 |         0.0056 | 1.58×
+  0.40  |     0.0045 |         0.0071 | 1.60×
+  0.50  |     0.0054 |         0.0087 | 1.62×
+
+=== C) Calibrazione d'illuminazione sotto ombra: grezzo vs box-blur vs flat-field sui PILOTI ===
+ombra a | BER grezzo | BER box-blur | BER piloti | piloti vs box
+  1.00  |    9.13e-5 |      8.52e-5 |    6.09e-6 | 14.00×
+  1.50  |    8.22e-4 |      3.17e-4 |    1.70e-4 | 1.86×
+  2.00  |    4.99e-3 |      1.21e-3 |    7.43e-4 | 1.62×
+  2.50  |    1.73e-2 |      3.81e-3 |    2.66e-3 | 1.43×
+  3.00  |    4.01e-2 |      1.02e-2 |    8.37e-3 | 1.22×
+
+Onestà: il flat-field sui piloti NOTI (interpolazione pesata) è immune alla texture del payload,
+a differenza del box-blur che la scambia per ombra. NON è la trasformata di Riesz (misurata a parte).
+Questi esperimenti sono a livello modulazione/pilot/calibrazione (no foto reali); la produzione
+resta la catena provata — nessun innesto che non dia guadagno E2E misurato (mai peggiore).

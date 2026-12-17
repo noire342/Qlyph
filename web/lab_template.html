@@ -180,6 +180,20 @@ section{margin-bottom:58px;scroll-margin-top:86px}
 .ebn0-row{display:flex;align-items:center;gap:12px;margin:14px 0}
 .ebn0-row input{flex:1}
 .gain-read{font-family:var(--mono);font-size:12.5px;color:var(--cyan)}
+/* ---- Redesign R ---- */
+.rd-tog{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--pearl);background:var(--panel2);border:1px solid var(--line2);padding:5px 10px;border-radius:8px;cursor:pointer;transition:.18s}
+.rd-tog:hover{border-color:var(--gold)}
+.rd-tog input{accent-color:var(--gold);cursor:pointer}
+.rd-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 20px}
+.rd-ctl{display:flex;flex-direction:column;gap:6px}
+.rd-ctl label{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+.rd-ctl label b{color:var(--gold);font-weight:600}
+.rd-ctl input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:5px}
+.rd-btns{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.rd-btns .btn{flex:1;min-width:120px}
+.rd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rd-grid canvas{width:100%;display:block;background:var(--ink);border:1px solid var(--line);border-radius:10px}
+@media(max-width:900px){.rd-controls{grid-template-columns:repeat(2,1fr)}.rd-grid{grid-template-columns:1fr}}
 .swatch-compare{display:flex;flex-direction:column;gap:12px}
 .tile-diagram{background:var(--ink);border:1px solid var(--line);border-radius:14px;padding:13px}
 .tile-diagram h4{font-family:var(--mono);font-size:12px;margin-bottom:9px;display:flex;justify-content:space-between}
@@ -308,6 +322,8 @@ footer a{color:var(--cyan);text-decoration:none}
   <a class="nav-link" href="#radar">#1 Radar</a>
   <a class="nav-link" href="#lattice">#4 Reticolo</a>
   <a class="nav-link" href="#fountain">#5 Fountain</a>
+  <a class="nav-link" href="#advanced">★ Avanzate</a>
+  <a class="nav-link" href="#redesign">⚗ Redesign R</a>
   <a class="nav-link" href="#data">Dati</a>
  </nav>
  <div class="hdr-actions">
@@ -499,6 +515,101 @@ footer a{color:var(--cyan);text-decoration:none}
      <div><canvas id="fountainCanvas"></canvas><div class="side-lbl">frame ottico corrente</div></div>
     </div>
    </div></div>
+  </section>
+
+  <!-- AVANZATE -->
+  <section id="advanced">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">★</span> frontiera matematica</div>
+    <h2>Cinque idee <em>avanzate</em>, misurate</h2>
+    <p>Reticoli ottimali (E8 di Viazovska, Leech Λ24 via Golay), decoding algebrico BP-OSD, array di Costas anti-moiré, pilot CAZAC Zadoff–Chu e fase monogenica di Riesz. Tutto eseguibile qui sotto, niente slogan.</p></div>
+   <div class="card reveal" style="margin-bottom:18px">
+    <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 6px">E8 / Leech Λ24 — guadagno di codifica reticolare</h4>
+    <p style="font-size:12.5px;color:var(--muted2);line-height:1.6;margin:0 0 12px">Construction A: E8 dal codice [8,4,4] (d²min 16), Leech dal nostro Golay(24,12) (d²min 32, 4096 codeword, ML &lt;0.1 ms). Rate 1/2: +6/+9 dB su d²min − 3 dB di rate = <b>+3/+6 dB netti asintotici</b>. Muovi Eb/N0.</p>
+    <canvas id="advBerCanvas" width="560" height="240"></canvas>
+    <div class="ebn0-row"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">Eb/N0</span><input type="range" id="advEbn0" min="2" max="8" step="1" value="5"><span class="val" id="advEbn0Val" style="font-family:var(--mono);color:var(--gold)">5</span><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">dB</span></div>
+    <div class="gain-read" id="advBerRead">—</div>
+   </div>
+   <div class="dash-grid" style="margin-bottom:18px">
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 6px">Costas Welch p=47 — pilot anti-moiré</h4>
+     <p style="font-size:12px;color:var(--muted2);line-height:1.55;margin:0 0 10px">Permutazione 46×46 (=TILE_PITCH) con tutti gli spostamenti distinti → autocorrelazione thumbtack, sidelobe ≤1. Nessuna ambiguità di posizione sotto moiré di stampa.</p>
+     <div class="canvas-wrap" style="min-height:240px"><canvas id="costasCanvas" width="230" height="230"></canvas></div>
+     <div class="gain-read" id="costasRead" style="margin-top:10px">—</div>
+    </div>
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 6px">CAZAC Zadoff–Chu — posizione sub-pixel + PSF</h4>
+     <p style="font-size:12px;color:var(--muted2);line-height:1.55;margin:0 0 10px">Ampiezza costante, autocorrelazione = Dirac. Il picco di cross-correlazione dà la posizione del tile a precisione sub-pixel anche sotto rumore; la sua larghezza stima la sfocatura.</p>
+     <div class="canvas-wrap" style="min-height:240px"><canvas id="cazacCanvas" width="230" height="230"></canvas></div>
+     <div class="fount-controls" style="margin-top:10px">
+      <span class="fount-slider">Δx <input type="range" id="cazacSx" min="-20" max="20" value="7"><span id="cazacSxVal" style="color:var(--gold)">7</span></span>
+      <span class="fount-slider">Δy <input type="range" id="cazacSy" min="-20" max="20" value="11"><span id="cazacSyVal" style="color:var(--gold)">11</span></span>
+      <span class="fount-slider">σ <input type="range" id="cazacNoise" min="0" max="10" value="3"><span id="cazacNoiseVal" style="color:var(--gold)">0.3</span></span>
+     </div>
+     <div class="gain-read" id="cazacRead" style="margin-top:8px">—</div>
+    </div>
+   </div>
+   <div class="dash-grid">
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 6px">Riesz monogenico — fase invariante alla luce</h4>
+     <p style="font-size:12px;color:var(--muted2);line-height:1.55;margin:0 0 10px">La trasformata di Riesz 2D dà ampiezza/fase/orientazione locali. Sotto ombreggiatura diagonale moltiplicativa l'ampiezza scala ma la <b>fase resta</b>: feature strutturali robuste ai gradienti di luce.</p>
+     <div class="canvas-wrap" style="min-height:200px"><canvas id="rieszCanvas" width="300" height="180"></canvas></div>
+     <div class="gain-read" id="rieszRead" style="margin-top:10px">—</div>
+    </div>
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 6px">BP-OSD — decoding algebrico deterministico</h4>
+     <p style="font-size:12px;color:var(--muted2);line-height:1.55;margin:0 0 10px">Quando il BP min-sum si incastra, OSD ordina le colonne di H per affidabilità, elimina in F2 a forma [I|P] e cerca il codeword flipando i bit incerti (ordine 0/1/2). Niente Ising/termico casuale.</p>
+     <button class="btn primary" id="osdBtn" style="width:100%">▶ Test recupero trapping-set</button>
+     <div class="gain-read" id="osdRead" style="margin-top:10px">Onesto: sul codice 802.11n a soglia netta il guadagno pratico è modesto; OSD brilla sui codici con error floor. Deterministico e verificato (flip-1/2 recuperati).</div>
+    </div>
+   </div>
+  </section>
+
+  <!-- REDESIGN R -->
+  <section id="redesign">
+   <div class="sec-head reveal"><div class="sec-kicker"><span class="num">⚗</span> redesign del canale</div>
+    <h2>Qlyph-R: <em>banco di ricerca nel canale ottico</em></h2>
+    <p>Esperimenti <b>misurati</b> nel canale ottico reale (palette CMYK + rumore/blur/moiré/ombra): Leech Λ24 (rate 1/2, robustezza↔densità), pilot Costas anti-moiré, e calibrazione d'illuminazione (grezzo / box-blur / <b>flat-field sui piloti noti</b>). Sono moduli di ricerca: la produzione resta la catena provata + C4 numerico + BP-OSD. Principio: <b>mai peggiore</b> — nessun innesto senza guadagno E2E misurato. Anti-regressione: <b>0 regressioni</b>, densità invariata.</p></div>
+
+   <div class="card reveal" style="margin-bottom:18px;border-color:rgba(255,201,60,.28)">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+     <span style="font-family:var(--mono);font-size:12px;color:var(--gold);font-weight:600">⚗ BANCO R · controlli live</span>
+     <span style="font-family:var(--mono);font-size:10px;color:var(--cyan);border:1px solid rgba(0,218,248,.4);background:rgba(0,218,248,.1);padding:3px 8px;border-radius:6px">⚗ BANCO DI RICERCA · misure live</span>
+     <span style="flex:1"></span>
+     <label class="rd-tog"><input type="checkbox" id="rLeech" checked><span>Leech Λ24</span></label>
+     <label class="rd-tog"><input type="checkbox" id="rCostas" checked><span>Pilot Costas</span></label>
+     <label class="rd-tog"><input type="checkbox" id="rRiesz" checked><span>Flat-field piloti</span></label>
+    </div>
+    <div class="rd-controls">
+     <div class="rd-ctl"><label>Eb/N0 <b id="ebn0RVal">5</b> dB</label><input type="range" id="ebn0R" min="2" max="8" step="1" value="5"></div>
+     <div class="rd-ctl"><label>moiré <b id="moireRVal">0.30</b></label><input type="range" id="moireR" min="0" max="50" step="1" value="30"></div>
+     <div class="rd-ctl"><label>ombra <b id="shadeRVal">2.5</b></label><input type="range" id="shadeR" min="0" max="30" step="1" value="25"></div>
+     <div class="rd-ctl"><label>rumore σ <b id="noiseRVal">30</b></label><input type="range" id="noiseR" min="5" max="45" step="1" value="30"></div>
+     <div class="rd-ctl"><label>blur <b id="blurRVal">0.5</b></label><input type="range" id="blurR" min="0" max="20" step="1" value="5"></div>
+     <div class="rd-ctl"><label>campioni <b id="nRVal">250</b></label><input type="range" id="nR" min="100" max="600" step="50" value="250"></div>
+     <div class="rd-btns"><button class="btn primary" id="runR">↻ Ricalcola</button><button class="btn" id="randR">🎲 Random</button><button class="btn" id="resetR">⌫ Reset</button></div>
+    </div>
+   </div>
+
+   <div class="rd-grid">
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 4px">A · Leech Λ24 vs cubo C8</h4>
+     <p style="font-size:11.5px;color:var(--muted2);line-height:1.5;margin:0 0 10px">Construction A dal Golay(24,12): 8 moduli C8 = 24 dimensioni → 4096 codeword, d²min 32. BER a pari Eb/N0 nel canale ottico.</p>
+     <canvas id="rdLeechCanvas" width="340" height="200"></canvas>
+     <div class="gain-read" id="rdLeechRead" style="margin-top:8px">—</div>
+    </div>
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 4px">B · Pilot Costas vs fillotassi</h4>
+     <p style="font-size:11.5px;color:var(--muted2);line-height:1.5;margin:0 0 10px">Welch p=47, spostamenti tutti distinti → bassa coerenza col moiré periodico. Errore di stima del canale sotto interferenza di stampa.</p>
+     <canvas id="rdCostasCanvas" width="340" height="200"></canvas>
+     <div class="gain-read" id="rdCostasRead" style="margin-top:8px">—</div>
+    </div>
+    <div class="card reveal">
+     <h4 style="font-family:var(--mono);color:var(--gold);margin:0 0 4px">C · Calibrazione: grezzo / box / piloti</h4>
+     <p style="font-size:11.5px;color:var(--muted2);line-height:1.5;margin:0 0 10px">Ombra diagonale + rumore. Il flat-field dai piloti noti (immune alla texture) batte il box-blur che scambia il payload per ombra. BER a confronto.</p>
+     <canvas id="rdRieszCanvas" width="340" height="200"></canvas>
+     <div class="gain-read" id="rdRieszRead" style="margin-top:8px">—</div>
+    </div>
+   </div>
   </section>
 
   <!-- DATA -->

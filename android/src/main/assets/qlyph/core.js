@@ -168,14 +168,21 @@ function opticalTileCodewords(pkg,l,slot){
  for(let w=0;w<nCw;w++)cws.push(ldpcEncode(buf.subarray(w*cwBytes,(w+1)*cwBytes),ldpcRate));
  return cws;
 }
+// BP-OSD deterministic algebraic fallback (osd.js): only invoked in heavy passes when BP fails.
+const QLYPH_OSD_CFG={order:1,budget:0,rescues:0};
 // Decode one Qlyph tile from channel LLRs: array of (colorMode+1) Float32Arrays of length LDPC_N.
-function unpackOpticalTile(llrsList,colorMode,ldpcRate,maxIter=32){
+function unpackOpticalTile(llrsList,colorMode,ldpcRate,maxIter=32,allowOsd=false){
  const nCw=colorMode+1, cwBytes=LDPC_INFO_BYTES[ldpcRate];
  const buf=new B(nCw*cwBytes);
  let iters=0;
  const posts=[];
  for(let w=0;w<nCw;w++){
-  const decRes=ldpcDecode(llrsList[w],ldpcRate,maxIter);
+  let decRes=ldpcDecode(llrsList[w],ldpcRate,maxIter);
+  if(!decRes&&allowOsd&&QLYPH_OSD_CFG.order>0&&QLYPH_OSD_CFG.budget>0&&typeof ldpcDecodeOSD==='function'){
+   QLYPH_OSD_CFG.budget--;
+   const o=ldpcDecodeOSD(llrsList[w],ldpcRate,maxIter,QLYPH_OSD_CFG.order);
+   if(o&&o.bytes){decRes={bytes:o.bytes,iters:maxIter,post:null};QLYPH_OSD_CFG.rescues++;}
+  }
   if(!decRes)return null;
   buf.set(decRes.bytes,w*cwBytes);
   iters+=decRes.iters;

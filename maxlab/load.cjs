@@ -1,8 +1,8 @@
 // Loads the full Qlyph-ULTRA stack in Node (canvas-free) for benchmarks.
 const {readFileSync}=require('node:fs');const {join}=require('node:path');
 const A=join(__dirname,'../android/src/main/assets/qlyph');
-const SOURCES=['ldpc','polar','core','codec','nested','dp','rans','lattice','raster',
- 'superposition','dense','grand','ising','bicm','physics','logpolar','spiralradar','burst','qstream','vision','nano'];
+const SOURCES=['ldpc','osd','polar','core','codec','nested','dp','rans','lattice','costas','raster',
+ 'superposition','dense','grand','ising','bicm','physics','logpolar','spiralradar','cazac','riesz','redesign','burst','qstream','vision','nano'];
 function loadStack(extra=''){
  const pako=require(join(A,'pako_deflate.min.js'));
  const code=SOURCES.map(n=>readFileSync(join(A,n+'.js'),'utf8')).join('\n');
@@ -13,8 +13,13 @@ function loadStack(extra=''){
   'radarMotionBlur','motionDeconvolve','deconvolveRgb','spiralCurvatureFit','fitCylinderFromAspect','cylinderUnwarp','radarEnhanceBoard','srSpiralPoints',
   'superposeEncode','extractFineTile','fineTileCodewords','opticalSuperposed','scanPixelsSuperposed','srTruecolorPng','scanPixelsRadar',
   'latticeMapC8','latticeDemapC8','d4PairEncode','d4PairDemap','c8Demap','C8_SIGNS','D6_PAIRS',
+  'E8_CW','E8_SIGNS','e8Encode','e8Demap','leechEncode','leechDemapHard','golayEncode','golayDecodeSoft',
+  'ldpcDecodeOSD','osdDecodeInternal','QLYPH_OSD_CFG','ldpcGraphs','ldpcPerm','ldpcWhite',
+  'welchCostas','isPrimitiveRoot','costasVerify','costasAutocorrSidelobe','costasGrid','COSTAS_ARRAY','COSTAS_INFO','srFft2d',
+  'zadoffChu','cazacPilot2d','cazacAutocorr','cazacEstimateShift','cazacPsfSigma','riesz2d','monogenic','rieszIlluminationInvariance',
+  'rdLeechVsC8','rdCostasVsPhyllo','rdCalibCompare','rdPilotPositions','QLYPH_R_PROD','rdLocalCalib','rdBoxBlur','rdCostasFillCandidates',
   'fountainCoeffs','fountainSymbol','fountainTileCodewords','FountainCollector','readVernier','vernierOffset','vernierMarkXY','buildFountainGrid','VERNIER_STEPS',
-  'sampleTileRgb','unmixTile','measurePilotStats','demapTileLlrs','wienerEqualize','decodeTileFromQuad',
+  'sampleTileRgb','unmixTile','measurePilotStats','demapTileLlrs','wienerEqualize','decodeTileFromQuad','scanPixels','detectFrameQuads','findMacroBoards',
   'quadHomography','buildIntegral','binarizeIntegral','sampleLum','sampleRgb',
   'cauchySymbol','stripes','groupLen','tileInfoBytes','tileSymSize','qlyphTileCrc',
   'fftRadix2','nextPow2','phaseCorrelate','spiralLock','lpMacroGeom',

@@ -24,8 +24,9 @@ window.addEventListener('load', async () => {
         while (busy) await delay();
         const rows = [];
         const nanoCases = [
-            ['EAN-13 Fascia Slim (B&W 27×11)', '8001234567890', 'auto', 'strip', 1080, 1.8],
-            ['EAN-13 Quadrato (B&W 17×17)', '8001234567890', 'auto', 'auto', 960, 1.8],
+            ['EAN-13 Fascia Slim (B&W 27×11)', '8001234567890', 'c2', 'strip', 1080, 1.8],
+            ['EAN-13 Quadrato (B&W 17×17)', '8001234567890', 'c2', 'auto', 960, 1.8],
+            ['EAN-13 Quadrato (Auto C4 17×17)', '8001234567890', 'auto', 'auto', 960, 1.8],
             ['GS1 Supermercato (17×17)', 'https://id.gs1.org/01/08001234567890', 'auto', 'auto', 960, 1.8],
             ['Robot / AI Agent JSON (17×17 rANS)', '{"t":"robot","id":"AGV-7","zone":"B4"}', 'auto', 'auto', 1080, 1.8],
             ['URL GitHub Fascia (27×11 rANS)', 'https://github.com/noire342/qlyph', 'auto', 'strip', 1280, 1.4],

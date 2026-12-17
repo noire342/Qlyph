@@ -1,0 +1,23 @@
+=== 1) COSTAS Welch p=47 (pattern pilot anti-moiré) ===
+g=5 radice primitiva mod 47: true; size 46 (=TILE_PITCH 46)
+spostamenti distinti 1035/1035 (dup 0) → isCostas=true
+sidelobe autocorr aperiodica = 1 (≤1 = thumbtack ideale, nessuna ambiguità di posizione)
+
+=== 2) CAZAC / Zadoff–Chu 2D (N=64) ===
+autocorr periodica: picco 1.000, sidelobe 4.63e-15 → Dirac (ratio 4.63e-15)
+posizione nota → stimata (shift ciclico + rumore σ):
+  vero(7,11) σ0 → stim(7.00,11.00) err=0.000 px
+  vero(7,11) σ0.3 → stim(7.00,11.00) err=0.000 px
+  vero(13,5) σ0.5 → stim(13.00,5.00) err=0.003 px
+  vero(20,30) σ0.8 → stim(20.00,30.00) err=0.003 px
+larghezza PSF (σ sfocatura vera → σ stimata dal picco):
+  σvera 0.0 → σstima 0.00
+  σvera 0.8 → σstima 1.13
+  σvera 1.5 → σstima 1.92
+  σvera 2.5 → σstima 2.32
+
+=== 3) RIESZ monogenico: fase invariante all'illuminazione ===
+shift medio di FASE sotto ombra: 0.0205 rad (invariante)
+shift medio di AMPIEZZA: 0.224 (rel 19.6% — scala con la luce)
+→ la fase monogenica è ~10× più stabile dell'ampiezza ai gradienti di luce.
+   feature strutturali dei tile robuste a illuminazione non uniforme → calibrazione più stabile.

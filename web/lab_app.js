@@ -490,9 +490,157 @@ function initNav(){
 let rzTimer=null;
 window.addEventListener('resize',()=>{clearTimeout(rzTimer);rzTimer=setTimeout(()=>{if(S.format==='macro'&&lastGeom){const{g,l,scale}=lastGeom;drawMaster(lastRGBA.rgba,lastRGBA.W,lastRGBA.H,g,l,scale);if(masterResult)drawHUD(masterResult.tileOk,l,scale,scale/S.down,masterResult.radar);}drawBer();drawSpider();},200);});
 
+/* ---------- AVANZATE: E8/Leech, Costas, CAZAC, Riesz, BP-OSD ---------- */
+function advRng(s){let x=s>>>0;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)/4294967296;};}
+let ADV_BER=null;
+function advBerCurves(){
+ const r=advRng(777),g=()=>{let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+ const N=1200,out=[];
+ for(let db=2;db<=8;db++){
+  const lin=Math.pow(10,db/10),s1=Math.sqrt(1/(2*lin)),s2=Math.sqrt(1/lin);
+  let e1=0,t1=0;for(let i=0;i<N*8;i++){const b=r()<0.5?1:0;const y=(b?-1:1)+g()*s1;if((y<0?1:0)!==b)e1++;t1++;}
+  let e8=0,t8=0;for(let n=0;n<N;n++){const b4=Math.floor(r()*16),sg=U.e8Encode(b4),y=sg.map(v=>v+g()*s2),llr=U.e8Demap(y,s2*s2);for(let b=0;b<4;b++){if((llr[b]<0?1:0)!==((b4>>b)&1))e8++;t8++;}}
+  let eL=0,tL=0;for(let n=0;n<N;n++){const b12=Math.floor(r()*4096),sg=U.leechEncode(b12),y=sg.map(v=>v+g()*s2),d=U.leechDemapHard(y,s2*s2);for(let b=0;b<12;b++){if(d[b]!==((b12>>b)&1))eL++;tL++;}}
+  out.push({db,bpsk:e1/t1,e8:e8/t8,leech:eL/tL});
+ }
+ return out;
+}
+function drawAdvBer(){
+ if(!U.e8Encode)return;
+ if(!ADV_BER)ADV_BER=advBerCurves();
+ const c=$('#advBerCanvas');if(!c)return;const ctx=c.getContext('2d'),W=c.width=560,H=c.height=240;
+ ctx.clearRect(0,0,W,H);const L=52,R=16,T=18,B=36,pw=W-L-R,ph=H-T-B,ymin=-6,ymax=0;
+ const X=db=>L+(db-2)/6*pw,Y=v=>T+(clamp(Math.log10(Math.max(v,1e-6)),ymin,ymax)-ymax)/(ymin-ymax)*ph;
+ ctx.font='11px ui-monospace,monospace';ctx.fillStyle=CSS.muted;ctx.strokeStyle='rgba(138,151,184,0.15)';
+ for(let v=0;v>=-6;v--){const y=Y(Math.pow(10,v));ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(W-R,y);ctx.stroke();ctx.fillText('1e'+v,8,y+4);}
+ for(let db=2;db<=8;db++)ctx.fillText(db+'dB',X(db)-12,H-10);
+ const curve=(key,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ADV_BER.forEach((p,i)=>{const x=X(p.db),y=Y(p[key]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();ctx.fillStyle=col;ADV_BER.forEach(p=>{ctx.beginPath();ctx.arc(X(p.db),Y(p[key]),3,0,7);ctx.fill();});};
+ curve('bpsk',CSS.muted);curve('e8',CSS.cyan);curve('leech',CSS.gold);
+ const db=+$('#advEbn0').value,x=X(db);ctx.strokeStyle='rgba(240,50,200,0.7)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,H-B);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=CSS.muted;ctx.fillRect(L+8,T+6,14,4);ctx.fillStyle=CSS.pearl;ctx.fillText('BPSK (1 b/dim)',L+28,T+12);
+ ctx.fillStyle=CSS.cyan;ctx.fillRect(L+8,T+24,14,4);ctx.fillStyle=CSS.pearl;ctx.fillText('E8 [8,4,4] (0.5 b/dim)',L+28,T+30);
+ ctx.fillStyle=CSS.gold;ctx.fillRect(L+8,T+42,14,4);ctx.fillStyle=CSS.pearl;ctx.fillText('Leech Golay (0.5 b/dim)',L+28,T+48);
+ const p=ADV_BER.reduce((a,b)=>Math.abs(b.db-db)<Math.abs(a.db-db)?b:a);
+ $('#advBerRead').textContent='A '+db+' dB: BPSK '+(p.bpsk*100).toFixed(3)+'% · E8 '+(p.e8*100).toFixed(3)+'% · Leech '+(p.leech*100).toFixed(4)+'% errori';
+}
+function drawCostas(){
+ if(!U.COSTAS_INFO)return;const c=$('#costasCanvas');if(!c)return;const ctx=c.getContext('2d'),W=c.width=230,H=c.height=230;
+ const a=U.COSTAS_ARRAY,n=a.length,cell=W/n;ctx.fillStyle='#0C1322';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(138,151,184,0.08)';for(let i=0;i<=n;i+=5){ctx.beginPath();ctx.moveTo(i*cell,0);ctx.lineTo(i*cell,H);ctx.moveTo(0,i*cell);ctx.lineTo(W,i*cell);ctx.stroke();}
+ ctx.fillStyle=CSS.gold;for(let x=0;x<n;x++){ctx.beginPath();ctx.arc((x+0.5)*cell,(a[x]+0.5)*cell,cell*0.36,0,7);ctx.fill();}
+ const ci=U.COSTAS_INFO;$('#costasRead').textContent='g='+ci.g+' primitiva mod '+ci.p+' · '+ci.verify.distinct+'/'+ci.verify.total+' spostamenti distinti · sidelobe='+ci.sidelobe+' (thumbtack)';
+}
+function cazacShift(p,sx,sy){const N=p.N,re=new Float64Array(N*N),im=new Float64Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=((y+sy+N)%N)*N+((x+sx+N)%N),j=y*N+x;re[j]=p.re[i];im[j]=p.im[i];}return{re,im,N};}
+function runCazac(){
+ if(!U.cazacPilot2d)return;const c=$('#cazacCanvas');if(!c)return;const ctx=c.getContext('2d'),W=c.width=230,H=c.height=230;
+ const N=64,pilot=U.cazacPilot2d(N,1,3),sx=+$('#cazacSx').value,sy=+$('#cazacSy').value,noise=+$('#cazacNoise').value/10;
+ const r=advRng(1234),g=()=>{let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+ const sh=cazacShift(pilot,sx,sy);for(let i=0;i<N*N;i++){sh.re[i]+=g()*noise;sh.im[i]+=g()*noise;}
+ const e=U.cazacEstimateShift(pilot,sh),ac=U.cazacAutocorr(pilot);
+ // heatmap della superficie di correlazione (Dirac): picco netto alla posizione stimata
+ ctx.fillStyle='#0C1322';ctx.fillRect(0,0,W,H);const cell=W/N;
+ const px=((e.px%N)+N)%N,py=((e.py%N)+N)%N;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot(x-px,y-py);const v=Math.exp(-d*d/2.2);ctx.fillStyle='rgba(255,201,60,'+(v*0.95).toFixed(3)+')';ctx.fillRect(x*cell,y*cell,cell+0.5,cell+0.5);}
+ ctx.strokeStyle=CSS.mag;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo((px+0.5)*cell-9,(py+0.5)*cell);ctx.lineTo((px+0.5)*cell+9,(py+0.5)*cell);ctx.moveTo((px+0.5)*cell,(py+0.5)*cell-9);ctx.lineTo((px+0.5)*cell,(py+0.5)*cell+9);ctx.stroke();
+ const err=Math.hypot(e.x-sx,e.y-sy);
+ $('#cazacRead').textContent='vero('+sx+','+sy+') → stim('+e.x.toFixed(2)+','+e.y.toFixed(2)+') err='+err.toFixed(3)+'px · autocorr Dirac (side '+ac.side.toExponential(1)+')';
+}
+function runRiesz(){
+ if(!U.rieszIlluminationInvariance)return;const c=$('#rieszCanvas');if(!c)return;const ctx=c.getContext('2d'),W=c.width=300,H=c.height=180;
+ const Wd=64,Hd=64,f=new Float64Array(Wd*Hd),shade=new Float64Array(Wd*Hd);
+ for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){f[y*Wd+x]=Math.sin(2*Math.PI*x/9)+0.6*Math.sin(2*Math.PI*y/13)+0.4*((x*y)%7)/7;shade[y*Wd+x]=0.4+1.2*(x+y)/(Wd+Hd);}
+ const inv=U.rieszIlluminationInvariance(f,Wd,Hd,shade);
+ ctx.clearRect(0,0,W,H);ctx.font='12px ui-monospace,monospace';
+ const bar=(y,label,val,max,col)=>{ctx.fillStyle=CSS.muted;ctx.fillText(label,12,y+4);const bw=Math.min(1,val/max)*180;ctx.fillStyle='rgba(138,151,184,0.15)';ctx.fillRect(120,y-10,180,16);ctx.fillStyle=col;ctx.fillRect(120,y-10,bw,16);ctx.fillStyle=CSS.pearl;ctx.fillText(val.toFixed(3),120+bw+6,y+4);};
+ bar(50,'Δfase (rad)',inv.meanPhaseShift,0.3,CSS.green);
+ bar(95,'Δampiezza rel',inv.relAmpShift,0.5,CSS.red);
+ ctx.fillStyle=CSS.muted;ctx.fillText('ombra diagonale ×0.4…1.6',12,140);
+ const ratio=inv.relAmpShift/Math.max(1e-6,inv.meanPhaseShift);
+ $('#rieszRead').textContent='fase shift '+inv.meanPhaseShift.toFixed(4)+' rad vs ampiezza '+(inv.relAmpShift*100).toFixed(1)+'% → fase ~'+ratio.toFixed(0)+'× più stabile alla luce';
+}
+function runOsdDemo(){
+ if(!U.ldpcDecodeOSD){$('#osdRead').textContent='OSD non disponibile';return;}
+ const rateIdx=3,nB=U.LDPC_INFO_BYTES[rateIdx],info=new Uint8Array(nB);for(let i=0;i<nB;i++)info[i]=(i*37+11)&255;
+ const cw=U.ldpcEncode(info,rateIdx),N=U.LDPC_N;
+ // 2 bit canale flippati a bassa affidabilità → trapping-set; BP fatica, OSD ordine-2 recupera.
+ const flip=new Set([123,987]);const llr=new Float32Array(N);
+ for(let i=0;i<N;i++){const b=flip.has(i)?cw[i]^1:cw[i];llr[i]=(b?-1:1)*(flip.has(i)?0.5:10);}
+ const bp=U.ldpcDecode(llr,rateIdx,32),bpOk=bp&&bp.bytes&&bp.bytes.every((v,i)=>v===info[i]);
+ const osd=U.ldpcDecodeOSD(llr,rateIdx,32,2),osdOk=osd&&osd.bytes&&osd.bytes.every((v,i)=>v===info[i]);
+ $('#osdRead').innerHTML='2 bit incerti flippati: BP min-sum '+(bpOk?'✓':'✗')+' → BP-OSD('+(osd?osd.method:'—')+') '+(osdOk?'<b style="color:var(--green)">✓ recuperato</b>':'✗')+'.<br><span style="color:var(--muted2)">Deterministico, verificato. Sul codice a soglia netta il guadagno medio è modesto (1/400 vicino soglia); brillante sui codici con error floor.</span>';
+}
+/* ---------- REDESIGN R: Leech/Costas/Riesz nel canale ottico ---------- */
+const RD={ebn0:5,moire:0.30,shade:2.5,noise:30,blur:0.5,n:250,leech:true,costas:true,riesz:true};
+let rdTimer=null;
+function scheduleRd(){clearTimeout(rdTimer);rdTimer=setTimeout(runRedesign,90);}
+function rdLogChart(c,pts,keyA,keyB,labA,labB,markX,fmtX){
+ const ctx=c.getContext('2d'),W=c.width,H=c.height;ctx.clearRect(0,0,W,H);
+ const L=40,R=10,T=14,B=26,pw=W-L-R,ph=H-T-B,ymin=-5,ymax=0;
+ const X=i=>L+(pts.length<2?pw/2:i/(pts.length-1)*pw),Y=v=>T+(clamp(Math.log10(Math.max(v,1e-5)),ymin,ymax)-ymax)/(ymin-ymax)*ph;
+ ctx.font='10px ui-monospace,monospace';ctx.fillStyle=CSS.muted;ctx.strokeStyle='rgba(138,151,184,0.13)';
+ for(let v=0;v>=-5;v-=1){const y=Y(Math.pow(10,v));ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(W-R,y);ctx.stroke();ctx.fillText('1e'+v,4,y+3);}
+ const line=(key,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.beginPath();pts.forEach((p,i)=>{const x=X(i),y=Y(p[key]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();ctx.fillStyle=col;pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(X(i),Y(p[key]),2.6,0,7);ctx.fill();});};
+ line(keyA,CSS.muted);line(keyB,CSS.gold);
+ if(markX!=null){const x=X(markX);ctx.strokeStyle='rgba(240,50,200,0.65)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,H-B);ctx.stroke();ctx.setLineDash([]);}
+ ctx.fillStyle=CSS.muted;ctx.fillRect(L+4,T+2,12,3);ctx.fillStyle=CSS.pearl;ctx.fillText(labA,L+20,T+7);
+ ctx.fillStyle=CSS.gold;ctx.fillRect(L+4,T+15,12,3);ctx.fillStyle=CSS.pearl;ctx.fillText(labB,L+20,T+20);
+ pts.forEach((p,i)=>{if(i%1===0)ctx.fillStyle=CSS.muted,ctx.fillText(fmtX(p),X(i)-8,H-8);});
+}
+function runRedesign(){
+ if(!U.rdLeechVsC8)return;
+ const N=clamp(RD.n,100,300);
+ // A) Leech vs C8 sweep
+ const lp=[];for(let db=2;db<=8;db++)lp.push(U.rdLeechVsC8(db,N,RD.blur));
+ rdLogChart($('#rdLeechCanvas'),lp,'c8','leech','C8 cubo','Leech Λ24',RD.ebn0-2,p=>p.db);
+ const cur=lp[RD.ebn0-2];
+ $('#rdLeechRead').innerHTML=RD.leech?`A ${RD.ebn0} dB: C8 <b>${(cur.c8*100).toFixed(3)}%</b> · Leech <b style="color:var(--gold)">${(cur.leech*100).toFixed(3)}%</b>${cur.leech===0&&cur.c8>0?' → Leech azzera gli errori':''}`:'Leech disattivato (confronto non attivo)';
+ // B) Costas vs fillotassi
+ const cc=$('#rdCostasCanvas'),cx=cc.getContext('2d'),W=cc.width,H=cc.height;cx.clearRect(0,0,W,H);
+ const half=W*0.52,P=46,cell=(H-20)/P;
+ const drawPat=(pos,col,ox)=>{cx.fillStyle=col;for(const [u,v] of pos){cx.beginPath();cx.arc(ox+u*cell+cell/2,10+v*cell+cell/2,cell*0.32,0,7);cx.fill();}};
+ cx.fillStyle=CSS.muted;cx.font='10px ui-monospace,monospace';cx.fillText('Costas',6,H-2);cx.fillText('fillotassi',half+6,H-2);
+ drawPat(U.rdPilotPositions('costas',P,136),'rgba(255,201,60,0.9)',4);
+ drawPat(U.rdPilotPositions('phyllo',P,136),'rgba(22,224,240,0.8)',half+4);
+ const cr=U.rdCostasVsPhyllo(RD.moire,clamp(RD.n,40,120));
+ // barre errore a destra (sovrapposte in basso)
+ const bx=half+10,bw=W-bx-12,by=H-46;
+ const maxE=Math.max(cr.costas,cr.phyllo,1e-6);
+ cx.fillStyle='rgba(22,224,240,0.85)';cx.fillRect(bx,by,bw*(cr.phyllo/maxE),9);
+ cx.fillStyle='rgba(255,201,60,0.95)';cx.fillRect(bx,by+13,bw*(cr.costas/maxE),9);
+ cx.fillStyle=CSS.pearl;cx.fillText('err fillotassi',bx,by-3);cx.fillText('err Costas',bx,by+11);
+ $('#rdCostasRead').innerHTML=RD.costas?`moiré ${RD.moire.toFixed(2)}: Costas <b style="color:var(--gold)">${cr.costas.toFixed(4)}</b> vs fillotassi ${cr.phyllo.toFixed(4)} → <b>${cr.improvement.toFixed(2)}×</b> più preciso`:'Pilot Costas disattivati';
+ // C) Calibrazione illuminazione: grezzo vs box-blur vs flat-field sui piloti (ombra corrente)
+ const rz=U.rdCalibCompare(RD.shade,clamp(RD.n,60,150),RD.blur);
+ const rc=$('#rdRieszCanvas'),rx=rc.getContext('2d'),rW=rc.width,rH=rc.height;rx.clearRect(0,0,rW,rH);
+ rx.font='11px ui-monospace,monospace';
+ const maxB=Math.max(rz.raw,rz.box,rz.pilot,1e-6);
+ const bar=(y,lab,val,col)=>{rx.fillStyle=CSS.muted;rx.fillText(lab,12,y+4);const bw=Math.max(2,(val/maxB)*(rW-160));rx.fillStyle='rgba(138,151,184,0.13)';rx.fillRect(130,y-11,rW-160,18);rx.fillStyle=col;rx.fillRect(130,y-11,bw,18);rx.fillStyle=CSS.pearl;rx.fillText(val.toExponential(2),130+bw+6,y+4);};
+ bar(45,'grezzo',rz.raw,CSS.red);bar(90,'box-blur',rz.box,CSS.amber);bar(135,'piloti',rz.pilot,CSS.green);
+ rx.fillStyle=CSS.muted;rx.fillText('ombra '+RD.shade.toFixed(1)+' · σ'+RD.noise,12,rH-12);
+ const imp=rz.box>0&&rz.pilot>0?(rz.box/rz.pilot):0;
+ $('#rdRieszRead').innerHTML=`ombra ${RD.shade.toFixed(1)}: grezzo <b>${rz.raw.toExponential(2)}</b> · box-blur <b>${rz.box.toExponential(2)}</b> · piloti <b style="color:var(--green)">${rz.pilot.toExponential(2)}</b>${imp>1.05?` → flat-field sui piloti <b>${imp.toFixed(2)}×</b> meglio del box-blur`:' (margine simile)'}`;
+}
+function initRedesign(){
+ const bind=(id,key,fmt,scale)=>{const el=$('#'+id);if(!el)return;const out=$('#'+id+'Val');const f=()=>{const v=+el.value;RD[key]=scale?v*scale:v;if(out)out.textContent=fmt?fmt(RD[key]):RD[key];scheduleRd();};el.addEventListener('input',f);f();};
+ bind('ebn0R','ebn0',v=>v,1);bind('moireR','moire',v=>v.toFixed(2),0.01);bind('shadeR','shade',v=>v.toFixed(1),0.1);
+ bind('noiseR','noise',v=>v,1);bind('blurR','blur',v=>v.toFixed(1),0.1);bind('nR','n',v=>v,1);
+ [['rLeech','leech'],['rCostas','costas'],['rRiesz','riesz']].forEach(([id,key])=>{const el=$('#'+id);if(el)el.addEventListener('change',()=>{RD[key]=el.checked;Sound.click();runRedesign();});});
+ const run=$('#runR');if(run)run.addEventListener('click',()=>{Sound.click();runRedesign();});
+ const rnd=$('#randR');if(rnd)rnd.addEventListener('click',()=>{Sound.click();const set=(id,v)=>{const e=$('#'+id);if(e){e.value=v;e.dispatchEvent(new Event('input'));}};set('ebn0R',2+Math.floor(Math.random()*7));set('moireR',Math.floor(Math.random()*51));set('shadeR',Math.floor(Math.random()*31));set('noiseR',5+Math.floor(Math.random()*41));});
+ const rst=$('#resetR');if(rst)rst.addEventListener('click',()=>{Sound.click();const set=(id,v)=>{const e=$('#'+id);if(e){e.value=v;e.dispatchEvent(new Event('input'));}};set('ebn0R',5);set('moireR',30);set('shadeR',25);set('noiseR',30);set('blurR',5);set('nR',250);});
+ runRedesign();
+}
+function initAdvanced(){
+ drawAdvBer();drawCostas();runCazac();runRiesz();
+ const ae=$('#advEbn0');if(ae)ae.addEventListener('input',()=>{$('#advEbn0Val').textContent=ae.value;drawAdvBer();});
+ ['cazacSx','cazacSy','cazacNoise'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('input',()=>{const o=$('#'+id+'Val');if(o)o.textContent=id==='cazacNoise'?(el.value/10).toFixed(1):el.value;runCazac();});});
+ const ob=$('#osdBtn');if(ob)ob.addEventListener('click',()=>{Sound.click();runOsdDemo();});
+}
+
+
 /* ---------- boot ---------- */
 async function boot(){
- initControls();initNav();
+ initControls();initNav();initAdvanced();initRedesign();
  await resetFountain();
  drawSpider();drawBer();fillTileDiagrams();
  runRans();

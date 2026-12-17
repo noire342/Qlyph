@@ -7,9 +7,9 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 A = ROOT / "android/src/main/assets/qlyph"
 SOURCES = (
-    'ldpc', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'raster',
+    'ldpc', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'costas', 'raster',
     'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'logpolar',
-    'spiralradar', 'burst', 'qstream', 'vision', 'nano'
+    'spiralradar', 'cazac', 'riesz', 'redesign', 'burst', 'qstream', 'vision', 'nano'
 )
 NAMES = (
     'pack', 'chooseOpticalConfig', 'buildOpticalGrid', 'buildOpticalGridV5',
@@ -26,7 +26,13 @@ NAMES = (
     'FountainCollector', 'buildFountainGrid', 'readVernier', 'vernierOffset',
     'vernierMarkXY', 'VERNIER_STEPS', 'ldpcEncode', 'ldpcDecode', 'LDPC_N',
     'LDPC_INFO_BYTES', 'crc', 'sha', 'join', 'bytes', 'view', 'PHI', 'lpMacroGeom',
-    'spiralLock', 'EXT_POS', 'LDPC_EXT'
+    'spiralLock', 'EXT_POS', 'LDPC_EXT',
+    'e8Encode', 'e8Demap', 'E8_SIGNS', 'leechEncode', 'leechDemapHard', 'golayEncode', 'golayDecodeSoft',
+    'ldpcDecodeOSD', 'QLYPH_OSD_CFG', 'ldpcGraphs', 'ldpcPerm', 'ldpcWhite',
+    'welchCostas', 'costasVerify', 'costasAutocorrSidelobe', 'costasGrid', 'COSTAS_ARRAY', 'COSTAS_INFO',
+    'zadoffChu', 'cazacPilot2d', 'cazacAutocorr', 'cazacEstimateShift', 'cazacPsfSigma', 'srFft2d',
+    'riesz2d', 'monogenic', 'rieszIlluminationInvariance',
+    'rdLeechVsC8', 'rdCostasVsPhyllo', 'rdCalibCompare', 'rdPilotPositions', 'QLYPH_R_PROD', 'rdLocalCalib'
 )
 
 

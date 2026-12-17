@@ -409,10 +409,13 @@ function parseNanoFormat5(v5){
 function chooseNanoLayout(pkg,pref='auto',shape='auto'){
  const payload=pkg.quick?pkg.body:join(new B([0]),writeVarU(pkg.body.length),pkg.body);
  if(!pkg.quick&&payload.length>234)return null;
+ // Pure numeric payloads (compact 0x80..0xBF or tag 1): prefer C4 over B&W on tier 0/4
+ // for higher Euclidean margin under blur3 + down2 (keeps 17x17 while matching QR-M robustness).
+ const isNum=pkg.quick&&!pkg.signed&&payload.length>=1&&((payload[0]>=0x80&&payload[0]<=0xBF)||payload[0]===1);
  const tierList=shape==='strip'?[4,5,0,1,2,3]:[0,1,2,3];
  for(const ti of tierList){
   const t=NANO_TIERS[ti];
-  const modes=pref==='c2'?[0]:pref==='c4'?[1]:pref==='c8'?[2]:((ti===0||ti===4)?[0,1,2]:[1,2,0]);
+  const modes=pref==='c2'?[0]:pref==='c4'?[1]:pref==='c8'?[2]:pref==='num'?[1,2,0]:((ti===0||ti===4)?(isNum?[1,2,0]:[0,1,2]):[1,2,0]);
   for(const cm of modes){
    const capB=nanoTotalPayloadBytes(ti,cm);
    if(payload.length<=capB){

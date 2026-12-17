@@ -177,7 +177,7 @@ By **Hurwitz's theorem**, $|\varphi - p/q| \ge (\sqrt{5}\,q^2)^{-1}$ is asymptot
 
 ## 3. Modulation Physics: CMYK Tetrahedron, `D6` Lattice &amp; Superposition
 
-### CMYK Regular Tetrahedron (`C4` $\to$ `+3.01 dB`) &amp; Turbo Parity Closure
+### CMYK Regular Tetrahedron (`C4` → `+3.01 dB`) &amp; Turbo Parity Closure
 
 In `C4` (`2 bits/mod`), Qlyph avoids suboptimal planar RGB selections and maps symbols $(b_0, b_1) \in \{0,1\}^2$ onto the 4 native CMYK printing inks (`0`: Obsidian `K` `#080C16`, `5`: Process Magenta `M` `#EA10CC`, `6`: Process Yellow `Y` `#FFD60A`, `3`: Process Cyan `C` `#00DAF8`). In unmixed bipolar RGB space $t = (t_R, t_G, t_B) \in \{\pm 1\}^3$, these four colors constitute an **even-parity regular tetrahedron**:
 
@@ -187,7 +187,7 @@ Because every distinct pair differs in **two** normalized color axes, $d^2_{\min
 
 Soft demapping (`demapTileLlrs`) scores all four tetrahedron vertices jointly via Log-Sum-Exp MAP detection:
 
-$$L(b_0) = \operatorname{logadd}(s_{00}, s_{01}) - \operatorname{logadd}(s_{10}, s_{11}), \qquad L(b_1) = \operatorname{logadd}(s_{00}, s_{10}) - \operatorname{logadd}(s_{01}, s_{11})$$
+$$L(b_0) = \text{logadd}(s_{00}, s_{01}) - \text{logadd}(s_{10}, s_{11}), \qquad L(b_1) = \text{logadd}(s_{00}, s_{10}) - \text{logadd}(s_{01}, s_{11})$$
 
 and inside `turboEqualizeDecode`, soft expected channel reflectances preserve the exact algebraic parity closure across all four tetrahedron points:
 
@@ -197,7 +197,7 @@ $$t_R = t_G \cdot t_B \implies x_R = \tanh(0.45\,p_0)\cdot\tanh(0.45\,p_1) = e_G
 
 With fixed printable corner levels (`RGB8`), constellation points cannot be geometrically shaped in 2D alone. Instead, grouping consecutive `C8` pairs into $\mathbb{R}^6$ (`64` cubic pairs, $d^2_{\min} = 4$) and restricting to the **even-parity checkerboard sublattice**:
 
-$$\mathcal{D}_6 = \big\{(a, b) \in \{0..7\}^2 : \operatorname{popcount}(a) \equiv \operatorname{popcount}(b) \pmod 2 \big\}, \qquad |\mathcal{D}_6| = 32 \;\; (5\text{ bits / 2 mod})$$
+$$\mathcal{D}_6 = \big\{(a, b) \in \{0..7\}^2 : \text{popcount}(a) \equiv \text{popcount}(b) \pmod 2 \big\}, \qquad |\mathcal{D}_6| = 32 \;\; (5\text{ bits / 2 mod})$$
 
 doubles minimum squared distance to **$d^2_{\min} = 8$ (`+3.01 dB` asymptotic)** at coding rate `5/6` (`-0.79 dB` rate penalty $\implies$ **`+2.2 dB` theoretical net $E_b/N_0$ gain**). Exact 32-point soft ML demapping (`d4PairDemap`) yields **`~+1.3 dB` real BER reduction** across `BER 10⁻³..10⁻⁵` before outer LDPC:
 
@@ -216,7 +216,7 @@ xychart-beta
   line "D6 Checkerboard" [1.47, 1.76, 2.12, 2.60, 3.17, 3.95, 4.60]
 ```
 
-> *Notes (`maxlab/bench_lattice.cjs`, `120k` trials/pt): **`Plain C8`** (`3.0 b/m`): `3.77e-2` $\to$ `1.67e-4` at `8 dB`; **`D6 Checkerboard`** (`2.5 b/m`): `3.41e-2` $\to$ `2.50e-5` at `8 dB` (**`+~1.3 dB` measured around `BER 10⁻³`**).*
+> *Notes (`maxlab/bench_lattice.cjs`, `120k` trials/pt): **`Plain C8`** (`3.0 b/m`): `3.77e-2` → `1.67e-4` at `8 dB`; **`D6 Checkerboard`** (`2.5 b/m`): `3.41e-2` → `2.50e-5` at `8 dB` (**`+~1.3 dB` measured around `BER 10⁻³`**).*
 
 ### Hierarchical Cover Superposition (`superposition.js`)
 
@@ -268,14 +268,14 @@ with round-robin stripe indexing $\text{stripe} = \text{slot} \bmod \lceil k / 4
 config:
   themeVariables:
     xyChart:
-      plotColorPalette: "#30d158, #00daf8, #ffd60a"
+      plotColorPalette: "#00daf8, #30d158, #ffd60a"
 ---
 xychart-beta
   title "QC-LDPC (N=1944, Z=81) Threshold vs Binary Shannon Limit & Finite-Length Gap (dB)"
   x-axis ["Rate 1/2", "Rate 2/3", "Rate 3/4", "Rate 5/6"]
   y-axis "Eb/N0 (dB)" 0 --> 4.5
-  bar "Shannon Limit" [0.19, 1.06, 1.63, 2.36]
   bar "Qlyph Threshold" [2.00, 2.70, 3.30, 3.70]
+  line "Shannon Limit" [0.19, 1.06, 1.63, 2.36]
   line "Finite-Length Gap" [1.81, 1.64, 1.67, 1.34]
 ```
 
@@ -333,7 +333,7 @@ flowchart TD
 ```
 
 - **Multi-Frame Burst Super-Resolution (`burst.js`):** Aligns 3–4 sub-pixel handheld frames via `fourierMellinRegister` + FFT `phaseCorrelate`, decoding `C8` below `3 px/mod` (`1.8 px/mod` verified in Edge, `1.6 px/mod` in Node where single captures fail).
-- **Honest Note on Pass 4 (`Ising` vs `Wiener+Turbo`) &amp; Pass 5 (`Motion Length`):** Standalone Linux measurements established that `Ising/Potts` matches `wienerEqualize + Turbo` through Gaussian $\sigma=0.70$ mod and does not outperform it at $\ge 0.80$ mod; `Log-Polar` frameless locking, `Burst SR`, and **`Pass 5` cylindrical aspect unwarping (`sin(k)/k` $\to$ `R=129` fit vs true `130` mod in Edge)** deliver the clear practical wins. In Pass 5, directional motion angle estimates cleanly (`1–13°`), whereas blur length from a single arbitrary image remains inherently approximate (`±2–3 px`).
+- **Honest Note on Pass 4 (`Ising` vs `Wiener+Turbo`) &amp; Pass 5 (`Motion Length`):** Standalone Linux measurements established that `Ising/Potts` matches `wienerEqualize + Turbo` through Gaussian $\sigma=0.70$ mod and does not outperform it at $\ge 0.80$ mod; `Log-Polar` frameless locking, `Burst SR`, and **`Pass 5` cylindrical aspect unwarping (`sin(k)/k` → `R=129` fit vs true `130` mod in Edge)** deliver the clear practical wins. In Pass 5, directional motion angle estimates cleanly (`1–13°`), whereas blur length from a single arbitrary image remains inherently approximate (`±2–3 px`).
 - **Rateless `Qlyph Stream` (`qstream.js`):** Emits deterministic `GF(256)` linear combinations `fountainCoeffs(frameIdx, k)` plus a `64`-position top-rail Solar Gold vernier (`readVernier`), reconstructing any `k`-symbol stream from arbitrary arrival subsets in `k + 2` distinct frames (`30%` frame loss tolerated in Node; `k=39 → 41` + `vernier=2` OK in Edge).
 - **Optional `Zero-Swatch` Mode (`v5`):** Reclaims `32` calibration modules per tile (`dataN = 1976`, `+1.65%`) by calibrating `3×4` affine color matrices from the `136` pilots + `4` anchors and spending freed cells on gated LDPC repetition (`variance < 0.15`). Equals swatch tiles up to $\sigma=50$ noise on crisp prints, **but degrades under heavy `3.0 px` blur (`4–9/12` vs `12/12`)** where `2×2` swatch block averaging improves SNR—therefore `2×2` swatches stay the default.
 

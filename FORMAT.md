@@ -1,6 +1,6 @@
-# Qlyph v4 Technical Format Specification
+# Qlyph Technical Format Specification
 
-**Qlyph v4** defines three optical symbol tiers (`STRIP`, `NANO`, `MACRO`) sharing a Chiral $D_4$ frame, capacity-approaching soft-decision FEC, and optional WebCrypto authentication, plus a separate lossless digital PNG container (`Dense` / `Dual`).
+**Qlyph** defines three optical symbol tiers (`STRIP`, `NANO`, `MACRO`), a unified rateless streaming extension (`Qlyph Stream`), optional dual-layer `Superposition`, shared-model `rANS` micro-compression, `D6`/Zero-Swatch coding, and optional WebCrypto authentication — plus a separate lossless digital PNG container (`Dense` / `Dual`).
 
 ---
 
@@ -40,6 +40,7 @@
   - `0x00`: **Raw binary file envelope escape** (`[0x00][bodyLen:LEB128 varint][fileEnvelope...]`) — EVERY non-text binary file is wrapped in `0x00` by `chooseNanoLayout()`, so raw payloads starting with any byte (`0xC3`, `0xE2`, etc.) have zero parsing ambiguity and no 255-byte length limit.
   - `0x01` / `0x80..0xBF`: Base-10 `BigInt` numeric packing (`3.322 bits/digit`, 13 digits in `7 B`).
   - `0x02` / `0x40..0x7F`: UTF-8 text; `0x03`: raw-Deflate UTF-8.
+  - `0x04`: **`rANS` Shared Static Micro-Model (`rans.js`):** `[0x04][len:1B][rANS stream...]` (`len ≤ 232`). Canonical `32`-bit byte-renormalized `rANS` (`RANS_PROB_BITS = 12`, `RANS_TOTAL = 4096`) backed by an identical `270`-phrase static dictionary (`527` symbols incl. literals + `EOF`, `16` order-1 byte-class contexts) rebuilt deterministically at both encoder and decoder (`0` table bytes transmitted). Probability floor `1` guarantees exact losslessness for arbitrary byte inputs; selected dynamically by `packQuickText()` whenever shorter than prefix/Deflate tags.
   - `0xC0..0xC8`: 1-byte URI/JSON prefix dictionary (`https://`, `http://`, `https://www.`, `WIFI:T:WPA;S:`, `mailto:`, `tel:`, `https://id.gs1.org/01/`, `{"t":"`, `urn:uuid:`).
 
 ### Native Anti-Forgery & Anti-Replay Envelopes (`Qlyph-AUTH`)
@@ -75,6 +76,18 @@
   - Outer: Systematic **Cauchy MDS Erasure Code over `GF(256)`**, striped into `ng = ceil(k / 48)` independent groups (`G = 48` max data symbols + `≤ 192` parity symbols → `≤ 240 < 255` per `GF(256)` stripe).
   - **Exact 2D Tile-to-Slot & Stripe Mapping (`raster.js`, `core.js`):** Physical tile `(tx, ty)` maps via the **2D coprime Golden-Stride bijection** `slot = ((ty*cols + tx) * stride) mod (cols*rows)` where `stride` is the nearest integer to `N/φ` with `gcd(stride, N) = 1` (e.g. `stride = 129` for `16×13 = 208`), and each slot assigns round-robin to `stripe = slot % ng`. This disperses horizontal bands, vertical tears, and compact circular stains evenly across all stripes!
 
+### 3b. Hierarchical Superposition Coding (`superposition.js`)
+- Encodes an independent fine payload (`2 bits/module`) directly atop any `C4`/`C8` optical base grid (`data` modules `kind === 3` only), output as a truecolor `RGB8` PNG (`srTruecolorPng`) via `sampleBoardStyled` + per-module offsets `±22` RGB along an odd-parity fine tetrahedron `FINE_T = [[-1,-1,-1],[1,1,-1],[1,-1,1],[-1,1,1]]`.
+- Framing: inner `C4` QC-LDPC framing (`k_fine = max(1, min(count, ceil(fineStream.length / tileSymSize(1, ldpcRate))))`, independent CRC-32) so base-only decoders remain unaffected (`margin ~200 ≫ 22`) while `extractFineTile` / `scanPixelsSuperposed` center residuals per base color to remove affine/ISI bias and recover both layers at close range (with `findShift` sub-pixel re-centering when base nodes carry residual lock offset).
+
+### 3c. Zero-Swatch Tiles (`raster.js`, `vision.js`) & `D6` Checkerboard Lattice (`lattice.js`)
+- **Zero-Swatch (`buildOpticalGridV5` / `decodeTileV5`):** omits the `8 × (2×2) = 32` fixed calibration swatches per tile, fits the `3×4` affine color-unmixing transform from the `136` balanced Fibonacci pilots + `4` corner anchors (`140` known modules), and assigns the freed `32` positions (`dataN = 1976`, `+1.65%`) to LDPC repetition bits `EXT_POS[j] = (j*61 + 7) mod 1944` using opposite constellation vertices (`0/3` in `C4`, `0/7` in `C2`/`C8`), fused only on clean channels (mean pilot variance `< 0.15`). Standard `2×2` swatch tiles remain default for heavy blur where 4-module averaging outperforms single pilots.
+- **`D6` Checkerboard Sublattice (`d4PairEncode` / `d4PairDemap`):** groups two `C8` modules into `6`-cube pairs and restricts to the even-parity sublattice `C8_PARITY[a] === C8_PARITY[b]` (`32` points = `5 bits/pair`, rate `5/6`, $d^2_{\min} = 8$ vs $4 \to +3.0\text{ dB}$ asymptotic / `+2.2 dB` theoretical net Eb/N0 gain), demapped jointly via exact 32-point soft ML LLRs.
+
+### 3d. Rateless `Qlyph Stream` + Optical Vernier (`qstream.js`)
+- Every frame `(frameIdx)` transmits a fresh `GF(256)` random-linear combination (`fountainCoeffs` deterministic from `frameIdx`, systematic prefix `frameIdx < k`, unlimited rateless hashes for `frameIdx ≥ k`) inside standard QC-LDPC tile payloads (`header(shortId, frameIdx & 0xffff, k)` + `qlyphTileCrc`), solvable by `FountainCollector` Gaussian elimination in any arrival order once `k + ε` distinct frames are gathered.
+- **Optical Vernier:** a `2×1`-module Solar Gold pip rotates along the top obsidian rail across `VERNIER_STEPS = 64` discrete positions (`vernierMarkXY`, `readVernier`), enabling pre-LDPC rolling-shutter duplicate rejection before fine header sync.
+
 ---
 
 ## 4. Separate Digital Container Mode: `Qlyph Dense PNG` & `Dual` (NOT Optical!)
@@ -108,5 +121,5 @@ and `.expected.bin` sidecars for binary payloads.
   `ldpcRate`, `nano`, `strip`, `expectedText` (text vectors) or an `.expected.bin` sidecar (binary),
   and `verified`.
 
-A decoder conforms to Qlyph v4 for a given vector iff it recovers `expected` byte-for-byte from the
+A decoder conforms to **Qlyph** for a given vector iff it recovers `expected` byte-for-byte from the
 PNG. Attach these fixtures to a release or to this spec to pin interoperability.

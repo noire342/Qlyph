@@ -1045,9 +1045,16 @@ function decodeTileFromQuad(rgba,W,H,tileQuad,colorMode,ldpcRate,tmap,allowHeavy
   res=isingDecodeTile(baseUnm,colorMode,ldpcRate,baseSamp.N,baseSamp.PAD,tmap,{sbSteps:60});
   if(res)return res;
  }
+ // Equalizzatore Tensor-Network MPS riga-per-riga (chi=q^2): ultimo fallback heavy gated (never worse).
+ if(QLYPH_EXTREME_MODE&&degraded&&QLYPH_HEAVY_BUDGET>0&&typeof tnEqualizeTile==='function'&&TNET_CFG.enabled){
+  QLYPH_HEAVY_BUDGET--;
+  res=tnEqualizeTile(baseUnm,colorMode,ldpcRate,baseSamp.N,baseSamp.PAD,tmap);
+  if(res)return res;
+ }
  return null;
 }
 async function scanPixels(img,collector,progress=()=>{},opts={}){
+ if(typeof wasmCoreInit==='function'&&typeof QLYPH_WASM_CFG!=='undefined'&&QLYPH_WASM_CFG.enabled&&!QLYPH_WASM_CFG.ready)await wasmCoreInit();
  QLYPH_HEAVY_BUDGET=5; // bound heavy Ising/BICM fallbacks per scan
  if(typeof QLYPH_OSD_CFG!=='undefined'){QLYPH_OSD_CFG.budget=24;QLYPH_OSD_CFG.rescues=0;} // bound deterministic BP-OSD fallbacks per scan
  const W=img.width, H=img.height, rgba=img.data;

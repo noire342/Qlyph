@@ -2,6 +2,9 @@
 
 **Qlyph** defines three optical symbol tiers (`STRIP`, `NANO`, `MACRO`), a unified rateless streaming extension (`Qlyph Stream`), optional dual-layer `Superposition`, shared-model `rANS` micro-compression, `D6`/Zero-Swatch coding, and optional WebCrypto authentication — plus a separate lossless digital PNG container (`Dense` / `Dual`).
 
+> [!NOTE]
+> **Wire Format Invariance Across Decoder & Research Extensions:** Decoder-side accelerators (`wasmcore.js` / `wasm/qlyph_core.wasm` SIMD RREF inside `osdSystematic`, gated row-wise `tnet.js` MPS equalizer, and optional `lsd.js` cluster decoding) leave every wire bit unchanged. Experimental lab-only modes (`shaping.js` Voronoi shaping, `nbldpc.js` GF(4/8), `holo.js` WHT fragments, `gue.js` anti-moiré pilots, and `projective.js` cross-ratio unwarp) live behind `Qlyph-Lab` / `maxlab/` flags without altering printed `STRIP`/`NANO`/`MACRO` compatibility. When `cdp.js` copy-detection hashes (`H_phys`) are attached, they travel inside the signed `0xE2` ECDSA inner payload without allocating a new envelope tag.
+
 ---
 
 ## 1. Visual Geometry, Quiet Zone & Chiral $D_4$ Orientation / Mirroring

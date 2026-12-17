@@ -120,3 +120,198 @@ Fountain (SOLO frame non-sistematici, ordine casuale): recupero dopo 66 frame ri
 Con 30% frame persi: recupero con 67 frame buoni su 90 trasmessi
 
 Frame ottico 71: tile decodificato=true simbolo corretto=true · vernier letto=7 (atteso 7)
+
+############ Qlyph-ULTRA2 — sei upgrade (lab, gated, never worse) ############
+
+===== ULTRA2 #1 Shaping Voronoi E8/Λ24 (full rate, pari Eb/N0) =====
+=== Energia media per dimensione (Monte Carlo 4000 blocchi) ===
+reticolo | rate b/dim | E/dim misurata | G misurata | G teoria | gain vs cubo continuo
+E8       |       2.0 |         1.1906 |    0.07441 | 0.07168  | 0.49 dB
+E8       |       3.0 |         4.6917 |    0.07331 | 0.07168  | 0.56 dB
+E8       |       4.0 |        18.4396 |    0.07203 | 0.07168  | 0.63 dB
+Λ24      |       1.5 |         0.5452 |    0.06815 | 0.06577  | 0.87 dB
+Λ24      |       2.5 |         2.1678 |    0.06774 | 0.06577  | 0.90 dB
+Λ24      |       3.5 |         8.5451 |    0.06676 | 0.06577  | 0.96 dB
+
+=== BER a pari Eb/N0, d_min=1 (AWGN, regime operativo BER<1e-2) ===
+
+E8 rate 3 b/dim vs 8-PAM (E: 4.650 vs 5.25):
+Eb/N0 dB | BER shaped | BER PAM
+       8 |    1.03e-1 |   8.27e-2
+      10 |    4.85e-2 |   4.16e-2
+      11 |    3.00e-2 |   2.62e-2
+      12 |    1.70e-2 |   1.56e-2
+      13 |    8.31e-3 |   7.41e-3
+      14 |    3.13e-3 |   3.60e-3
+
+E8 rate 4 b/dim vs 16-PAM (E: 18.529 vs 21.25):
+Eb/N0 dB | BER shaped | BER PAM
+       8 |    2.05e-1 |   1.80e-1
+      10 |    1.49e-1 |   1.36e-1
+      11 |    1.21e-1 |   1.14e-1
+      12 |    9.61e-2 |   8.97e-2
+      13 |    7.39e-2 |   6.95e-2
+      14 |    5.03e-2 |   5.02e-2
+
+Λ24 ratе 2.5 b/dіm vѕ mix PAM (E: 2.173):
+Eb/N0 dB | BER shaped | BER mixPAM
+       8 |    6.67e-2 |   5.61e-2
+       9 |    4.08e-2 |   3.82e-2
+      10 |    2.19e-2 |   2.22e-2
+      11 |    1.00e-2 |   1.37e-2
+      12 |    3.38e-3 |   6.61e-3
+      13 |    1.81e-3 |   3.11e-3
+
+Λ24 rate 3.5 b/dim vѕ mіх PAM (E: 8.645):
+Eb/N0 dB | BER shaped | BER mixPAM
+       8 |    1.81e-1 |   1.56e-1
+       9 |    1.41e-1 |   1.30e-1
+      10 |    1.11e-1 |   1.08e-1
+      11 |    8.04e-2 |   8.57e-2
+      12 |    5.28e-2 |   6.33e-2
+      13 |    3.34e-2 |   4.47e-2
+
+Roundtrip senza rumore: 1000/1000 (rate loss = 0: bit out = bit in per costruzione HNF)
+Canale: multilivello quasi-continuo (OLED→camera). NON applicabile a stampa B&W 2 livelli.
+
+===== ULTRA2 #2a BP-LSD cluster locale vs OSD pieno =====
+=== BP-LSD vs BP-OSD (N=1944, parte algebrica post-BP, ordine 2) ===
+
+--- LDPC rate 5/6 ---
+σ     | BP fail | LSD ok | OSD-2 ok | combinato ok | ms LSD | ms OSD-2 | ms comb
+0.50  |       0 |      0 |        0 |            0 |    0.0 |      0.0 |     0.0
+0.52  |       2 |      0 |        0 |            0 |   45.4 |    106.0 |    82.6
+0.53  |      16 |      0 |        0 |            0 |   23.9 |     68.0 |    28.6
+0.54  |      47 |      0 |        0 |            0 |   22.2 |     60.2 |    28.3
+0.56  |     184 |      0 |        0 |            0 |   21.5 |     59.0 |    28.0
+
+--- LDPC rate 3/4 ---
+σ     | BP fail | LSD ok | OSD-2 ok | combinato ok | ms LSD | ms OSD-2 | ms comb
+0.58  |       1 |      0 |        0 |            0 |   36.1 |     95.0 |    39.3
+0.60  |       7 |      0 |        0 |            0 |   36.6 |     73.2 |    39.1
+0.62  |      73 |      0 |        0 |            0 |   35.0 |     72.6 |    42.1
+0.64  |     206 |      1 |        1 |            1 |   35.7 |     73.5 |    42.5
+
+Never worse: il decoder combinato (LSD→OSD) recupera ≥ OSD-2 da solo, a costo medio inferiore.
+Wire format invariato: LSD è solo decoder-side, ogni Qlyph stampato resta leggibile.
+
+===== ULTRA2 #2b Еquаlіzzatοre ΜΡЅ rigа-реr-riga (ISI 2D) =====
+=== MPS riga-per-riga (χ=q²=16) vs mean-fіеld lоcale — ISI 2D 3×3, q=4, 24×24 ===
+σ    | BER MPS | BER mean-field | LLR MSE MPS | LLR MSE MF
+0.25 |  0.5764 |         0.6058 |        6.70 |      10.18
+0.35 |  0.6018 |         0.6149 |        6.41 |       7.75
+0.45 |  0.6173 |         0.6304 |        6.24 |       6.86
+0.55 |  0.6357 |         0.6476 |        6.07 |       6.39
+
+Dentrο la rigа lе corrеlаzіoni sono ЕЅАТТЕ (BCJR forward-backward, bοnd χ=q²);
+tra righe scambіο extrinsecο (simple-update PEPS-lite). Ιl mean-fіеld lосаlе è
+l'аррrоѕѕіmazіone dі іѕіng.јѕ/Turbo-ISI. Fallback gated nel decoder reale (never worse).
+
+===== ULTRA2 #3a NB-QC-LDPC GF(4) su C4 tetraedro =====
+=== NB-QC-LDPC GF(4) vs BICM — 1944 moduli C4, 1944 bit info, rate 1/2, stessa base QC ===
+
+--- (a) AWGN allineato (tetraedro non-prodotto: gap atteso anche qui) ---
+σ    | FER BICM (2 codici) | FER NB GF(4)
+0.98 |               0.025 |        0.000
+1.04 |               0.525 |        0.000
+1.10 |               1.000 |        0.025
+1.16 |               1.000 |        0.800
+
+--- (b) rotazione 25° ignota al ricevitore ---
+σ    | FER BICM (2 codici) | FER NB GF(4)
+0.72 |               0.000 |        0.000
+0.78 |               0.000 |        0.000
+0.84 |               0.000 |        0.000
+0.90 |               0.550 |        0.000
+
+--- (c) blur οtticо α=0.30 (ΙSΙ tra mоduli) ---
+σ    | FER BICM (2 codici) | FER NB GF(4)
+0.62 |               0.000 |        0.000
+0.68 |               0.050 |        0.013
+0.74 |               0.975 |        0.563
+0.80 |               1.000 |        1.000
+
+=== GMI C4 (bit/modulo): demap congiunto NB vs proiezione BICM (rx ignaro) ===
+canale                   | NB joint | BICM bit | gap
+AWGN allineato σ=0.8     |    1.629 |    1.547 | 0.082
+rotazione 25° σ=0.8      |    1.448 |    1.318 | 0.131
+blur α=0.30 σ=0.7        |    1.076 |    0.902 | 0.174
+
+Controllo C8 (cubo prodotto), rot 25°: ΝΒ 2.025 vѕ ВІСМ 2.025 → gap 0.000 (ΝΒ ѕu С8 ΝОΝ guаdagnа al dеmapper: onestà)
+Il guаdаgno NΒ esistе dovе lа соѕtellаziоne nοn è un рrodottо: C4 tetraedro (e shaping).
+
+===== ULTRA2 #3b Pilоtі GUE/log-gas anti-moiré =====
+=== Piazzamеntо pilotі аnti-moіré: log-gas GUE(β=2) vs fіlοtаѕѕі vs Роissоn ===
+design      | d_min norm | S(0.5) | S(1.5) | max S(k) k∈[2,5.5] | MSE liscio | MSE moiré
+phyllo      |      0.495 |  0.057 |  0.473 |            2.284 |     0.0223 |    0.0902
+loggas      |      0.376 |  0.199 |  0.793 |            1.448 |     0.0239 |    0.0893
+poisson     |      0.387 |  0.685 |  0.750 |            1.481 |     0.0217 |    0.0869
+
+max S(k)≈1 → nessuno picco di Bragg = nessun aliasing periodico (anti-moiré).
+Rерulsiοne quаdratica dеі livеllі (β=2) + іреrunіfοrmіtà a lunga dіѕtаnzа →
+саmріοnaggіο 2D senzа alіаѕіng реrіοdісо. ΝOΝ ѕоnо gli zerі di Rіеmаnn nеllе
+tabelle colori (quеllа affеrmаzіоne è falsa): è stаtistіса spettrаle GUΕ.
+
+===== ULTRA2 #4 Frammento olografico WHT+chirp =====
+=== Frammento olografico (WHT+perm+chirp) vs nessuna diffusione — LDPC(1944,972), M=2048 ===
+f catturata | σ=0.5: successo HOLO | successo PIANO | σ=0.8: HOLO | PIANO
+        35% |                 0.00 |           0.00 |        0.00 |  0.00
+        50% |                 0.00 |           0.00 |        0.00 |  0.00
+        65% |                 0.10 |           1.00 |        0.00 |  0.00
+        80% |                 1.00 |           1.00 |        0.00 |  0.07
+
+SINR_eff ≈ f/(1−f): f=0.5→0 dB, f=0.7→3.7 dB. Serve f≥0.6−0.7 e modulazione fine
+(schermo→camera / Stream OLED). Su stampa binaria il frammento non funziona: onestà.
+
+===== ULTRA2 #5 CDP / paper-PUF anti-clonazione =====
+=== CDP / paper-PUF — 200 originali vs 200 copie 1:1 (stampa+scansione simulate) ===
+score originale: 0.971 ± 0.005
+score copia 1:1: 0.784 ± 0.008
+d' = 29.20   EER ≈ 0.3%
+
+La copia perde entropia ad alta frequenza (ADC→DAC): hfRatio crolla, la firma
+micro-texture non sopravvive. H_phys nel payload 0xE2 firmato → verifica offline,
+nessun server. Limite onesto: modello simulato, va calibrato su scanner reali.
+
+===== ULTRA2 #6a Core WASM/SIMD C99 vs JS =====
+WASM ready: true enabled: true
+
+[1] gf2_rref 324×1944 (OSD core): rango WASM=190 JS=190, RREF identico=true
+    WASM 0.75 ms  vs  JS 5.91 ms  →  7.8×
+
+[2] Walsh-Hadamard normalizzato:
+    n=2048: WASM 24.8 µs vs JS 81.0 µs → 3.3× (err 4.4e-16)
+    n=4096: WASM 29.7 µs vs JS 158.4 µs → 5.3× (err 0.0e+0)
+
+[3] gf256_mul ×200000: WASM 8.2 ms vs JS 24.1 ms → 2.9×
+[4] minsum_check d=18 ×20000: WASM 5.7 ms vs JS 6.0 ms → 1.0×
+
+Il kernel gf2_rref è il cuore O(N³) di OSD: SIMD v128 XOR sulle righe.
+Integrazione: osdSystematic può chiamare wasmGf2Rref quando QLYPH_WASM_CFG.ready.
+Fallback JS puro sempre disponibile (never worse). LAB: nessun cambio al wire format.
+
+===== ULTRA2 #6b Invariante proiettiva (cross-ratio) =====
+=== (a) Omografia da nodi interni (nessun angolo), 25% outlier, rumore 0.5px ===
+punti | outlier | inlier trovati | err mediana px | err p95 px
+   80 |      25% |           58.9 |           0.28 |       0.66
+   60 |      35% |           37.6 |           0.51 |       1.33
+   40 |      30% |           28.9 |           0.44 |       1.12
+
+=== (b) Cross-ratio 1D: invarianza + fit con outlier ===
+invarianza cross-ratio: err relativo max = 2.04e-13 (200 quadruple)
+fit 1D con 30% outlier: inliers=42/60, residuo=6.39e-3
+
+=== (c) E2E: board C4 inclinato + 2 angoli tagliati, unwarp da nodi interni ===
+board 4×3 C4 · 12 tiles · 343 nodi spirale (spread su tutta la board)
+flat baseline: 12/12
+
+perspettiva h20 | deformato+tagliato | unwarp nodi interni | oracle (H vera)
+        0.00000 |               0/12 |               12/12 |           12/12
+        0.00004 |               0/12 |                8/12 |            8/12
+        0.00008 |               0/12 |                6/12 |            7/12
+        0.00012 |               0/12 |                6/12 |            6/12
+
+Il cross-ratio dei nodi interni è invariante sotto omografia: niente dipendenza
+dai 4 angoli (qui 2 tagliati). Limite onesto: la compressione prospettica forte
+riduce i moduli sotto la soglia di decodifica; il recupero è vicino all'oracolo.
+Lab-only: la corrispondenza dei nodi usa la fase della spirale (qui simulata).

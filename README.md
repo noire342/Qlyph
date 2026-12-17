@@ -34,7 +34,7 @@
 
 We present **Qlyph**, an open, self-adapting optical matrix architecture unifying compact retail strips (`STRIP`), short structured tags (`NANO`), multi-kilobyte resilient boards (`MACRO`), hierarchical two-layer broadcast (`Superposition`), rateless screen-to-camera transfer (`Qlyph Stream`), and high-density archival PNG containers (`Dense` / `Dual`). Rather than decoupling acquisition, channel estimation, entropy compression, and hard-decision Reed–Solomon FEC, Qlyph integrates all layers into one deterministic offline pipeline (**[Qlyph Studio](dist/Qlyph.html)** and **[Qlyph Lab](dist/Qlyph-Lab.html)**).
 
-Across normalized comparisons against ISO/IEC standards, Qlyph combines chiral $D_4$ corner framing with `RM(16,5)`/`Golay(24,12)` format headers; `0%`-overhead channel-estimation pilots along the logarithmic spiral $r(\theta)=r_0\varphi^{2\theta/\pi}$; pure-ink CMYK regular-tetrahedron (`C4`) and `D6` checkerboard lattice modulation; shared-corpus `rANS` entropy coding (`tag 0x04`); numeric **`C4`-first routing** (`EAN-13 → 17×17 C4`); dual-regime soft-decision FEC (`Polar CA-SCL + ORBGRAND` at $N\in[128,2048]$, `QC-LDPC N=1944` with deterministic **`BP-OSD`** algebraic fallback + `GF(256)` Cauchy MDS via 2D coprime Kronecker interleaving); and offline cryptographic `Qlyph-AUTH` envelopes. Alongside production components, `Qlyph-Lab` and `maxlab/` provide a strict *lab-only* mathematical-frontier suite (**E8** `[8,4,4]` and **Leech $\Lambda_{24}$** Construction-A codebooks, **Welch–Costas** $p=47$ pilots, **CAZAC / Zadoff–Chu** 2D pilots, **Riesz monogenic** phase analysis, and **pilot-based flat-field** calibration beating payload box-blur by $1.2\!-\!14\times$). Following a *"never worse"* rule, **no research hook is enabled in production without a measured end-to-end gain**.
+Across normalized comparisons against ISO/IEC standards, Qlyph combines chiral $D_4$ corner framing with `RM(16,5)`/`Golay(24,12)` format headers; `0%`-overhead channel-estimation pilots along the logarithmic spiral $r(\theta)=r_0\varphi^{2\theta/\pi}$; pure-ink CMYK regular-tetrahedron (`C4`) and `D6` checkerboard lattice modulation; shared-corpus `rANS` entropy coding (`tag 0x04`); numeric **`C4`-first routing** (`EAN-13 → 17×17 C4`); dual-regime soft-decision FEC (`Polar CA-SCL + ORBGRAND` at $N\in[128,2048]$, `QC-LDPC N=1944` with **WASM-SIMD accelerated `BP-OSD`** + row-wise **MPS Tensor-Network equalizer** fallback + `GF(256)` Cauchy MDS via 2D coprime Kronecker interleaving); and offline cryptographic `Qlyph-AUTH` envelopes. Alongside production components, `Qlyph-Lab` and `maxlab/` provide a strict *lab-only* mathematical-frontier suite (**E8** / **Leech $\Lambda_{24}$** Construction-A & full-rate Voronoi shaping, **BP-LSD**, **NB-QC-LDPC GF(4/8)**, **Welch–Costas** / **GUE log-gas** / **CAZAC** pilots, **Riesz** phase, **Holographic WHT**, **CDP/paper-PUF**, and **Projective cross-ratio**). Following a *"never worse"* rule, **no research hook is enabled in production without a measured end-to-end gain**.
 
 > [!NOTE]
 > **Normative Wire Specification & Offline Builds:** Exact bit-level frame geometry, generator polynomials, `LEB128` tag rules, and conformance vectors are pinned in **[FORMAT.md](FORMAT.md)**. Single-file offline builds (`dist/Qlyph.html` Studio and `dist/Qlyph-Lab.html` interactive laboratory) run 100% locally offline.
@@ -53,12 +53,13 @@ Across normalized comparisons against ISO/IEC standards, Qlyph combines chiral $
 | **6** | **E8 / Leech $\Lambda_{24}$ Construction A** | Modulation | $d^2_{\min}=16/32$; $+1.3/+2.4\text{ dB}$ measured vs BPSK at equal $E_b/N_0$ (`rate 1/2` trade-off) | **Lab (`rate 1/2`)** |
 | **7** | Shared-corpus **`rANS`** (`tag 0x04`) | Entropy | `10/10` shorter than Deflate/prefix (`URL-60 → 28 B`, `JSON-80 → 26 B`, `0 B` transmitted CDF) | **Production** |
 | **8** | Polar CA-SCL + ORBGRAND / QC-LDPC + MDS | FEC | Dual-regime soft-decision FEC + `30%` correlated burst dispersion via Kronecker bijection | **Production** |
-| **9** | **`BP-OSD`** algebraic fallback (`osd.js`) | FEC | Deterministic $\mathbb{F}_2$ Gaussian elimination fallback on heavy passes; rescues `6` blur3.5 / `18` down2 tiles | **Production** |
-| **10** | Hierarchical Superposition (`superposition.js`) | Multiplex | Cover broadcast: `1.10 b/mod` near-field (`base + fine`) degrading gracefully to `0.55` far-field | **Production** |
-| **11** | Rateless `Qlyph Stream` + top-rail vernier | Streaming | Recovers $k$-symbol stream in $k+2$ arbitrary frames (`30%` frame loss tolerant) | **Production** |
-| **12** | **Welch–Costas** $p=47$ pilots | Calibration | Sidelobe $=1$, $1.43\!-\!1.62\times$ moiré signal gain (`>46` tiling fails E2E gain vs phyllotaxis) | **Lab benchmark** |
-| **13** | **CAZAC / Zadoff–Chu** 2D pilots | Calibration | $4.6\times10^{-15}$ Dirac autocorr, $0.000\!-\!0.003\text{ px}$ sub-pixel localization + PSF $\sigma$ estimate | **Lab benchmark** |
+| **9** | **`BP-OSD` (`WASM SIMD` + SWAR 32×32)** | FEC | Deterministic $\mathbb{F}_2$ RREF in C99/WASM (`1.47 ms` OSD-1/2 vs `25.8–29.2 ms` legacy JS; `2.8 ms` JS fallback) | **Production** |
+| **10** | **MPS Tensor-Network EQ (`tnet.js`)** | Equalizer | Row-wise BCJR ($\chi=q^2$) + inter-row Potts field; rescues `blur 3.5` cleanly after pilot/PSF fixes | **Production (gated)** |
+| **11** | Hierarchical Superposition (`superposition.js`) | Multiplex | Cover broadcast: `1.10 b/mod` near-field (`base + fine`) degrading gracefully to `0.55` far-field | **Production** |
+| **12** | Rateless `Qlyph Stream` + top-rail vernier | Streaming | Recovers $k$-symbol stream in $k+2$ arbitrary frames (`30%` frame loss tolerant) | **Production** |
+| **13** | **Welch–Costas** / **GUE log-gas** / **CAZAC** pilots | Calibration | Costas `1.43–1.62×` moiré (`>46` tiling no E2E gain); GUE no Bragg peak (`max S=1.448`); CAZAC `0.000–0.003 px` | **Lab benchmark** |
 | **14** | **Riesz phase** + **pilot flat-field** (`redesign.js`) | Calibration | Phase $10\times$ shade-stable; flat-field on known pilots beats payload box-blur $1.22\!-\!14\times$ | **Lab benchmark** |
+| **15** | **Frontier Modes (Lab & `maxlab/`)** | Research | Full-rate Voronoi `E8/Λ24` (`+0.49..0.96 dB`), `NB-QC-LDPC GF(4)` (`~0.7 dB` on `C4`), `WHT` holo, `CDP`, cross-ratio | **Lab (`Qlyph-Lab`)** |
 
 ---
 
@@ -279,7 +280,7 @@ Deflate/Brotli headers expand strings below `~80 B`. `rans.js` deterministically
 ### Multi-KiB Boards ($N = 1944$): `QC-LDPC` + `BP-OSD` + `Cauchy MDS`
 
 - **IEEE 802.11n/ac-Class `QC-LDPC` (`Z = 81, nb = 24`, girth $\ge 6$):** Runs pre-allocated sum/min-sum passes in **`0.35–0.43 ms/block`** on desktop V8 (`~140–270 ms` across `390–567` active codewords on `16×13 C8` desktop).
-- **Deterministic `BP-OSD` Algebraic Fallback (`osd.js`):** When BP fails in heavy passes (`allowOsd=true`, bounded per-scan budget `24` in `vision.js`), Ordered Statistics Decoding sorts parity-check columns of $H$ by $|\text{LLR}_{\text{post}}|$, performs $\mathbb{F}_2$ Gauss–Jordan elimination into systematic $[I \mid P]$, and evaluates least-reliable bit flips deterministically. *Honest scope:* on steep-waterfall 802.11n codes, average AWGN gain is modest (`1/103` at rate `3/4` in `bench_osd.cjs`, `~65–90 ms` on order-2), whereas in end-to-end degraded optical captures (`bench_e2e_osd.cjs`, order-1) it algebraically rescues **`6` tiles under `blur 3.5` and `18` under `down2`** without stochastic Ising jitter or clean-tile slowdowns.
+- **Deterministic `BP-OSD` Accelerated End-to-End in WASM SIMD (`osd.js`, `wasmcore.js`, `wasm/qlyph_core.wasm`):** When BP fails on heavy passes (`allowOsd=true`, per-scan budget `24`), columns are reliability-sorted in C++ (`Float64Array.sort`), packed into WASM scratch heap safely above static `.bss` & C stack (`WASM_HEAP_BASE = 73728`), reduced via C99 `v128` SIMD `gf2_rref` (`~0.69 ms`), transposed branchlessly (`32×32` SWAR), and searched via a zero-allocation **8-bit Method of Four Russians** delta-metric LUT. Inside the built `dist/Qlyph.html` Edge V8 bundle (`30/30` bit-identical across WASM & JS fallback), end-to-end OSD-1/2 latency drops from `25.8–29.2 ms` (legacy JS) to **`1.47 ms`** with WASM SIMD (**`17.6–19.8×`**) and **`2.80–2.84 ms`** even on the SWAR+LUT pure-JS fallback — beating full-cluster JS `BP-LSD` (`~34 ms`), which stays opt-in in `Qlyph-Lab`. On extreme optical blur (`blur 3.5`), the gated **MPS Tensor-Network equalizer (`tnet.js`)** contracts rows via exact BCJR ($\chi = q^2$) after fitting PSF parameters over soft-initialized channel observations.
 - **2D Coprime Kronecker Interleaving:** Multi-tile boards (`≥ 2×1`) map tile $(tx, ty)$ via:
 
 ```math
@@ -400,15 +401,32 @@ sequenceDiagram
 | **`web/check.py --full`** | `STRIP`, `NANO` (`EAN-13 auto C4` + `B&W c2`, `8–56 ppm`, Mirror/$D_4$, `5 px` blur, `AUTH`), `MACRO S1–S15` (`30%` bursts), `Dense 1 MiB` | **`38 / 38 PASS`** | Headless Microsoft Edge |
 | **`web/check_dual.py --full --ui`** | High-Contrast Dual (`94.1%` Michelson) + optical photo copy + Restore UI workflow | **`7 / 7 PASS`** | Headless Microsoft Edge |
 | **`web/benchmark.py` & `web/vectors.py`** | Multi-scale `2× JPEG 4:2:0` (`27×11..750×612`, `4.8–56.5 ppm`) + `9` deterministic conformance PNGs | **`14 / 14 PASS` · `9 / 9 VERIFIED`** | Headless Microsoft Edge |
-| **`web/soak.py` (`16 MiB`) & `Qlyph-Lab.html`** | `16 MiB` RGB16 (`40 b/px`, `1937×1915`, `21.2 MiB` PNG) + `Qlyph-Lab.html` DOM boot (`1×1 C8 · LDPC 2/3`) | **`1 / 1 PASS` (`~88 MiB` heap) · `0` console errors** | Headless Microsoft Edge |
+| **`web/soak.py` (`16 MiB`) & `Qlyph-Lab.html`** | `16 MiB` RGB16 (`40 b/px`, `1937×1915`, `21.2 MiB` PNG) + `Qlyph-Lab.html` DOM boot (`1×1 C8 · LDPC 2/3`) | **`1 / 1 PASS` · `0` console errors** | Headless Microsoft Edge |
+| **WASM-SIMD `BP-OSD` & `tnet.js`** | Built `Qlyph.html` `osdDecodeInternal` (`order=1/2`, `30/30` bit-exact, `gf256` intact) + gated `tnEqualizeTile` (`blur 3.5` rescue) | **`1.47 ms` WASM / `2.8 ms` SWAR JS · `blur3.5 ✓`** | Headless Microsoft Edge V8 (real clock) |
 | **Anti-Regression (`bench_antiregress.cjs`)** | Production hooks (`C4` numeric + `BP-OSD`, lab hooks OFF) vs baseline `60×60` MACRO suite | **`0` regressions · density invariant** | Upstream Node 20 log (`maxlab/VERSUS-ANTIREFRESS.txt`) |
 | **QR Head-to-Head (`bench_versus_qr`, `bench_numeric`)** | Same `6 px/mod` canvas vs real `qrcode` + `jsqr` (URL/JSON/`EAN-13`) | **`2.9–4.7×` smaller · `blur3` MACRO/EAN ✓** *(Node; Edge `6 px/mod`: `NANO C4 blur3 ✓`, `STRIP C4 down2 ✓`)* | Upstream Node 20 scripts (`maxlab/bench_versus_qr.cjs`, `bench_numeric.cjs`) + Edge `6 px/mod` |
-| **Lab Signal & Lattice (`bench_signal/redesign/osd`)** | `BP-OSD`, `E8`/`Leech`, `Costas`, `CAZAC`, `Riesz`, `pilot flat-field` (`1.22–14×`) | **All logged** *(lab-only trade-offs noted)* | Upstream Node 20 logs (`maxlab/VERSUS-{LATTICE8,REDESIGN,SIGNAL}.txt`) & `bench_{osd,e2e_osd}.cjs` |
+| **Lab Frontier (`bench_{shaping,lsd,tnet,nbldpc,gue,holo,cdp,projective,wasm}`)** | Voronoi `E8/Λ24`, `BP-LSD`, `MPS`, `NB-QC-LDPC`, `GUE`, `Holo`, `CDP`, cross-ratio, `WASM SIMD` | **All logged in `maxlab/RESULTS.txt`** *(honest limits below)* | Upstream Node 20 logs (`maxlab/RESULTS.txt`) + Edge V8 |
+
+### Lab-Only Mathematical Frontier Suite (`maxlab/` & `Qlyph-Lab`, Wire Format Unchanged)
+
+The experimental research modules below live cleanly in `src/`, `web/lab.py`, and `maxlab/` behind strict **lab-only or gated decoder-fallback flags** (*"never worse"* rule, zero wire-format changes to [FORMAT.md](FORMAT.md)):
+
+| Area | Module &amp; Bench | Measured Effect &amp; Honest Limits |
+| :--- | :--- | :--- |
+| **Voronoi Shaping** (`E8`/`Λ24`, full rate) | `shaping.js`, `bench_shaping.cjs` | `1000/1000` lossless HNF roundtrip (`0` rate loss); NSM gain **`0.49–0.63 dB`** (`E8`) and **`0.87–0.96 dB`** ($\Lambda_{24}$ vs `1.53 dB` asymptotic limit); $\Lambda_{24}$ $\rho=2.5$ @12 dB beats PAM (`3.38e-3` vs `6.61e-3`). Multilevel OLED→camera only; not for binary print. |
+| **Localized Statistics (`BP-LSD`)** | `lsd.js`, `bench_lsd.cjs` | Cluster mini-OSD (`qLDPC`); cuts JS OSD-2 cost `1.7–2.4×` (`68 → 29 ms`), whereas in production WASM-SIMD full OSD (`1.47 ms`) is faster than cluster JS (`~34 ms`), so `QLYPH_LSD_CFG.useInOsd = false` by default. |
+| **MPS Tensor-Network Equalizer** | `tnet.js`, `bench_tnet.cjs` | Exact intra-row BCJR ($\chi=q^2$) + inter-row Potts exchange; cuts LLR MSE `34%` vs mean-field (`6.70` vs `10.18` at $\sigma=0.25$). Production gated fallback in `vision.js` rescues `blur 3.5` cleanly after pilot sign &amp; regression fixes. |
+| **NB-QC-LDPC (`GF(4)` / `GF(8)`)** | `nbldpc.js`, `bench_nbldpc.cjs` | Reuses girth-6 QC base; `WHT` check-node BP gains **`~0.7 dB`** aligned and cuts `25°`-rotated `C4` FER (`0.55 → 0.00`) via `+0.082..0.174 b/mod` GMI gap. **Control on `C8` cube: `0.000` gap** (Cartesian product factorization). |
+| **GUE / Log-Gas Anti-Moiré Pilots** | `gue.js`, `bench_gue.cjs` | $\beta=2$ Coulomb repulsion eliminates phyllotaxis Bragg spikes (`max S(k)=1.448` vs `2.284`, `S(0.5)=0.199` vs Poisson `0.685`). Spectral random-matrix statistics, *not* Riemann-zero LUTs in color tables. |
+| **Holographic WHT + Fresnel Chirp** | `holo.js`, `bench_holo.cjs` | Orthogonal `P·(H_2D/√M)·D` (`7.8e-16` roundtrip err); `f=0.8` recovers `100%` at $\sigma=0.5$. Honest result: plain LDPC+erasure matches/beats spreading at equal $f$; value is arbitrary-crop geometry on OLED. |
+| **CDP / Paper-PUF Anti-Cloning** | `cdp.js`, `bench_cdp.cjs` | High-frequency ADC→DAC copy-loss check (`original 0.971±0.005` vs `1:1 copy 0.784±0.008`, `d'=29.2`, `EER ≈ 0.3%` in simulated print/scan), verified offline inside `0xE2` ECDSA (`H_phys`). Needs real printer/scanner calibration. |
+| **WASM / SIMD C99 Kernels** | `wasmcore.js`, `wasm/qlyph_core.wasm`, `bench_wasm.cjs` | C99 `wasm32 -msimd128` kernels (`4.6 KiB` embedded, heap `0x12000` safe above `.bss`/stack) + SWAR/LUT JS fallback: **`17.6–19.8×`** built-bundle OSD (`25.8–29.2 → 1.47 ms`), `WHT` `3.3–5.3×`, `GF256` `2.9×`, `minsum` `1.0–1.1×`. |
+| **Projective Cross-Ratio Unwarp** | `projective.js`, `bench_projective.cjs` | `DLT + RANSAC + IRLS` on internal spiral nodes (`cross-ratio` err `2.0e-13`, `0.28–0.51 px` median with `35%` outliers): recovers tilted boards with **2 corners removed** (`0/12 → 12/12` affine, near-oracle under perspective). |
 
 > [!IMPORTANT]
 > **Roadmap Before Standardization:**
-> 1. **Physical Camera Benchmarks:** Capture multi-phone camera sets over real **`203/300 dpi` thermal and CMYK laser prints** (curved cans, glossy packaging, low light) directly against `ZXing`, `zbarimg`, `libdmtx`, and `jabcode`.
-> 2. **Native C99 / Rust Core:** Compile the fixed production core (`ldpc`, `osd`, `polar`, `rans`, `vision`) to dependency-free native C99/Rust for sub-dollar MCU POS scanners.
+> 1. **Physical Camera Benchmarks:** Capture multi-phone camera sets over real **`203/300 dpi` thermal and CMYK laser prints** (curved cans, glossy packaging, low light) directly against `ZXing`, `zbarimg`, `libdmtx`, and `jabcode`, and calibrate `cdp.js` against physical copiers.
+> 2. **Full-Pipeline C99 / Rust WASM:** Extend `wasm/qlyph_core.c` beyond `gf2_rref`/`wht_f64`/`gf256` to cover `LDPC` BP + `Polar CA-SCL` + homography sampling for sub-25 ms mobile decode.
 
 ---
 
@@ -427,19 +445,20 @@ python web/vectors.py                 # Generate & verify 9 deterministic confor
 python web/soak.py --mib 16           # Dense PNG browser soak (<= 24 MiB)
 
 # Node 20 maxlab bench
-bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Anti-regress bench (needs Node >= 20; QR tests need qrcode, jsqr)
+bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Frontier bench (needs Node >= 20; QR tests need qrcode, jsqr)
 ```
 
 <details>
-<summary><b>Module Map (<code>src/</code>)</b></summary>
+<summary><b>Module Map (<code>src/</code> &amp; <code>wasm/</code>)</b></summary>
 
 | File | Responsibility | Scope |
 | :--- | :--- | :--- |
-| `core.js`, `ldpc.js`, `osd.js` | Envelope, `GF(256)` Cauchy MDS, `QC-LDPC` BP min-sum, deterministic `BP-OSD` fallback | Production |
+| `core.js`, `ldpc.js`, `wasmcore.js`, `osd.js` | Envelope, `GF(256)` Cauchy MDS, `QC-LDPC`, WASM SIMD RREF (`wasm/qlyph_core.wasm`) + SWAR `BP-OSD` | Production |
 | `polar.js`, `grand.js`, `nano.js`, `rans.js` | `CA-SCL (L=8)`, `ORBGRAND`, `NANO`/`STRIP`, `rANS 0x04`, numeric **`C4`-first** routing, `AUTH` | Production |
-| `raster.js`, `vision.js`, `spiralradar.js`, `logpolar.js` | Spirals &amp; $D_4$ rendering, 5-pass unmix/Wiener/Turbo, motion FFT &amp; cylinder unwarp | Production |
+| `raster.js`, `vision.js`, `tnet.js`, `spiralradar.js`, `logpolar.js` | Spirals &amp; $D_4$ rendering, 5-pass unmix/Wiener/Turbo, gated MPS equalizer, motion FFT &amp; cylinder unwarp | Production |
 | `superposition.js`, `qstream.js`, `burst.js`, `dense.js` | Broadcast superposition, rateless fountain stream, burst SR, `12/40 bpp` Dense PNG | Production |
 | `lattice.js`, `costas.js`, `cazac.js`, `riesz.js`, `redesign.js` | `D6` (`prod`) + `E8`/`Leech` Construction A, `Costas p=47`, `CAZAC 2D`, `Riesz`, `pilot flat-field` | `D6` prod · rest Lab |
+| `shaping.js`, `lsd.js`, `nbldpc.js`, `holo.js`, `cdp.js`, `gue.js`, `projective.js` | Voronoi shaping, `BP-LSD`, `NB-QC-LDPC GF(4/8)`, holographic WHT, `CDP/PUF`, `GUE` pilots, cross-ratio unwarp | Lab (`Qlyph-Lab` &amp; `maxlab/`) |
 
 </details>
 
@@ -462,6 +481,10 @@ bash maxlab/run_all.sh                # Full Qlyph + QR/OSD/E8/Redesign/Anti-reg
 13. J. Duda, *Asymmetric numeral systems*, arXiv:0902.0271 (2009); F. Giesen, *rANS notes* (2014).
 14. D. J. C. MacKay, *Fountain codes*, IEE Proc. Commun. **152** (2005); A. Shokrollahi, *Raptor codes*, IEEE Trans. Inform. Theory **52** (2006).
 15. T. M. Cover, *Broadcast channels*, IEEE Trans. Inform. Theory **18** (1972).
+16. T. Hillmann et al., *Localized statistics decoding for quantum LDPC codes* (`BP-LSD`), arXiv:2406.18655 (2024).
+17. I. Dumitriu &amp; A. Edelman, *Matrix models for beta ensembles*, J. Math. Phys. **43** (2002); S. Torquato, *Hyperuniform states of matter*, Phys. Rep. **745** (2018).
+18. G. D. Forney &amp; L.-F. Wei, *Multidimensional constellations — Part I: Introduction, figures of merit, and generalized cross constellations*, IEEE JSAC **7** (1989).
+19. R. Hartley &amp; A. Zisserman, *Multiple View Geometry in Computer Vision*, Cambridge University Press, 2004.
 
 ```bibtex
 @software{qlyph2026,

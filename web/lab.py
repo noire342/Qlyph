@@ -7,9 +7,10 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 A = ROOT / "src"
 SOURCES = (
-    'ldpc', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'costas', 'raster',
-    'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'logpolar',
-    'spiralradar', 'cazac', 'riesz', 'redesign', 'burst', 'qstream', 'vision', 'nano'
+    'ldpc', 'wasmcore', 'osd', 'lsd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans',
+    'lattice', 'shaping', 'nbldpc', 'costas', 'raster', 'superposition', 'dense', 'grand',
+    'ising', 'bicm', 'physics', 'tnet', 'logpolar', 'spiralradar', 'cazac', 'riesz',
+    'redesign', 'burst', 'qstream', 'holo', 'cdp', 'gue', 'projective', 'vision', 'nano'
 )
 NAMES = (
     'pack', 'chooseOpticalConfig', 'buildOpticalGrid', 'buildOpticalGridV5',
@@ -32,7 +33,18 @@ NAMES = (
     'welchCostas', 'costasVerify', 'costasAutocorrSidelobe', 'costasGrid', 'COSTAS_ARRAY', 'COSTAS_INFO',
     'zadoffChu', 'cazacPilot2d', 'cazacAutocorr', 'cazacEstimateShift', 'cazacPsfSigma', 'srFft2d',
     'riesz2d', 'monogenic', 'rieszIlluminationInvariance',
-    'rdLeechVsC8', 'rdCostasVsPhyllo', 'rdCalibCompare', 'rdPilotPositions', 'QLYPH_R_PROD', 'rdLocalCalib'
+    'rdLeechVsC8', 'rdCostasVsPhyllo', 'rdCalibCompare', 'rdPilotPositions', 'QLYPH_R_PROD', 'rdLocalCalib',
+    'osdDecodeInternal', 'osdSystematic',
+    'ldpcDecodeLSD', 'lsdDecodeInternal', 'lsdClusters', 'lsdSyndrome', 'QLYPH_LSD_CFG',
+    'e8Quantize', 'leechQuantizeInt', 'leechMember', 'shapeE8', 'unshapeE8', 'shapeLeech', 'unshapeLeech',
+    'hnfReduce', 'hnfLower', 'leechGenerators', 'e8Generators', 'SHAPE_E8_HNF', 'SHAPE_LEECH_HNF', 'E8_DIAG', 'LEECH_DIAG',
+    'nbEncode', 'nbDecode', 'nbDemapC8', 'nbDemapC4', 'GF8_MUL', 'GF8_INV', 'GF8', 'GF4', 'nbGetCode', 'whtQ', 'nbSyndromeOk',
+    'tnEqualize', 'tnEqualizeTile', 'TNET_CFG',
+    'holoSpread', 'holoDespread', 'holoPartialLlrs', 'holoPerm', 'WHT2D',
+    'cdpPattern', 'cdpFeatures', 'cdpEnroll', 'cdpVerify', 'cdpPrintScanSim', 'CDP_CFG',
+    'guePilotPositions', 'logGas2d', 'structureFactor', 'gueSpectrum', 'phylloPilotPositions',
+    'homographyDLT', 'crossRatio1d', 'projectiveUnwarp', 'pilotHomography', 'crossRatioFit', 'applyH',
+    'wasmCoreInit', 'wasmEnsureHeap', 'wasmGf2Rref', 'wasmWht', 'wasmGf256Mul', 'wasmMinsumCheck', 'QLYPH_WASM_CFG'
 )
 
 

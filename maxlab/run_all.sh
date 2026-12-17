@@ -17,4 +17,14 @@ echo; echo "===== ★ BP-OSD end-to-end nel decoder reale ====="; node maxlab/be
 echo; echo "===== ★ Costas + CAZAC + Riesz (segnale) ====="; node maxlab/bench_signal.cjs
 echo; echo "===== ⚗ Qlyph-R redesign (canale ottico reale) ====="; node maxlab/bench_redesign.cjs
 echo; echo "===== ⚗ Anti-regressione produzione ON vs OFF ====="; node maxlab/bench_antiregress.cjs
+echo; echo "############ Qlyph-ULTRA2 — sei upgrade (lab, gated, never worse) ############"
+echo; echo "===== ULTRA2 #1 Shaping Voronoi E8/Λ24 (full rate, pari Eb/N0) ====="; node maxlab/bench_shaping.cjs
+echo; echo "===== ULTRA2 #2a BP-LSD cluster locale vs OSD pieno ====="; node maxlab/bench_lsd.cjs
+echo; echo "===== ULTRA2 #2b Equalizzatore MPS riga-per-riga (ISI 2D) ====="; node maxlab/bench_tnet.cjs
+echo; echo "===== ULTRA2 #3a NB-QC-LDPC GF(4) su C4 tetraedro ====="; node maxlab/bench_nbldpc.cjs
+echo; echo "===== ULTRA2 #3b Piloti GUE/log-gas anti-moiré ====="; node maxlab/bench_gue.cjs
+echo; echo "===== ULTRA2 #4 Frammento olografico WHT+chirp ====="; node maxlab/bench_holo.cjs
+echo; echo "===== ULTRA2 #5 CDP / paper-PUF anti-clonazione ====="; node maxlab/bench_cdp.cjs
+echo; echo "===== ULTRA2 #6a Core WASM/SIMD C99 vs JS ====="; node maxlab/bench_wasm.cjs
+echo; echo "===== ULTRA2 #6b Invariante proiettiva (cross-ratio) ====="; node maxlab/bench_projective.cjs
 } 2>&1

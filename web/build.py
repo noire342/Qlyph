@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'src'
 LICENSES = ROOT / 'licenses'
 WEB = ROOT / 'web'
-SOURCES = ('ldpc', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'raster',
-           'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'logpolar',
+SOURCES = ('ldpc', 'wasmcore', 'osd', 'polar', 'core', 'codec', 'nested', 'dp', 'rans', 'lattice', 'raster',
+           'superposition', 'dense', 'grand', 'ising', 'bicm', 'physics', 'tnet', 'logpolar',
            'spiralradar', 'burst', 'qstream', 'vision', 'nano')
 
 

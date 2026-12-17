@@ -28,7 +28,11 @@ Across normalized comparisons against ISO/IEC standards, Qlyph combines five mea
 > **Normative Wire Specification & Offline Builds:** Exact bit-level frame geometry, generator polynomials, `LEB128` tag rules, and conformance vectors are pinned in **[FORMAT.md](FORMAT.md)**. Single-file browser builds (`dist/Qlyph.html` ~`1.83 MiB`, `dist/Qlyph-Lab.html` ~`409 KiB`) run 100% locally offline.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#0b101d", "primaryColor": "#111a2e", "primaryTextColor": "#f8fafc", "primaryBorderColor": "#00daf8", "lineColor": "#38bdf8", "secondaryColor": "#1e1b4b", "tertiaryColor": "#0f172a", "tertiaryTextColor": "#ffd60a", "edgeLabelBackground": "#111827", "textColor": "#f8fafc", "fontFamily": "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"}}}%%
+---
+config:
+  themeVariables:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+---
 flowchart LR
   classDef slate fill:#0f172a,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
   classDef gold fill:#281e04,stroke:#ffd60a,stroke-width:2.5px,color:#fef08a
@@ -108,7 +112,11 @@ putting 13 numeric digits into `7 B` (`6 B` if dropping GS1's redundant 13th che
 Both `NANO`/`STRIP` and `MACRO` symbols enclose data modules in a contiguous orthogonal rail with four distinct corners (`TL` Gold L-bracket `1.35×`, `TR` Obsidian wing `0.85×`, `BR` Gold orientation pip, `BL` flush 90° corner) breaking all `8` elements of $D_4 = \{R_0, R_{90}, R_{180}, R_{270}, M_x, M_y, M_d, M_{d'}\}$.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#0b101d", "primaryColor": "#111a2e", "primaryTextColor": "#f8fafc", "primaryBorderColor": "#00daf8", "lineColor": "#00daf8", "tertiaryColor": "#0f172a", "tertiaryTextColor": "#ffd60a", "edgeLabelBackground": "#111827", "textColor": "#f8fafc", "fontFamily": "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"}}}%%
+---
+config:
+  themeVariables:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+---
 flowchart TD
   classDef blue fill:#0a1d3d,stroke:#0a84ff,stroke-width:2px,color:#e0f2fe
   classDef gold fill:#281e04,stroke:#ffd60a,stroke-width:2px,color:#fef08a
@@ -130,7 +138,17 @@ flowchart TD
 ```
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#0b101d", "titleColor": "#f8fafc", "pie1": "#00daf8", "pie2": "#ffd60a", "pie3": "#ea10cc", "pie4": "#30d158", "pieTitleTextColor": "#f8fafc", "pieSectionTextColor": "#070a12", "pieLegendTextColor": "#e2e8f0", "pieStrokeColor": "#0b101d", "pieStrokeWidth": "2px", "pieOuterStrokeColor": "#334155", "pieOuterStrokeWidth": "2px", "pieOpacity": "0.95"}}}%%
+---
+config:
+  themeVariables:
+    pie1: "#00daf8"
+    pie2: "#ffd60a"
+    pie3: "#ea10cc"
+    pie4: "#30d158"
+    pieSectionTextColor: "#070a12"
+    pieStrokeWidth: "2px"
+    pieOuterStrokeWidth: "2px"
+---
 pie showData
   title 46x46 MACRO Tile Module Budget (2,116 Modules)
   "QC-LDPC Payload + Parity (91.87%)" : 1944
@@ -184,16 +202,21 @@ $$\mathcal{D}_6 = \big\{(a, b) \in \{0..7\}^2 : \operatorname{popcount}(a) \equi
 doubles minimum squared distance to **$d^2_{\min} = 8$ (`+3.01 dB` asymptotic)** at coding rate `5/6` (`-0.79 dB` rate penalty $\implies$ **`+2.2 dB` theoretical net $E_b/N_0$ gain**). Exact 32-point soft ML demapping (`d4PairDemap`) yields **`~+1.3 dB` real BER reduction** across `BER 10⁻³..10⁻⁵` before outer LDPC:
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"xyChart": {"backgroundColor": "#0b101d", "titleColor": "#f8fafc", "xAxisTitleColor": "#ffd60a", "xAxisLabelColor": "#cbd5e1", "xAxisTickColor": "#475569", "xAxisLineColor": "#334155", "yAxisTitleColor": "#00daf8", "yAxisLabelColor": "#cbd5e1", "yAxisTickColor": "#475569", "yAxisLineColor": "#334155", "plotColorPalette": "#ea10cc,#00daf8"}}}}%%
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#ea10cc, #00daf8"
+---
 xychart-beta
   title "D6 Checkerboard vs Plain C8 Pre-LDPC Channel: -log10(BER) (higher is better)"
   x-axis "Channel Eb/N0 (dB)" [2, 3, 4, 5, 6, 7, 8]
   y-axis "-log10(BER)" 1 --> 5
-  line [1.42, 1.64, 1.91, 2.23, 2.61, 3.10, 3.78]
-  line [1.47, 1.76, 2.12, 2.60, 3.17, 3.95, 4.60]
+  line "Plain C8" [1.42, 1.64, 1.91, 2.23, 2.61, 3.10, 3.78]
+  line "D6 Checkerboard" [1.47, 1.76, 2.12, 2.60, 3.17, 3.95, 4.60]
 ```
 
-> *Legend (`maxlab/bench_lattice.cjs`, `120k` trials/pt): Lower line = Plain `C8` (`3.0 b/m`: `3.77e-2` $\to$ `1.67e-4` at `8 dB`); Upper line = `D6` Checkerboard (`2.5 b/m`: `3.41e-2` $\to$ `2.50e-5` at `8 dB`, **`+~1.3 dB` measured around `BER 10⁻³`**).*
+> *Notes (`maxlab/bench_lattice.cjs`, `120k` trials/pt): **`Plain C8`** (`3.0 b/m`): `3.77e-2` $\to$ `1.67e-4` at `8 dB`; **`D6 Checkerboard`** (`2.5 b/m`): `3.41e-2` $\to$ `2.50e-5` at `8 dB` (**`+~1.3 dB` measured around `BER 10⁻³`**).*
 
 ### Hierarchical Cover Superposition (`superposition.js`)
 
@@ -208,18 +231,23 @@ Over interior data cells (`kind === 3`) of any `C4`/`C8` board (`RGB8` margin `~
 Deflate/Brotli headers expand short strings below `~80 B`. `rans.js` deterministically reconstructs an identical **32-bit byte-renormalized rANS** table (`RANS_PROB_BITS = 12`, `RANS_TOTAL = 4096`) at load time on both encoder and decoder from a static `270`-phrase dictionary (`527` symbols incl. byte literals + `EOF`) conditioned on `16` order-1 byte-class contexts, quantized with strict floor `1` (exact lossless recovery for arbitrary bytes/UTF-8, `0` transmitted table bytes).
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"xyChart": {"backgroundColor": "#0b101d", "titleColor": "#f8fafc", "xAxisTitleColor": "#ffd60a", "xAxisLabelColor": "#cbd5e1", "xAxisTickColor": "#475569", "xAxisLineColor": "#334155", "yAxisTitleColor": "#00daf8", "yAxisLabelColor": "#cbd5e1", "yAxisTickColor": "#475569", "yAxisLineColor": "#334155", "plotColorPalette": "#0a84ff,#ffd60a,#ea10cc,#00daf8"}}}}%%
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#0a84ff, #ffd60a, #ea10cc, #00daf8"
+---
 xychart-beta
   title "Short-Payload Size in Bytes: Raw vs Prefix vs Deflate vs rANS 0x04 (lower is better)"
   x-axis ["URL 39ch", "URL 60ch", "URL Query", "JSON 38ch", "JSON 80B", "GS1 DL", "vCard"]
   y-axis "Bytes" 0 --> 115
-  bar [39, 61, 70, 38, 83, 44, 107]
-  line [33, 51, 64, 34, 79, 24, 108]
-  line [41, 63, 70, 40, 78, 46, 100]
-  line [17, 28, 21, 12, 26, 13, 54]
+  bar "Raw UTF-8" [39, 61, 70, 38, 83, 44, 107]
+  line "Prefix Dict" [33, 51, 64, 34, 79, 24, 108]
+  line "deflateRaw -9" [41, 63, 70, 40, 78, 46, 100]
+  line "rANS 0x04" [17, 28, 21, 12, 26, 13, 54]
 ```
 
-> *Legend (`maxlab/test_rans.cjs`): Bars = Raw UTF-8; Top/middle lines = Prefix dict &amp; `deflateRaw -9`; Bottom line = `rANS 0x04` (`10/10` shortest overall, `4000/4000` random text + binary fuzz OK). In Edge `benchmark.py`, this shifts URL GitHub (`33→17 B`) and Robot JSON (`38→14 B`) into **`17×17` NANO-1** / **`27×11` STRIP**.*
+> *Notes (`maxlab/test_rans.cjs`): **`rANS 0x04`** achieves `10/10` shortest overall and `4000/4000` random text + binary fuzz OK. In Edge `benchmark.py`, this shifts URL GitHub (`33→17 B`) and Robot JSON (`38→14 B`) into **`17×17` NANO-1** / **`27×11` STRIP**.*
 
 ### Short Blocklengths ($N = 128..2048$): `Polar CA-SCL + ORBGRAND`
 
@@ -236,17 +264,22 @@ $$\text{slot}(tx, ty) = \big((ty \cdot \text{cols} + tx) \cdot s\big) \bmod (\te
 with round-robin stripe indexing $\text{stripe} = \text{slot} \bmod \lceil k / 48 \rceil$ (`G = 48 < 255` over `GF(256)`). This disperses `30%` horizontal bands (`S14`) and `30%` circular stains (`S15`) across all Cauchy stripes up to `+60%` (`37.5%` erased tiles; single-tile `1×1` boards carry inner LDPC only).
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"xyChart": {"backgroundColor": "#0b101d", "titleColor": "#f8fafc", "xAxisTitleColor": "#ffd60a", "xAxisLabelColor": "#cbd5e1", "xAxisTickColor": "#475569", "xAxisLineColor": "#334155", "yAxisTitleColor": "#00daf8", "yAxisLabelColor": "#cbd5e1", "yAxisTickColor": "#475569", "yAxisLineColor": "#334155", "plotColorPalette": "#30d158,#00daf8,#ffd60a"}}}}%%
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#30d158, #00daf8, #ffd60a"
+---
 xychart-beta
   title "QC-LDPC (N=1944, Z=81) Threshold vs Binary Shannon Limit & Finite-Length Gap (dB)"
   x-axis ["Rate 1/2", "Rate 2/3", "Rate 3/4", "Rate 5/6"]
   y-axis "Eb/N0 (dB)" 0 --> 4.5
-  bar [0.19, 1.06, 1.63, 2.36]
-  bar [2.00, 2.70, 3.30, 3.70]
-  line [1.81, 1.64, 1.67, 1.34]
+  bar "Shannon Limit" [0.19, 1.06, 1.63, 2.36]
+  bar "Qlyph Threshold" [2.00, 2.70, 3.30, 3.70]
+  line "Finite-Length Gap" [1.81, 1.64, 1.67, 1.34]
 ```
 
-> *Legend (`web/fer.py`, `N = 1944`): Emerald bars = Binary-input Shannon limit; Cyan bars = Observed AWGN threshold (`0/800` / `< 3.75e-3` on `1/2..3/4`, `3/1500 = 2.00e-3` at `3.7 dB` on `5/6`, plus `0/21,500` `< 1.50e-4` at `4.2 dB`); Solar Gold line = Finite-blocklength gap (`+1.34..+1.81 dB`).*
+> *Notes (`web/fer.py`, `N = 1944`): **`Qlyph Threshold`** marks the empirical AWGN point threshold (`0/800` / `< 3.75e-3` on `1/2..3/4`, `3/1500 = 2.00e-3` at `3.7 dB` on `5/6`, plus `0/21,500` `< 1.50e-4` at `4.2 dB`); **`Finite-Length Gap`** stays within `+1.34..+1.81 dB` of binary Shannon.*
 
 <details>
 <summary><b>Table II · Measured QC-LDPC AWGN Waterfall &amp; 95% Error-Floor Bounds (13,281 + 60,000 Frames)</b></summary>
@@ -270,7 +303,11 @@ To extend statistical sensitivity below $10^{-4}$, run `python web/fer.py --rate
 `scanPixels()` (`vision.js` + `spiralradar.js`) executes a tiered cascade so clean captures exit at **Pass 1** with zero extra latency while severe optical distortions unlock targeted recovery:
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#0b101d", "primaryColor": "#111a2e", "primaryTextColor": "#f8fafc", "primaryBorderColor": "#00daf8", "lineColor": "#94a3b8", "tertiaryColor": "#0f172a", "tertiaryTextColor": "#ffd60a", "edgeLabelBackground": "#111827", "textColor": "#f8fafc", "fontFamily": "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"}}}%%
+---
+config:
+  themeVariables:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+---
 flowchart TD
   classDef cyan fill:#062336,stroke:#00daf8,stroke-width:2.5px,color:#e0fbff
   classDef blue fill:#0a1d3d,stroke:#0a84ff,stroke-width:2px,color:#e0f2fe
@@ -312,7 +349,14 @@ Standard optical codes carry raw strings, enabling physical **sticker-replacemen
 ```
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#0b101d", "actorBkg": "#0f1c34", "actorBorder": "#00daf8", "actorTextColor": "#f8fafc", "actorLineColor": "#475569", "signalColor": "#00daf8", "signalTextColor": "#f8fafc", "labelBoxBkgColor": "#111c33", "labelBoxBorderColor": "#334155", "labelTextColor": "#ffd60a", "loopTextColor": "#ffd60a", "noteBkgColor": "#172038", "noteBorderColor": "#ffd60a", "noteTextColor": "#ffd60a", "activationBkgColor": "#172038", "activationBorderColor": "#ea10cc"}}}%%
+---
+config:
+  themeVariables:
+    actorBorder: "#00daf8"
+    signalColor: "#00daf8"
+    noteBorderColor: "#ffd60a"
+    activationBorderColor: "#ea10cc"
+---
 sequenceDiagram
   participant M as Issuer / Merchant Sticker
   participant A as Attacker Forged Sticker

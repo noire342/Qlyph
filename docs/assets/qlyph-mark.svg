@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="70" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="qgBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141c2f"/><stop offset="1" stop-color="#070a12"/></linearGradient>
+    <linearGradient id="qgRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity=".06"/></linearGradient>
+    <linearGradient id="qgSpiral" x1="12" y1="32" x2="35" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00daf8"/><stop offset=".48" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd60a"/></linearGradient>
+    <clipPath id="qgCell"><rect x="10.5" y="10.5" width="27" height="27" rx="4"/></clipPath>
+  </defs>
+  <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#qgBg)" stroke="url(#qgRing)" stroke-width="1.2"/>
+  <g clip-path="url(#qgCell)" opacity=".92">
+    <rect x="10" y="10" width="14" height="14" fill="#00daf8" fill-opacity=".28"/>
+    <rect x="24" y="10" width="14" height="14" fill="#ea10cc" fill-opacity=".26"/>
+    <rect x="10" y="24" width="14" height="14" fill="#ffd60a" fill-opacity=".24"/>
+    <rect x="24" y="24" width="14" height="14" fill="#090d16"/>
+  </g>
+  <rect x="10.5" y="10.5" width="27" height="27" rx="4" fill="none" stroke="#f8fafe" stroke-width="1.9" stroke-opacity=".92"/>
+  <polyline points="8.5,19 8.5,8.5 19,8.5" fill="none" stroke="#ffd60a" stroke-width="2.6" stroke-linecap="square"/>
+  <rect x="35.5" y="35.5" width="4.5" height="4.5" rx="1" fill="#00daf8"/>
+  <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="#070a12" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M 12.5 31.5 A 14 14 0 0 1 26.5 17.5 A 8.65 8.65 0 0 1 35.15 26.15 A 5.35 5.35 0 0 1 29.8 31.5 A 3.3 3.3 0 0 1 26.5 28.2 A 2.05 2.05 0 0 1 28.55 26.15" fill="none" stroke="url(#qgSpiral)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="29.1" cy="27.1" r="1.7" fill="#ffd60a"/>
+</svg>
